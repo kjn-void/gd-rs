@@ -14,6 +14,120 @@ Rust, C#, and Kotlin ports run the follow-up with allocating and reusable-buffer
 variants. A gd-rs benchmark builds a stable borrowing row order, with German strings
 for C2 and ordinary strings for C7.
 
+## Warm versus cold data on Linux and macOS
+
+The experiment from [forum post 21315519](https://www.sweclockers.com/forum/post/21315519)
+is separate from the append-plus-sort comparisons below. It prepares the target
+outside timing, then measures only GD key sorting. The maintained
+[`cache_temperature_benchmark.cpp`](cpp/cache_temperature_benchmark.cpp) uses
+`gd_benchmark.h/.cpp` and native GD key sort from the same pinned `external/gd`
+checkout. GD is at `092802ac2518064eefe208786c2e5bb0273d75bc`. CMake copies the
+benchmark files into the build directory; their hashes are saved with results.
+See [the cache-flush review](CACHE_FLUSH_REVIEW.md) for validated behavior and
+confirmed upstream limitations. Existing result sections retain their measured
+revisions and archived source snapshots.
+
+The [cell-assignment review](CELL_ASSIGNMENT_REVIEW.md) checks the edit example
+from forum post 21315646. Current proxy-to-proxy `operator=` does not write table
+storage; the manual `gd_cell_assignment_verify` target reproduces that failure
+and verifies the explicit `.get()` workaround. Sort fixtures use direct setters.
+
+The upstream `all_s()` flusher walks a separate buffer twice, with a size twice
+the detected L3 size (32 MiB fallback if detection fails). This already works
+on ARM64. Upstream GD has no cache-size detection on macOS, so the build applies a
+temporary patch to its copy of `gd_benchmark.cpp`: it reads `hw.perflevel0.*`
+(performance cores) with the plain `hw.l*cachesize` keys as fallback. Apple
+Silicon reports no L3, so `all_s()` there still uses the 32 MiB fallback.
+
+The upstream address-range flusher uses x86 `CLFLUSH` and does nothing on ARM64.
+[`cache_flush.h`](../cpp-reference/cache_flush.h) is the additional range mode,
+x86 only: `CLFLUSH` per line followed by `MFENCE`. On other architectures the
+range cases are skipped and marked unavailable, while warm/walk cases still run.
+An earlier ARM64 variant (`DC CIVAC` per line, then `DSB ISH`) was removed: macOS
+traps its `CTR_EL0` read, and macOS M3 Max runs `DC CIVAC` without eviction.
+
+The three sort modes are prepared/warm, the original upstream eviction walk, and
+attempted address-based flushing of the target's row and metadata storage. These
+have different scope: the walk also disturbs unrelated cache contents, while the
+range mode targets table storage. Neither proves that all accesses reach DRAM;
+cache maintenance stops at the architecture's Point of Coherency, and subsequent
+accesses refill caches. A dependent random pointer traversal checks eviction
+effectiveness independently, including the upstream range function as a control.
+The original eviction walk increases pointer latency on all three tested machines.
+
+```sh
+cmake -S benches/index_sort/cpp -B target/index_sort/cache-cpp \
+  -DCMAKE_BUILD_TYPE=Release -DINDEX_SORT_CACHE_BENCHMARK=ON
+cmake --build target/index_sort/cache-cpp --target cache_temperature_benchmark \
+  gd_key_sort_verify --parallel 2
+target/index_sort/cache-cpp/gd_key_sort_verify
+bash benches/index_sort/run_cache_temperature.sh \
+  target/index_sort/cache-cpp target/index_sort/cache-results 4 100 3
+python3 benches/index_sort/summarize_cache_temperature.py \
+  target/index_sort/cache-results > target/index_sort/cache-results/summary.json
+```
+
+On Linux the runner pins one worker to the specified CPU; on macOS the range
+experiment requests user-interactive QoS without CPU pinning. The runner saves each process's sample
+statistics, compiler flags, hardware configuration, and load/temperature/frequency
+observations. Three independent processes rotate mode order, with 3 warmups and
+100 measured samples per case by default. Stable full-row and metadata checks
+run outside timing for every column and mode. The fixture uses inline `string(50)`
+storage with 45-byte values, matching the existing comparison, rather than the
+forum's reference-string column. There is no Rust counterpart in this experiment.
+
+### All C++ and Rust workflows
+
+[`cache_workflows_benchmark.cpp`](cpp/cache_workflows_benchmark.cpp) and
+[`cache_workflows.rs`](rust/src/bin/cache_workflows.rs) compare GD key sort,
+C++ index sort/materialization, C++ SoA key/gather, standalone Rust key sort,
+gd-rs order view, and gd-rs order view plus materialization. Both languages walk
+the **eviction buffer GD's `all_s()` flusher sizes** from the detected cache,
+twice the L3 size, with two read/modify/write passes and a 64-byte stride. The
+runner reads the size from `cache_workflows_benchmark --eviction-bytes` and passes
+it to the Rust benchmark. Where no L3 size is found, including Apple Silicon and
+the tested ARM Linux hosts, GD's 32 MiB fallback gives 64 MiB. Input preparation and explicit warming happen outside timing;
+the cold case then performs the eviction walk before starting the timer. Each
+language also measures a dependent pointer traversal to check eviction.
+
+The standalone Rust case appends into its target before timing and moves all
+columns into sorted output inside timing. Both gd-rs cases start from the existing
+source; the materializing case includes creation and destruction of the fresh output.
+GD and C++ index cases prepare a copied input outside timing. C++ SoA gathers
+directly from its existing source into retained output vectors and string buffers.
+Both source and retained destination are warmed before SoA's optional eviction.
+All input columns and external text payloads are touched during warming.
+The case names describe different storage/allocation contracts; the order view
+alone does not perform the same work as the materializing cases.
+
+The [launcher](cpp/cache_workflow_launcher.cpp) pins both languages to the selected
+CPU on Linux. On macOS both workloads request and read back user-interactive
+QoS before timing, without CPU pinning. Each language process in the [runner](run_cache_workflows.sh)
+rotates method/mode order, and the first language alternates between processes.
+The Rust eviction implementation uses safe `black_box` references to force byte
+accesses; the C++ upstream flusher uses volatile accesses. A small, documented Darwin
+FFI block sets and checks Rust's QoS because the standard library has no safe API
+for it. The eviction and sorting harness otherwise uses safe Rust.
+
+```sh
+cmake --build target/index_sort/cache-cpp --parallel 4 \
+  --target cache_workflows_benchmark cache_workflow_launcher gd_key_sort_verify
+cargo build --release --locked --manifest-path benches/index_sort/rust/Cargo.toml \
+  --bin cache_workflows
+bash benches/index_sort/run_cache_workflows.sh target/index_sort/cache-cpp \
+  benches/index_sort/rust/target/release/cache_workflows \
+  target/index_sort/cache-workflow-results 4 100 3
+python3 benches/index_sort/summarize_cache_workflows.py \
+  target/index_sort/cache-workflow-results > target/index_sort/cache-workflow-results/summary.json
+```
+
+Use the earlier CMake configure command first. The runner also accepts
+`CACHE_ONLY_LANGUAGE=cpp` or `rust` for targeted repeats. The benchmark and table
+library come from the same GD checkout. The macOS build adds an explicit
+`uint64_t` conversion in two unused statistics-reporting helpers to match the
+pinned GD overloads; timing and flushing code are unchanged. C++ uses its native
+standard library, and Rust enables gd-rs `german-strings` without default features.
+
 ## Data
 
 The table has 7 columns: `uint64`, `string(8)`, `double`, `double`, `int32`, `uint32`,
@@ -83,25 +197,26 @@ gathers directly from the source into reusable output columns.
 Every column is sorted three ways: physical (GD's selection sort), index
 (`tag_sort_index`), and key, plus a fourth way that is not upstream.
 
-The key sort implements [the updated GD version](https://www.sweclockers.com/forum/post/21315112)
-in [`../cpp-reference/gd_table_key_sort.h`](../cpp-reference/gd_table_key_sort.h):
+The key case calls upstream
+[`table_column_buffer::sort(..., tag_sort_key{})`](../../external/gd/source/gd_table_column-buffer.cpp):
 raw cell views are cached once, the numeric comparator is selected once, and
 `std::stable_sort` orders `(variant_view, row)` pairs. One
 `std::make_unique_for_overwrite<uint8_t[]>` buffer is reused for row and metadata
 gathers, avoiding zero initialization and a second allocation. The buffer is sized
 for the larger region.
 
-Pinned GD `a5b1e3e` lacks the post's `tag_same_type` overload. The helper retains a
-per-comparison type switch for the string fallback and compares bytes/lengths
-directly; uniform-length benchmark strings have the same ordering. Other fallback
-kinds use the pinned GD comparator. The malformed posted null-check call is adapted
-to `cell_is_null(row, column)`. The submodule stays unchanged. Fixture types remain
-`string(8)` and `string(50)`; the latest post's results label C7 `rstring(50)` but
-provide no replacement fixture.
+The pinned revision `092802a` publishes the same-type comparison overload. Its
+string comparator has an upstream over-read for unequal lengths, confirmed by a
+guard-page reproducer in [the review](CACHE_FLUSH_REVIEW.md). This benchmark uses
+equal-length 8-byte and 45-byte values. The bounded
+[historical adapter](../cpp-reference/gd_table_key_sort.h) is retained for archived
+results and variable-length verification; it is not used by current timed cases.
+Fixture types remain `string(8)` and `string(50)`; the forum labels C7 `rstring(50)`.
 
 The registered case remains `key`, replacing its previous implementation. CTest's
-`gd_key_sort_verify` checks stable ties, both directions, partial ranges, complete
-row/metadata integrity, empty and short tables, and metadata larger than row data.
+`gd_key_sort_verify` checks native fixed-length sorting and the historical bounded
+adapter: stable ties, both directions, partial ranges, complete row/metadata
+integrity, empty and short tables, and metadata larger than row data.
 
 The fourth way sorts a vector of row numbers with `std::sort`, comparing keys read
 straight from the row bytes with the typed `Less<T>` from

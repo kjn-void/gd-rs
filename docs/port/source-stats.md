@@ -7,11 +7,12 @@ columns, direct compatible-column append, sampled low-cardinality index capacity
 reused CSV/JSON import buffers, the opt-in German/Umbra string column layout, and the
 standalone cache-latency fixture, scoped mutable-row thread tests, the matched
 index-sort benchmark, the three-sort-method benchmark and its ports, cached-key row ordering, gd-rs order
-views/materialization, and the maintained GD key-sort and standard-container SoA
-counterparts, remeasured on 2026-10-31.
+views/materialization, the maintained GD key-sort and standard-container SoA
+counterparts, and the warm/cold cache-flush experiments in C++ and Rust,
+remeasured on 2026-11-01.
 The C++ product scope uses GD pinned to
-`a5b1e3e7eba69a5e2d3fbd8e6a8f057d972cd868`, exported from Git independently of the
-working-tree submodule checkout. All scopes were remeasured on 2026-10-31. It measures
+`092802ac2518064eefe208786c2e5bb0273d75bc`, exported from Git independently of the
+working-tree submodule checkout. All scopes were remeasured on 2026-11-01. It measures
 source shape, not implementation quality or feature parity. In particular, the full C++ tree still
 contains systems that this crate does not port, including ODBC, logging, console,
 filesystem, and COM-style routing. The C++ inclusive scopes include maintained
@@ -28,14 +29,14 @@ divided by the number of functions recognized by Lizard.
 |---|---:|---:|---:|---:|---:|
 | Rust product (`src`) | 36 | 10,680 | 368 | 978 | 2.66 |
 | Rust product + tests (`src`, `tests`) | 57 | 17,089 | 592 | 1,431 | 2.42 |
-| Rust product + tests + benchmarks (`src`, `tests`, `benches`) | 91 | 22,998 | 826 | 2,153 | 2.61 |
-| C++ product (`source`) | 142 | 65,038 | 8,718 | 20,006 | 2.29 |
-| C++ product + tests (`source`, `tests`; `tests` absent) | 142 | 65,038 | 8,718 | 20,006 | 2.29 |
-| C++ product + tests + maintained benchmarks | 182 | 70,466 | 9,115 | 21,276 | 2.33 |
+| Rust product + tests + benchmarks (`src`, `tests`, `benches`) | 92 | 23,305 | 841 | 2,198 | 2.61 |
+| C++ product (`source`) | 145 | 66,067 | 8,877 | 20,336 | 2.29 |
+| C++ product + tests (`source`, `tests`; `tests` absent) | 145 | 66,067 | 8,877 | 20,336 | 2.29 |
+| C++ product + tests + maintained benchmarks | 192 | 72,239 | 9,317 | 21,790 | 2.34 |
 
-The Rust totals are **10,680 SLOC in `src`** and **22,998 SLOC including `tests`
-and `benches`**. The separate test tree adds 6,409 SLOC and benchmarks add 5,909
-SLOC, including the three-sort-method port, the GD DTO row-sum port, the string-transport comparison, the lane-split float column sums, their summation-order tests and
+The Rust totals are **10,680 SLOC in `src`** and **23,305 SLOC including `tests`
+and `benches`**. The separate test tree adds 6,409 SLOC and benchmarks add 6,216
+SLOC, including the three-sort-method port, the warm/cold cache workflow benchmark, the GD DTO row-sum port, the string-transport comparison, the lane-split float column sums, their summation-order tests and
 benchmark, the interned string timing and allocation benchmark,
 interned string storage, entry-handle copying and its integration/ownership tests,
 owning immutable selections, shared mutable projections and their
@@ -49,7 +50,9 @@ heap-fallback tests. Inline unit tests and the
 doctest-only guide bridge inside `src` are included in
 every Rust scope. The included Markdown text is excluded from source counts. In the C++
 scopes, the pinned baseline has no test directory and the maintained benchmark
-references add 5,428 SLOC, including the index-sort and three-sort-method benchmarks,
+references add 6,172 SLOC, including the index-sort and three-sort-method benchmarks,
+the warm/cold cache temperature and workflow benchmarks, the x86 range-flush helper,
+the cache-flush and cell-assignment verifiers,
 the updated GD key-sort verifier, standard-container SoA iterator/cached-key gather
 and verifier, and the GD table row iterator, the GD DTO row-sum test, the `string_transport` benchmark, the interned
 string benchmark and allocation

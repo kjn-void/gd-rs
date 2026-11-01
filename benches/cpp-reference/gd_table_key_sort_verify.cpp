@@ -1,5 +1,5 @@
-// Verify the posted key sort against a stable model, including complete row
-// bytes, null flags, row status, partial ranges, and buffer reuse for metadata.
+// Verify the historical bounded adapter and native GD fixed-length key sort,
+// including full rows, metadata, stable ties, and partial/empty ranges.
 #include "gd_table_key_sort.h"
 
 #include <array>
@@ -45,7 +45,8 @@ std::vector<std::uint8_t> Snapshot(const table& rows, std::uint64_t row) {
     return bytes;
 }
 
-void Check(unsigned column, bool ascending, std::uint64_t count, bool partial, unsigned flags) {
+void Check(unsigned column, bool ascending, std::uint64_t count, bool partial, unsigned flags,
+           bool native = false) {
     table rows(flags,
         {{"uint64", 0, "C1"}, {"string", 8, "C2"}, {"double", 0, "C3"},
          {"double", 0, "C4"}, {"int32", 0, "C5"}, {"uint32", 0, "C6"},
@@ -57,6 +58,12 @@ void Check(unsigned column, bool ascending, std::uint64_t count, bool partial, u
             std::string(key, 'a'), static_cast<double>(key) - 2.0, 2.0 - static_cast<double>(key),
             static_cast<std::int32_t>(key) - 2, static_cast<std::uint32_t>(key),
             key == 0 ? "" : std::string(20, 'a') + std::string(key, 'b')});
+        if (native) {
+            // Published benchmark strings have fixed lengths. Keep the legacy
+            // bounded-comparator tests above for empty/variable-length strings.
+            model.back().c2.resize(8, 'a');
+            model.back().c7.resize(45, 'b');
+        }
         const auto& m = model.back();
         rows.row_add_one();
         std::memset(rows.row_get(row), 0, rows.size_row());
@@ -78,12 +85,13 @@ void Check(unsigned column, bool ascending, std::uint64_t count, bool partial, u
     const std::uint64_t length = partial && count > 2 ? count - 2 : count;
     std::stable_sort(expected.begin() + first, expected.begin() + first + length,
         [&](auto a, auto b) { return ascending ? Less(model[a], model[b], column) : Less(model[b], model[a], column); });
-    table_key_sort::Sort(rows, column, ascending, first, length);
+    if (native) rows.sort(column, ascending, first, length, gd::table::tag_sort_key{});
+    else table_key_sort::Sort(rows, column, ascending, first, length);
     for (std::uint64_t row = 0; row < count; ++row)
         Require(Snapshot(rows, row) == before[expected[row]], "lost/split row, unstable tie, or changed range boundary");
 }
 
-void CheckLargeMetadata() {
+void CheckLargeMetadata(bool native = false) {
     table rows(table::eTableFlagNull64 | table::eTableFlagRowStatus,
         {{"uint8", 0, "key"}}, gd::table::tag_prepare{});
     for (std::uint64_t row = 0; row < 32; ++row) {
@@ -96,7 +104,8 @@ void CheckLargeMetadata() {
     Require(rows.size_row_meta() > rows.size_row(), "metadata-larger-than-data fixture is ineffective");
     std::vector<std::vector<std::uint8_t>> before;
     for (std::uint64_t row = 0; row < 32; ++row) before.push_back(Snapshot(rows, row));
-    table_key_sort::Sort(rows, 0);
+    if (native) rows.sort(0, true, 0, rows.size(), gd::table::tag_sort_key{});
+    else table_key_sort::Sort(rows, 0);
     for (std::uint64_t row = 0; row < 32; ++row)
         Require(Snapshot(rows, row) == before[31 - row], "metadata buffer reuse failed");
 }
@@ -109,5 +118,12 @@ int main() {
                 for (bool ascending : {false, true})
                     for (bool partial : {false, true}) Check(column, ascending, count, partial, flags);
     CheckLargeMetadata();
+    for (auto count : {0u, 1u, 2u, 17u, 128u})
+        for (unsigned column = 0; column < 7; ++column)
+            for (bool ascending : {false, true})
+                for (bool partial : {false, true})
+                    Check(column, ascending, count, partial,
+                          table::eTableFlagNull32 | table::eTableFlagRowStatus, true);
+    CheckLargeMetadata(true);
     std::cout << "key sort verification: ok\n";
 }

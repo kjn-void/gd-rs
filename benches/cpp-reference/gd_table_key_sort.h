@@ -1,5 +1,7 @@
 // GD key sort from https://www.sweclockers.com/forum/post/21315112,
 // adapted to public accessors in pinned GD a5b1e3e. No submodule edits.
+// Historical implementation retained for old reports and bounded-string tests.
+// Current timed cases call native GD tag_sort_key from external/gd instead.
 //
 // The pinned variant_view lacks tag_same_type. The two string kinds used by
 // this fixture therefore use the equivalent direct byte/length comparison;

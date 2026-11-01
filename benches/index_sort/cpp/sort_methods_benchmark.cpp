@@ -12,10 +12,9 @@
 // They cache typed keys through a const row iterator, sort the key/index pairs,
 // and gather directly from the source into reusable output columns.
 //
-// The key sort is GD's updated tag_sort_key from forum post 21315112. GD has not
-// published it yet (upstream main is still a5b1e3e), so the maintained
-// gd_table_key_sort.h adapts it to GD's public row accessors. Replace it with
-// sort(uColumn, true, gd::table::tag_sort_key{}) once GD publishes it.
+// The key case calls upstream tag_sort_key from the pinned GD checkout. The
+// fixture uses equal-length strings; see CACHE_FLUSH_REVIEW.md for upstream's
+// variable-length same-type string comparator limitation.
 
 #include <benchmark/benchmark.h>
 
@@ -34,7 +33,6 @@
 
 #include "gd_table_column-buffer.h"
 #include "gd_table_row_iterator.h"
-#include "gd_table_key_sort.h"
 #include "soa_table_row_iterator.h"
 #include "soa_table_key_sort.h"
 
@@ -207,7 +205,7 @@ void SortTable(benchmark::State& state) {
         } else if constexpr (kMethod == Method::index) {
             tableTarget.sort(uColumn, true, gd::table::tag_sort_index{});
         } else if constexpr (kMethod == Method::key) {
-            table_key_sort::Sort(tableTarget, uColumn);
+            tableTarget.sort(uColumn, true, 0, tableTarget.size(), gd::table::tag_sort_key{});
         } else {
             tableTarget = SortIndexMaterialize(tableTarget, uColumn);
         }

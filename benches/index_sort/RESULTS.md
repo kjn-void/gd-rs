@@ -1,5 +1,11 @@
 # Index sort results
 
+The current GD checkout is `092802a`; current C++ harnesses use its native key
+sort. The tables below retain the revisions recorded in their environment
+sections and archived source bundles. They have not been relabeled as measurements
+of the upgraded table code. See the [cache-flush review](CACHE_FLUSH_REVIEW.md) for
+the upgrade checks and separate eviction diagnostics.
+
 These are the results of the six cases and the three sort methods described in the
 [README](README.md). The README covers the table formats, the sort algorithms, and how
 to run the benchmarks.
@@ -531,6 +537,436 @@ harness sequentially. Raw output, the exact command, toolchains, source hashes,
 Cargo fingerprint, source archive and load/temperature/frequency snapshots are in
 `target/index_sort/rock-comparison-20261031/`; [summarize.py](summarize.py) reproduces
 the table's inputs. No Pi 5 timing results are included.
+
+## Zen / Ryzen 9 3900X, 10,000 rows (µs)
+
+Measured on **2026-10-31** on `192.168.50.143` (`zen`), an AMD Ryzen 9 3900X
+with 12 physical cores, 24 logical CPUs and approximately 38 GiB usable RAM.
+The OS is Ubuntu 26.04.1, running Linux `7.0.0-38-generic` with 4 KiB pages.
+CPU boost is enabled. Sorts are single-threaded without CPU affinity; the recorded
+Linux `schedutil` governor is unchanged. The fixture shape, seven populated columns and
+per-language policies match the M6/Rock comparisons above.
+
+Sources: [C++ harness](cpp/sort_methods_benchmark.cpp),
+[GD key sort](../cpp-reference/gd_table_key_sort.h),
+[C++ SoA row iterator](../cpp-reference/soa_table_row_iterator.h) and
+[key/gather workspace](../cpp-reference/soa_table_key_sort.h),
+[Rust harness](rust/benches/sort_methods.rs) and [key sort](rust/src/lib.rs),
+[gd-rs fixture](rust/src/gd_order.rs) and [ordering](../../src/table/ordering.rs),
+[C# policy](csharp/SortMethods.cs) and [workspace](csharp/SortWorkspace.cs),
+[Kotlin harness](kotlin/src/main/kotlin/indexsort/Benchmarks.kt) and
+[policy/workspace](kotlin/src/main/kotlin/indexsort/SortWorkspace.kt).
+
+Settings:
+
+- GCC 15.2.0 / libstdc++, CMake 4.2.3, C++20 Release (`-O3 -DNDEBUG`), no architecture
+  override, Google Benchmark 1.9.5. Every C++ cell pools two independent processes
+  with five repetitions each (ten samples).
+- Rust 1.99.1 and Criterion 0.8.2, default optimized bench profile, no LTO or
+  `target-cpu` override. The saved Cargo fingerprint has empty `rustflags`.
+  gd-rs disables default features and enables `german-strings`. Criterion requests
+  1 s warm-up, 3 s measurement and 100 samples, extending collection when necessary.
+- .NET 10.0.13 / SDK 10.0.402, BenchmarkDotNet 0.15.8, Release, 3 warm-ups and 10
+  measured iterations targeting 250 ms, with memory diagnostics.
+- Microsoft OpenJDK 25.0.4.1, Kotlin 2.4.10 through the Gradle 9.8.2 wrapper, JMH 1.21,
+  three forks, five 1 s warm-ups and five 1 s measurements per fork. Java, .NET and
+  Rust versions match the earlier hosts; user-local installations select them for
+  this run.
+
+GD C++, the C++ `std::sort` index case, Rust, C# and Kotlin include an input append
+and produce physically ordered rows. **C++ SoA key/gather** caches keys from the
+existing source and gathers directly into retained output columns and ordinary
+`std::string` buffers, without an input append. **gd-rs view** constructs only the
+stable row order; **gd-rs view + materialize** creates that order and a fresh table,
+including ordinary long-string copies and output destruction, without appending an
+input copy. Rust/C#/Kotlin use shared German strings; gd-rs uses German C2 and
+ordinary C7 strings. Storage and allocation policies remain explicit parts of the
+comparison.
+
+C++ reports mean CPU time, Criterion its fitted estimate, and C#/Kotlin mean elapsed
+time. The SoA column includes pooled sample standard deviation; Kotlin includes its
+99.9% confidence interval. Full uncertainty and per-fork data are in the raw reports.
+
+| Column | Type | C++ GD key | C++ std::sort index | C++ SoA key/gather | Rust key | C# optimized | Kotlin optimized | gd-rs view | gd-rs view + materialize |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | uint64 | 1179.1 | 1107.8 | 545.6 ± 28.6 | 360.4 | 549.1 | 586.7 ± 12.6 | 223.7 | 655.1 |
+| 1 | string(8) | 1945.4 | 1899.7 | 1252.9 ± 32.3 | 602.5 | 754.9 | 768.7 ± 27.5 | 357.6 | 776.0 |
+| 2 | double | 1262.7 | 1216.0 | 622.0 ± 24.4 | 417.5 | 688.6 | 539.7 ± 10.8 | 257.3 | 705.8 |
+| 3 | double, nullable | 1244.5 | 1216.2 | 615.6 ± 28.0 | 414.6 | 702.0 | 581.6 ± 22.5 | 253.9 | 687.9 |
+| 4 | int32, nullable | 1191.9 | 1041.9 | 503.9 ± 27.6 | 347.6 | 505.1 | 538.2 ± 11.3 | 184.6 | 622.7 |
+| 5 | uint32, nullable | 1128.4 | 1036.3 | 496.6 ± 23.1 | 344.6 | 489.4 | 539.1 ± 8.2 | 181.0 | 612.2 |
+| 6 | string(50) | 1866.3 | 1784.8 | 1253.0 ± 26.9 | 1263.8 | 2122.4 | 2280.1 ± 32.5 | 1147.7 | 1543.5 |
+
+All four languages' verification passed before timing. The source checkout is
+clean `index-sort` at `cf55e03`, with GD pinned to `a5b1e3e`; the submodule is
+unchanged. Runs were sequential. Desktop services, Steam and browser processes
+remained open at low CPU utilization; no heavy unrelated CPU work was observed.
+The sampled AMD `k10temp` Tctl temperature ranged from 55.0 to 70.8°C.
+
+Reproduce from the repository root with the matched user-local toolchains:
+
+```bash
+export DOTNET_ROOT="$HOME/.local/share/index-sort-toolchains/dotnet"
+export JAVA_HOME="$HOME/.local/share/index-sort-toolchains/jdk-25.0.4.1"
+export RUSTUP_TOOLCHAIN=1.99.1
+export PATH="$DOTNET_ROOT:$JAVA_HOME/bin:$HOME/.cargo/bin:$PATH"
+INDEX_SORT_ROWS=10000 INDEX_SORT_BUILD_JOBS=6 benches/index_sort/run_comparison.sh <new-output-dir>
+```
+
+The [runner](run_comparison.sh) builds and verifies first, then measures each
+implementation sequentially. Raw reports, environment/compiler flags, the exact
+command, source hashes/archive, Cargo fingerprint, load/frequency snapshots and AMD
+temperature samples are in `target/index_sort/zen-comparison-20261031/`.
+[The summarizer](summarize.py) reproduces the table inputs. M6 and Rock results are
+unchanged.
+
+## Cache temperature on Linux x86-64 and ARM64, 10,000 rows
+
+Measured on **2026-10-31**, following [forum post 21315519](https://www.sweclockers.com/forum/post/21315519).
+This experiment measures **GD key sorting alone**. Clearing/appending the target
+and any eviction or cache maintenance happen before the timer. Its values are
+therefore separate from the append-plus-sort tables above.
+
+Sources: [C++ experiment](cpp/cache_temperature_benchmark.cpp),
+[range-flush helper](../cpp-reference/cache_flush.h) (x86 only now: the ARM64
+`DC CIVAC` variant measured below was removed after this run),
+[GD key-sort adapter](../cpp-reference/gd_table_key_sort.h),
+[runner](run_cache_temperature.sh) and
+[summarizer](summarize_cache_temperature.py). Timing, preparation and the original
+flusher use unmodified upstream [gd_benchmark.h](https://github.com/codemopper/gd/blob/ba919afb0aa3dd20c90aab0c605177ff7c858a19/source/gd_benchmark.h)
+and [gd_benchmark.cpp](https://github.com/codemopper/gd/blob/ba919afb0aa3dd20c90aab0c605177ff7c858a19/source/gd_benchmark.cpp),
+fetched at `ba919afb0aa3dd20c90aab0c605177ff7c858a19` with checked SHA-256 hashes.
+The table library remains pinned to GD `a5b1e3e`; the maintained adapter supplies
+the previously tested stable key sort. There is no Rust counterpart in this experiment.
+
+All three hosts use GCC 15.2.0/libstdc++, CMake 4.2.3, an optimized Release build
+(`-O3 -DNDEBUG`), no `-march` override or LTO. The upstream benchmark header requires
+C++23 for `<print>`; the pinned GD library is built as C++20. Each run uses one
+worker pinned to **logical CPU 4**, a Cortex-A76 on Rock and Firestorm core on M1.
+The Ryzen governor is `schedutil`; the ARM hosts use `ondemand`. Governors and
+frequency policies were unchanged.
+
+| Host | CPU and caches relevant to the selected core | RAM | Kernel / page size | Processes × samples per case |
+|---|---|---|---|---|
+| 192.168.50.143, zen | Ryzen 9 3900X, 12C/24T; 32 KiB L1D, 512 KiB L2, 16 MiB local L3 (64 MiB total), boost enabled | 38 GiB usable | 7.0.0-38-generic / 4 KiB | 3 × 100 |
+| 192.168.50.200, rock | Orange Pi 5 Plus/RK3588, 4×A76 + 4×A55; selected A76 up to 2.4 GHz, 64 KiB L1D, 512 KiB L2, 3 MiB L3 | 15 GiB usable | 7.0.0-31-generic-64k / 64 KiB | 6 × 100 |
+| 192.168.50.100, m1 | Apple M1, 4×Firestorm + 4×Icestorm; selected Firestorm up to 2.988 GHz, 128 KiB L1D, 12 MiB cluster L2 | 14 GiB usable | 7.0.0-1002-asahi-arm / 16 KiB | 3 × 100 |
+
+Each case has three warmups before its measured samples. Mode order rotates
+between independent processes and columns. Rock was repeated to check greater
+variation; both three-process batches are pooled. Sort sample coefficients of
+variation, including between-process differences, are 0.7–2.9% on Ryzen,
+2.4–7.5% on Rock and 0.5–2.7% on M1. Raw reports retain sample standard deviations
+and each process's statistics; the tables below round pooled means to whole µs.
+
+The fixture is the same seven populated columns, 10,000 rows and seeded generator
+as the existing C++ comparison: 104 row bytes plus 8 metadata bytes per row. C7
+uses inline `string(50)` with 45-byte values, including the common 20-byte prefix,
+rather than the forum example's reference-string storage. Stable whole-row and
+metadata comparisons against an independently sorted row index passed for every
+column/mode/process. The standalone GD key-sort verifier and strict warnings
+checks of the experiment also passed on all three hosts.
+
+The three modes have different scope:
+
+- **Warm:** prepare the target by appending the source, then sort immediately.
+- **Upstream walk:** after preparation, `all_s()` writes one byte per 64 bytes of
+  a separate buffer, for two passes over twice the reported L3 capacity. This
+  already works on ARM64; it does not use x86 instructions. Ryzen reports a 16 MiB
+  local L3, giving a 32 MiB eviction buffer. On both ARM hosts glibc's cache-size
+  queries return no size, so the upstream 32 MiB L3 fallback gives a **64 MiB**
+  buffer. The fallback is larger than the actual caches, and also adds different
+  memory traffic and frequency effects than address-based maintenance.
+- **Range attempt:** after preparation, flush only the target's row and metadata
+  regions. The added helper uses x86 `CLFLUSH` + `MFENCE`, or ARM64 `DC CIVAC` per
+  intersecting line + `DSB ISH`. It reads a conservative ARM line size from
+  `CTR_EL0`; a child process first checks that the OS permits the instructions.
+
+The original upstream range function is a no-op on ARM64. The additional helper's
+instructions execute successfully on both ARM machines, but **execution alone does
+not establish eviction**. A separate randomized dependent pointer traversal of
+512 positions, 128 bytes apart, measures reload latency after each preparation.
+The traversal is warmed before each sample and then traversed once under the timer.
+The entries below are mean ns per dependent load, including amortized timer cost.
+
+| Host | Warm | Upstream walk | Original upstream range | Added range helper |
+|---|---:|---:|---:|---:|
+| Ryzen 9 3900X / 192.168.50.143 | 2.67 | 90.60 | 49.43 | 40.75 |
+| Cortex-A76 / 192.168.50.200 | 2.04 | 84.51 | 2.15 | 72.18 |
+| Apple M1 / 192.168.50.100 | 1.38 | 34.36 | 1.43 | 1.38 |
+
+The added range helper increases latency by about 15× on Ryzen and 35× on A76.
+On this M1 it leaves latency at its warm level, while the upstream eviction walk
+increases it about 25×. The M1 result repeats in all three processes; a separate
+100-sample control using `DSB SY`/`ISB`, including dirty-line writes, also remains
+at approximately 1.41 ns/load. The M1 range column below is an **ineffective flush
+attempt**, not a cold result. No privileged register or kernel changes were made.
+
+[ARM defines DC CIVAC](https://support.arm.com/documentation/ddi0601/2026-09/AArch64-Instructions/DC-CIVAC--Data-or-unified-Cache-line-Clean-and-Invalidate-by-VA-to-PoC?lang=en)
+as maintenance to the Point of Coherency, with EL0 access subject to system controls.
+Even an effective cache eviction is an initial condition: sorting subsequently
+refills caches, and these tests do not establish that every access reaches DRAM.
+The global eviction walk also disturbs allocations and other cached state that the
+range attempt leaves warm. These modes cannot be treated as equivalent ways of
+making only the input cold.
+
+### Ryzen 9 3900X / 192.168.50.143: sort only, µs
+
+| Key | Warm | Upstream walk | Range attempt |
+|---|---:|---:|---:|
+| uint64 | 612 | 716 | 647 |
+| string(8) | 1390 | 1476 | 1418 |
+| double | 704 | 809 | 744 |
+| double, nullable | 704 | 804 | 743 |
+| int32, nullable | 606 | 704 | 641 |
+| uint32, nullable | 600 | 706 | 640 |
+| string(50) | 1299 | 1391 | 1332 |
+
+### Cortex-A76 / 192.168.50.200: sort only, µs
+
+| Key | Warm | Upstream walk | Range attempt |
+|---|---:|---:|---:|
+| uint64 | 1438 | 1877 | 1676 |
+| string(8) | 2857 | 3091 | 2971 |
+| double | 1532 | 1955 | 1759 |
+| double, nullable | 1536 | 1966 | 1758 |
+| int32, nullable | 1430 | 1867 | 1653 |
+| uint32, nullable | 1437 | 1862 | 1710 |
+| string(50) | 3096 | 3363 | 3230 |
+
+### Apple M1 / 192.168.50.100: sort only, µs
+
+| Key | Warm | Upstream walk | Range attempt (ineffective) |
+|---|---:|---:|---:|
+| uint64 | 603 | 661 | 600 |
+| string(8) | 1137 | 1201 | 1136 |
+| double | 714 | 777 | 714 |
+| double, nullable | 712 | 775 | 711 |
+| int32, nullable | 576 | 640 | 577 |
+| uint32, nullable | 578 | 639 | 578 |
+| string(50) | 1215 | 1280 | 1215 |
+
+For uint64 the upstream walk adds 17% on Ryzen, 31% on A76 and 10% on M1.
+The string columns show smaller relative changes. This is the measured effect
+of these particular preparations, rather than a universal cache-miss penalty.
+
+The final Ryzen batch writes output under `~/.cache` to avoid desktop indexing
+of newly created reports; the first two batches are archived separately and not
+pooled into its table. Desktop services/Steam/browser remained open at low CPU
+utilization; the pre-run Ryzen interval was 99.8% idle. Rock's load snapshots include
+Node-RED and short-lived login services. Recorded Ryzen Tctl spans 48.6–70.6°C;
+Rock's SoC thermal zones span 49.9–58.2°C across both batches. M1's available hwmon
+sensors span 27.2–33.5°C; these are not identified as CPU junction sensors.
+
+Reproduce with the commands in the [README](README.md#warm-versus-cold-data-on-linux-and-macos).
+The source base is `cf55e03` plus this cache experiment; the submodule was not
+modified. Isolated source archives/manifests, upstream snapshots, compiler flags,
+raw per-process statistics, verification/build logs and load/thermal/frequency
+snapshots are retained locally at:
+
+- `target/index_sort/cache-temperature-zen-20261031/`;
+- `target/index_sort/cache-temperature-rock-20261031/`;
+- `target/index_sort/cache-temperature-m1-20261031/`.
+
+Remote builds remain in `~/gd-cache-test-20261031/` on each host. Final Ryzen raw
+reports are under `~/.cache/gd-rs-bench/cache-temperature-20261031/`; ARM reports are
+under the build directory's `results/` (and `results-repeat/` for Rock). Runner
+arguments were `build <output> 4 100 3` for each batch. Results are pooled by
+[summarize_cache_temperature.py](summarize_cache_temperature.py), including
+between-process variance. The existing append-plus-sort comparison tables are
+unchanged.
+
+## Warm/cold C++ and Rust workflows on four targets, 10,000 rows
+
+Measured on **2026-10-31**. This extends the sort-only experiment to the three C++
+workflows, standalone Rust, and both gd-rs variants on all four requested hosts.
+The measurements are elapsed time per operation, with **preparation and eviction
+outside timing**. They are separate from the earlier append-plus-sort comparison.
+Each table entry below is **warm → cold, rounded to whole µs**, without spread.
+
+Sources: [C++ harness](cpp/cache_workflows_benchmark.cpp),
+[C++ fixture](../cpp-reference/index_sort_cache_fixture.h),
+[GD key sort](../cpp-reference/gd_table_key_sort.h),
+[GD typed comparator](../cpp-reference/gd_table_row_iterator.h),
+[C++ SoA iterator](../cpp-reference/soa_table_row_iterator.h) and
+[key/gather workspace](../cpp-reference/soa_table_key_sort.h),
+[Rust harness and eviction](rust/src/bin/cache_workflows.rs),
+[standalone Rust key sort](rust/src/lib.rs),
+[gd-rs fixture](rust/src/gd_order.rs) and [ordering](../../src/table/ordering.rs),
+[scheduling launcher](cpp/cache_workflow_launcher.cpp),
+[runner](run_cache_workflows.sh) and [summarizer](summarize_cache_workflows.py).
+
+These runs predate the detected eviction size: since then both languages use
+GD's `all_s()` size (64 MiB where no L3 is found, twice the L3 elsewhere).
+
+The common cold preparation uses a **64 MiB buffer on every host**, with two
+read/modify/write passes and a 64-byte stride. C++ uses upstream GD's flusher with
+its size explicitly overridden; Rust uses a safe byte walk through opaque
+`black_box` mutable references. Inspection of Rust's optimized ARM64 assembly
+confirms byte loads/stores and the 64-byte stride. Each language independently
+checks the effect using a dependent traversal of 512 positions, 128 bytes apart.
+The buffer is allocated and touched before sampling.
+
+Warm preparation explicitly touches every input column and external string
+payload. SoA also touches its retained destination. Cold preparation starts the
+same way and then runs the eviction walk. The source plus destination for ordinary
+owning C++ strings can exceed smaller caches; touching both does not promise that
+the whole working set remains resident. The eviction walk also disturbs allocator
+and other cached state. Here **cold means after this eviction protocol**, not a
+claim that every table access reaches DRAM or that the entire cache hierarchy has
+been invalidated. The new comparison uses no privileged cache instructions.
+
+| Timed case | Work performed inside the timer |
+|---|---|
+| C++ GD key | Cache keys, stable-sort them, gather prepared GD row/metadata storage in place; temporary allocations and destruction included |
+| C++ std::sort index | Sort row numbers through a typed comparator, materialize a new GD table and replace the prepared input; allocation/destruction included |
+| C++ SoA key/gather | Cache/sort typed keys and gather into retained output columns and ordinary std::string buffers; source is unchanged |
+| Rust key | The standalone Vec/SharedString implementation's unstable key sort and full-column gather; prepared target values move into newly allocated output vectors |
+| gd-rs view | Create and destroy a stable borrowing row order over the existing source |
+| gd-rs view + materialize | Create the order, copy rows into a fresh table, and destroy the output and order |
+
+GD and the standalone Rust target are cleared/appended before timing. The gd-rs
+source is not appended. C++ SoA starts directly from its source. Ordinary owning
+strings are used in C++ SoA; standalone Rust uses shared German strings for both
+string columns. gd-rs uses German C2 and ordinary C7 strings. GD's strings are
+inline. C7 has 45-byte values with a common 20-byte prefix. Every key is populated;
+nullable columns are all non-null. C++ and Rust use their existing distinct seeded
+RNGs with the same distributions; C++'s fixture can also differ between standard
+libraries. These cases retain their different storage and materialization contracts.
+
+All hosts use Rust **1.99.1**, the independent benchmark crate's default optimized
+release profile, no LTO or target-cpu override, and empty RUSTFLAGS. gd-rs disables
+default features and enables `german-strings`. C++ is Release `-O3 -DNDEBUG`, with
+C++23 for the harness/upstream `<print>` header, C++20 for the GD library, no LTO or
+architecture override. GD stays pinned to `a5b1e3e`; upstream benchmark files are
+hash-pinned at `ba919afb0aa3dd20c90aab0c605177ff7c858a19`. On macOS only two unused
+reporting-helper calls receive an explicit uint64_t conversion for the pinned GD
+API; timing/flushing code is unchanged.
+
+| Host | Hardware / OS | C++ toolchain | Scheduling |
+|---|---|---|---|
+| M6, 172.30.30.4 through M1 | Apple M6, 2 Super + 4 Performance + 6 Efficiency, 32 GB; macOS 27.0.1, Darwin 27.0.0, 16 KiB pages | Apple clang 21.0.0 / libc++, CMake 4.4.5 | One worker, user-interactive QoS requested and verified in both workloads; no CPU affinity |
+| Zen, 192.168.50.143 | Ryzen 9 3900X, 12C/24T, 38 GiB usable; Linux 7.0.0-38-generic, 4 KiB pages | GCC 15.2.0 / libstdc++, CMake 4.2.3 | CPU 4, one worker, schedutil, boost enabled |
+| Rock, 192.168.50.200 | Orange Pi 5 Plus/RK3588, 4×A76 + 4×A55, 15 GiB usable; Linux 7.0.0-31-generic-64k, 64 KiB pages | GCC 15.2.0 / libstdc++, CMake 4.2.3 | CPU 4 (A76, up to 2.4 GHz), one worker, ondemand |
+| M1, 192.168.50.100 | Apple M1, 4×Firestorm + 4×Icestorm, 14 GiB usable; Linux 7.0.0-1002-asahi-arm, 16 KiB pages | GCC 15.2.0 / libstdc++, CMake 4.2.3 | CPU 4 (Firestorm, up to 2.988 GHz), one worker, ondemand |
+
+Each case has three warmups. Independent processes rotate case/mode order, and
+which language runs first alternates between processes. Main results pool three
+processes with 100 measured samples per case (300 samples). M6 C++ was repeated
+with **1,000 samples per process** (3,000 samples per case) after shorter batches
+showed large variation. Its tables use only that longer foreground-QoS batch;
+M6 Rust uses the 300-sample foreground-QoS batch. Earlier M6 batches are archived
+separately. The animated M6 wallpaper was temporarily paused during timing and
+resumed afterward.
+
+Stable whole-row/metadata checks for C++, full-row permutation checks for standalone
+Rust, and independent stable row-order/full-materialization checks for gd-rs all
+passed. All four hosts also passed the standalone C++ key-sort verifier, strict
+C++ warnings checks and all five independent Rust benchmark-library tests before
+timing. Rust's new Darwin scheduling FFI is limited to documented scalar-only
+QoS calls; return status and the actual requested class are checked before timing.
+
+Dependent-load sanity check, mean ns per load including amortized timer cost:
+
+| Host | C++ warm | C++ cold | Rust warm | Rust cold |
+|---|---:|---:|---:|---:|
+| M6 — 172.30.30.4 via 192.168.50.100 | 1.06 | 23.94 | 0.84 | 22.12 |
+| Ryzen 9 3900X — 192.168.50.143 | 3.01 | 90.46 | 2.98 | 91.64 |
+| Cortex-A76 — 192.168.50.200 | 2.09 | 73.42 | 1.94 | 82.06 |
+| Apple M1 — 192.168.50.100 | 1.38 | 34.21 | 1.38 | 44.26 |
+
+All eight probes show increased latency after eviction. The separate address-flush
+experiment remains useful as a control: M1 accepts DC CIVAC without a measurable
+eviction in that test, while macOS on M6 rejects it with SIGILL. The workflow
+tables use the eviction walk for their cold preparation.
+
+### M6 — 172.30.30.4 via 192.168.50.100
+
+| Key | C++ GD key | C++ std::sort index | C++ SoA key/gather | Rust key | gd-rs view | gd-rs view + materialize |
+|---|---:|---:|---:|---:|---:|---:|
+| uint64 | 180 → 187 | 104 → 121 | 162 → 209 | 86 → 103 | 71 → 73 | 233 → 294 |
+| string(8) | 488 → 498 | 475 → 460 | 453 → 517 | 142 → 157 | 124 → 124 | 286 → 347 |
+| double | 179 → 189 | 104 → 120 | 155 → 218 | 96 → 112 | 84 → 84 | 245 → 304 |
+| double, nullable | 190 → 197 | 107 → 121 | 155 → 210 | 97 → 111 | 88 → 87 | 248 → 303 |
+| int32, nullable | 187 → 188 | 95 → 111 | 145 → 201 | 84 → 101 | 71 → 71 | 232 → 289 |
+| uint32, nullable | 179 → 198 | 95 → 116 | 145 → 205 | 84 → 101 | 72 → 71 | 232 → 291 |
+| string(50) | 617 → 621 | 561 → 607 | 594 → 601 | 403 → 413 | 421 → 424 | 584 → 597 |
+
+### Ryzen 9 3900X — 192.168.50.143
+
+| Key | C++ GD key | C++ std::sort index | C++ SoA key/gather | Rust key | gd-rs view | gd-rs view + materialize |
+|---|---:|---:|---:|---:|---:|---:|
+| uint64 | 624 → 727 | 583 → 722 | 580 → 1071 | 273 → 425 | 250 → 275 | 825 → 1446 |
+| string(8) | 1400 → 1490 | 1355 → 1417 | 1301 → 1717 | 465 → 599 | 357 → 349 | 735 → 1297 |
+| double | 709 → 815 | 678 → 804 | 697 → 1228 | 329 → 475 | 262 → 276 | 675 → 1242 |
+| double, nullable | 704 → 812 | 676 → 808 | 676 → 1200 | 331 → 468 | 274 → 280 | 672 → 1242 |
+| int32, nullable | 609 → 712 | 539 → 672 | 576 → 1098 | 247 → 404 | 201 → 218 | 596 → 1173 |
+| uint32, nullable | 601 → 710 | 533 → 682 | 531 → 1023 | 238 → 396 | 183 → 194 | 585 → 1161 |
+| string(50) | 1314 → 1406 | 1244 → 1306 | 1358 → 1605 | 1084 → 1200 | 1115 → 1165 | 1533 → 1659 |
+
+### Cortex-A76 — 192.168.50.200
+
+| Key | C++ GD key | C++ std::sort index | C++ SoA key/gather | Rust key | gd-rs view | gd-rs view + materialize |
+|---|---:|---:|---:|---:|---:|---:|
+| uint64 | 1344 → 1774 | 1275 → 1503 | 1526 → 2137 | 491 → 786 | 332 → 361 | 1502 → 2385 |
+| string(8) | 2721 → 2948 | 2487 → 2732 | 2563 → 3012 | 726 → 979 | 583 → 621 | 1907 → 2577 |
+| double | 1405 → 1809 | 1334 → 1557 | 1497 → 2164 | 562 → 856 | 416 → 445 | 1594 → 2462 |
+| double, nullable | 1463 → 1779 | 1372 → 1627 | 1562 → 2197 | 552 → 859 | 459 → 485 | 1700 → 2557 |
+| int32, nullable | 1310 → 1718 | 1186 → 1435 | 1430 → 2090 | 477 → 806 | 337 → 354 | 1671 → 2393 |
+| uint32, nullable | 1331 → 1682 | 1191 → 1415 | 1421 → 2059 | 472 → 783 | 322 → 343 | 1491 → 2388 |
+| string(50) | 2986 → 3260 | 2686 → 2882 | 2821 → 3188 | 2284 → 2631 | 2085 → 2202 | 3215 → 3533 |
+
+### Apple M1 — 192.168.50.100
+
+| Key | C++ GD key | C++ std::sort index | C++ SoA key/gather | Rust key | gd-rs view | gd-rs view + materialize |
+|---|---:|---:|---:|---:|---:|---:|
+| uint64 | 611 → 659 | 620 → 655 | 533 → 679 | 151 → 203 | 148 → 157 | 501 → 664 |
+| string(8) | 1134 → 1210 | 1195 → 1218 | 1080 → 1209 | 328 → 382 | 268 → 280 | 626 → 777 |
+| double | 712 → 768 | 675 → 689 | 596 → 746 | 178 → 231 | 202 → 207 | 556 → 709 |
+| double, nullable | 710 → 781 | 667 → 695 | 603 → 750 | 181 → 231 | 198 → 205 | 555 → 706 |
+| int32, nullable | 580 → 626 | 534 → 550 | 459 → 608 | 148 → 204 | 138 → 144 | 499 → 657 |
+| uint32, nullable | 578 → 632 | 517 → 549 | 448 → 601 | 147 → 203 | 140 → 145 | 503 → 659 |
+| string(50) | 1210 → 1271 | 1242 → 1264 | 1157 → 1223 | 977 → 1036 | 977 → 1012 | 1340 → 1414 |
+
+The raw summaries retain every process's mean and sample standard deviation.
+Pooled variation includes within-process samples and between-process differences.
+The largest per-case pooled coefficients of variation are:
+
+- M6 — 172.30.30.4 via 192.168.50.100: 20.9% (`cpp_std_index/5/cold`).
+- Ryzen 9 3900X — 192.168.50.143: 25.5% (`gd_rs_view/0/cold`).
+- Cortex-A76 — 192.168.50.200: 22.0% (`gd_rs_materialize/4/warm`).
+- Apple M1 — 192.168.50.100: 5.9% (`gd_rs_view/2/warm`).
+
+Close warm/cold differences are inconclusive, especially in the variable M6 C++
+allocating cases. The raw data should accompany any ranking of those entries.
+The view-only case consistently does less work than full materialization; its
+small cold penalty cannot be carried over to a materializing workflow.
+
+Builds and tests completed before timing on each host. Rock cooled after its build;
+its sampled SoC sensors during timing span 54.5–62.8°C. Ryzen Tctl spans 56.9–70.1°C.
+M1's exposed hwmon sensors span 27.2–34.9°C (not identified as CPU junction sensors).
+M6's recorded pmset reports contain no thermal/performance warning; no CPU-junction
+temperature was available. Desktop services remained running at low load on Linux;
+M6's wallpaper was restored after each batch.
+
+Reproduce using [the workflow commands](README.md#all-c-and-rust-workflows) and
+[runner](run_cache_workflows.sh), with `CACHE_ONLY_LANGUAGE=cpp` and arguments
+`4 1000 3` for the final M6 C++ repeat. The source base is `cf55e03` plus the cache
+harnesses; the M6 overlay adds its platform-only QoS request. All timed Linux code
+is identical to the earlier snapshot's active Linux code. The GD submodule was
+not modified. Source archives/overlays, manifests, Cargo fingerprints, build/test
+logs, commands, compiler flags, scheduling, raw process statistics and load/thermal
+observations are retained at:
+
+- `target/index_sort/cache-workflows-m6-20261031/`;
+- `target/index_sort/cache-workflows-zen-20261031/`;
+- `target/index_sort/cache-workflows-rock-20261031/`;
+- `target/index_sort/cache-workflows-m1-20261031/`.
+
+Remote files are under `~/.cache/gd-rs-bench/cache-workflows-20261031/` on each host;
+M6 uses `results-qos/` and `results-cpp-long/`, Linux uses `results/`. Rust was built
+with `cargo build --release --locked --bin cache_workflows`, CARGO_BUILD_JOBS=4 and
+an isolated CARGO_TARGET_DIR. The earlier comparison tables are unchanged.
 
 ## Three sort methods in four languages, 10,000 rows (µs)
 
