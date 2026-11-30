@@ -40,6 +40,7 @@ set(GD_CORE_SOURCES
     gd_table_index.cpp
     gd_table_io.cpp
     gd_table_table.cpp
+    gd_translate.cpp
     gd_types.cpp
     gd_utf8.cpp
     gd_utf8_2.cpp

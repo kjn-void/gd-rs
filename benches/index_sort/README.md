@@ -21,16 +21,17 @@ is separate from the append-plus-sort comparisons below. It prepares the target
 outside timing, then measures only GD key sorting. The maintained
 [`cache_temperature_benchmark.cpp`](cpp/cache_temperature_benchmark.cpp) uses
 `gd_benchmark.h/.cpp` and native GD key sort from the same pinned `external/gd`
-checkout. GD is at `092802ac2518064eefe208786c2e5bb0273d75bc`. CMake copies the
+checkout. GD is at `99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`. CMake copies the
 benchmark files into the build directory; their hashes are saved with results.
 See [the cache-flush review](CACHE_FLUSH_REVIEW.md) for validated behavior and
 confirmed upstream limitations. Existing result sections retain their measured
 revisions and archived source snapshots.
 
 The [cell-assignment review](CELL_ASSIGNMENT_REVIEW.md) checks the edit example
-from forum post 21315646. Current proxy-to-proxy `operator=` does not write table
-storage; the manual `gd_cell_assignment_verify` target reproduces that failure
-and verifies the explicit `.get()` workaround. Sort fixtures use direct setters.
+from forum post 21315646. Proxy-to-proxy `operator=` writes and converts the
+source value into destination table storage. The `gd_cell_assignment_verify`
+target verifies all 15 destination cells and the explicit `.get()` form.
+Sort fixtures use direct setters.
 
 The upstream `all_s()` flusher walks a separate buffer twice, with a size twice
 the detected L3 size (32 MiB fallback if detection fails). This already works
@@ -205,7 +206,7 @@ raw cell views are cached once, the numeric comparator is selected once, and
 gathers, avoiding zero initialization and a second allocation. The buffer is sized
 for the larger region.
 
-The pinned revision `092802a` publishes the same-type comparison overload. Its
+The pinned revision `99f5ec6` publishes the same-type comparison overload. Its
 string comparator has an upstream over-read for unequal lengths, confirmed by a
 guard-page reproducer in [the review](CACHE_FLUSH_REVIEW.md). This benchmark uses
 equal-length 8-byte and 45-byte values. The bounded

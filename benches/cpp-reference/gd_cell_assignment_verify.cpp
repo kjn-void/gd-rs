@@ -1,6 +1,6 @@
 // Reproduce https://www.sweclockers.com/forum/post/21315646 against pinned GD.
 // This diagnostic returns 1 if proxy assignment fails to write the destination.
-// It is deliberately not a passing CTest assertion of the broken behavior.
+// CTest passes only when the assignment and the explicit-value control work.
 #include <concepts>
 #include <cstdint>
 #include <iostream>

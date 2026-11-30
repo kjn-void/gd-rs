@@ -1,0 +1,34 @@
+{
+  "utc": "2026-11-02T21:09:52.470396+00:00",
+  "command": [
+    "benches/arguments_find/run.py",
+    "target/compiler-review/clang-stdcpp/arguments_find",
+    "benches/arguments_find/rust/target/release/arguments-find-bench",
+    "target/compiler-review/m1-clang-run-4",
+    "--cpu",
+    "4",
+    "--samples",
+    "10000",
+    "--count",
+    "50",
+    "--rounds",
+    "2",
+    "--cpp-compiler",
+    "/home/kjn/gd-arguments-find-20261102/target/compiler-review/toolchain/root/usr/bin/clang++-21"
+  ],
+  "hostname": "m1",
+  "uname": "Linux m1 7.0.0-1002-asahi-arm #2-Ubuntu SMP PREEMPT_DYNAMIC Sat Jun 27 04:13:36 UTC 2026 aarch64 GNU/Linux",
+  "cpp_toolchain": "Ubuntu clang version 21.1.8 (6ubuntu1)\nTarget: aarch64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /home/kjn/gd-arguments-find-20261102/target/compiler-review/toolchain/root/usr/lib/llvm-21/bin",
+  "rust_toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "rust_features": "default-features=false; no optional features",
+  "workers": 1,
+  "affinity": 4,
+  "workload_qos": "inherited",
+  "binary_sha256": {
+    "/home/kjn/gd-arguments-find-20261102/target/compiler-review/clang-stdcpp/arguments_find": "590b7c45d5fba223307f805adbfb32fa368e66715ded89673c1e2ac2d8ebafae",
+    "/home/kjn/gd-arguments-find-20261102/benches/arguments_find/rust/target/release/arguments-find-bench": "a55b2515df5f1d7628b3b79b64fb63c5027c61f411244f1f48810746871a93ea"
+  },
+  "order": "compact shared rust-linear rust-ahash rust-ahash rust-linear shared compact; C++ post loops separately ABBA",
+  "lscpu": "Architecture:                            aarch64\nCPU op-mode(s):                          64-bit\nByte Order:                              Little Endian\nCPU(s):                                  8\nOn-line CPU(s) list:                     0-7\nVendor ID:                               Apple\nModel name:                              Icestorm-M1\nModel:                                   1\nThread(s) per core:                      1\nCore(s) per socket:                      4\nSocket(s):                               1\nStepping:                                0x1\nFrequency boost:                         disabled\nCPU(s) scaling MHz:                      87%\nCPU max MHz:                             2064.0000\nCPU min MHz:                             600.0000\nBogoMIPS:                                48.00\nFlags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 asimdfhm dit uscat ilrcpc flagm ssbs sb paca pacg dcpodp flagm2 frint\nModel name:                              Firestorm-M1\nModel:                                   1\nThread(s) per core:                      1\nCore(s) per socket:                      4\nSocket(s):                               1\nStepping:                                0x1\nCPU(s) scaling MHz:                      50%\nCPU max MHz:                             2988.0000\nCPU min MHz:                             600.0000\nBogoMIPS:                                48.00\nFlags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 asimdfhm dit uscat ilrcpc flagm ssbs sb paca pacg dcpodp flagm2 frint\nL1d cache:                               768 KiB (8 instances)\nL1i cache:                               1.3 MiB (8 instances)\nL2 cache:                                16 MiB (2 instances)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-7\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; CSV2, but not BHB\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected",
+  "cpu_governor": "ondemand"
+}

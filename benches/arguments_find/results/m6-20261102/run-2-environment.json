@@ -1,0 +1,31 @@
+{
+  "utc": "2026-11-02T07:33:55.615188+00:00",
+  "command": [
+    "benches/arguments_find/run.py",
+    "target/arguments-find/cpp/arguments_find",
+    "benches/arguments_find/rust/target/release/arguments-find-bench",
+    "target/arguments-find/m6-run-2",
+    "--samples",
+    "10000",
+    "--count",
+    "50",
+    "--rounds",
+    "2"
+  ],
+  "hostname": "M6.local",
+  "uname": "Darwin M6.local 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:06:15 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T8152 arm64",
+  "cpp_toolchain": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin",
+  "rust_toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "rust_features": "default-features=false; no optional features",
+  "workers": 1,
+  "affinity": null,
+  "workload_qos": "user_interactive, set and verified by each executable",
+  "binary_sha256": {
+    "/Users/kjn/gd-arguments-find-20261102/target/arguments-find/cpp/arguments_find": "053cc0f1c99a6b87aa02c37479e5691f2cacc47d0bd256993f4b5d30949e197a",
+    "/Users/kjn/gd-arguments-find-20261102/benches/arguments_find/rust/target/release/arguments-find-bench": "18a4ac84e17ac1e59a28a584ce437c89934d182b5020e33c1f830134d3bd4efd"
+  },
+  "order": "compact shared rust-linear rust-ahash rust-ahash rust-linear shared compact; C++ post loops separately ABBA",
+  "sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
+  "sysctl": "hw.model: Mac18,5\nhw.ncpu: 12\nhw.memsize: 34359738368\nhw.perflevel0.name: Super\nhw.perflevel0.physicalcpu: 2\nhw.perflevel1.name: Performance\nhw.perflevel1.physicalcpu: 4\nhw.perflevel2.name: Efficiency\nhw.perflevel2.physicalcpu: 6",
+  "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded"
+}

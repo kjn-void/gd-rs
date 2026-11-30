@@ -1,0 +1,51 @@
+Sun Nov 22 14:54:41 UTC 2026
+Darwin M6.local 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:06:15 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T8152 arm64
+15:54  up 47 days,  7:17, 5 users, load averages: 2.11 3.19 2.59
+ %CPU COMM
+ 17.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared
+  9.7 sshd-session: kjn [priv]
+  4.6 /usr/libexec/opendirectoryd
+  4.0 /usr/libexec/sysmond
+  2.2 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+
+## run 1
+ 1  no if at all         -          0           0.42 ns       1.0 x   ######
+ 2  if, always 1        0%          0           0.24 ns       0.6 x   ####
+ 3  if,  5% zeros       5%          5           0.41 ns       1.0 x   ######
+ 4  if, 25% zeros      25%         25           1.12 ns       2.6 x   ################
+ 5  if, 50% zeros      50%         50           2.04 ns       4.8 x   ##############################
+  * One wrong guess costs roughly 3.6 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 2
+ 1  no if at all         -          0           0.42 ns       1.0 x   ######
+ 2  if, always 1        0%          0           0.24 ns       0.6 x   ####
+ 3  if,  5% zeros       5%          5           0.41 ns       1.0 x   ######
+ 4  if, 25% zeros      25%         25           1.11 ns       2.6 x   #################
+ 5  if, 50% zeros      50%         50           2.01 ns       4.8 x   ##############################
+  * One wrong guess costs roughly 3.5 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 3
+ 1  no if at all         -          0           0.42 ns       1.0 x   ######
+ 2  if, always 1        0%          0           0.25 ns       0.6 x   ####
+ 3  if,  5% zeros       5%          5           0.41 ns       1.0 x   ######
+ 4  if, 25% zeros      25%         25           1.10 ns       2.6 x   ################
+ 5  if, 50% zeros      50%         50           2.02 ns       4.8 x   ##############################
+  * One wrong guess costs roughly 3.5 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 4
+ 1  no if at all         -          0           0.42 ns       1.0 x   ######
+ 2  if, always 1        0%          0           0.25 ns       0.6 x   ####
+ 3  if,  5% zeros       5%          5           0.41 ns       1.0 x   ######
+ 4  if, 25% zeros      25%         25           1.10 ns       2.6 x   ################
+ 5  if, 50% zeros      50%         50           2.02 ns       4.8 x   ##############################
+  * One wrong guess costs roughly 3.6 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 5
+ 1  no if at all         -          0           0.42 ns       1.0 x   ######
+ 2  if, always 1        0%          0           0.25 ns       0.6 x   ####
+ 3  if,  5% zeros       5%          5           0.41 ns       1.0 x   ######
+ 4  if, 25% zeros      25%         25           1.11 ns       2.6 x   ################
+ 5  if, 50% zeros      50%         50           2.02 ns       4.8 x   ##############################
+  * One wrong guess costs roughly 3.6 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+15:54  up 47 days,  7:17, 5 users, load averages: 2.11 3.19 2.59

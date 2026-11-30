@@ -1,0 +1,42 @@
+{
+  "utc": "2026-11-02T21:01:45Z",
+  "uname": "Linux m1 7.0.0-1002-asahi-arm #2-Ubuntu SMP PREEMPT_DYNAMIC Sat Jun 27 04:13:36 UTC 2026 aarch64 GNU/Linux\n",
+  "gcc": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+  "clang": "Ubuntu clang version 21.1.8 (6ubuntu1)\nTarget: aarch64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /home/kjn/gd-arguments-find-20261102/target/compiler-review/toolchain/root/usr/lib/llvm-21/bin\n",
+  "affinity": 4,
+  "governor": "ondemand\n",
+  "flags": "-O3 -DNDEBUG; no LTO or architecture override; C++23 harness, C++20 GD",
+  "clang_compat": "-include clang-compat.h: #include <cstddef>; using std::nullptr_t;",
+  "libcpp_flags": "-stdlib=libc++ -nostdinc++ -isystem <toolchain>/usr/lib/llvm-21/include/c++/v1; local-library -L and rpath",
+  "packages": [
+    "Package: clang-21\nVersion: 1:21.1.8-6ubuntu1\n",
+    "Package: libc++-21-dev\nVersion: 1:21.1.8-6ubuntu1\n",
+    "Package: libc++1\nVersion: 1:22.1.2-1ubuntu1\n",
+    "Package: libc++abi-21-dev\nVersion: 1:21.1.8-6ubuntu1\n",
+    "Package: libc++abi1\nVersion: 1:22.1.2-1ubuntu1\n",
+    "Package: libclang-common-21-dev\nVersion: 1:21.1.8-6ubuntu1\n",
+    "Package: libclang-cpp21\nVersion: 1:21.1.8-6ubuntu1\n",
+    "Package: libunwind-21-dev\nVersion: 1:21.1.8-6ubuntu1\n",
+    "Package: llvm-libunwind1\nVersion: 1:22.1.2-1ubuntu1\n"
+  ],
+  "binary_sha256": {
+    "gcc-libstdcpp": "e2082d29b4a1c44827458bd3ce357515ac52ac584153bbca525c795216b44f67",
+    "clang-libstdcpp": "590b7c45d5fba223307f805adbfb32fa368e66715ded89673c1e2ac2d8ebafae",
+    "clang-libcpp": "b6eb929854e1cf713b4fb6a6d68cc88fe976c551b3da6a620bb5e1223c6867a0"
+  },
+  "source_sha256": {
+    "benches/cpp-reference/arguments_find_benchmark.cpp": "a2606d445e1029dbaa3b9109617a4a5b7fbad2eb9b52979678fe659494969f74",
+    "external/gd/source/gd_arguments.cpp": "cc0e29cb1cf87db31f62245dde40a8f41981b409f887ff55148884e6d6743857",
+    "external/gd/source/gd_arguments.h": "3112190a925fae410c7412d263e13ab301601b6edcc9af4b7d383435d6dffab2",
+    "external/gd/source/gd_arguments_shared.cpp": "85cd85cb4ff5718addf9275ed8dc2dc1a5d21275da04fa014fbe45cfca2f4845",
+    "external/gd/source/gd_arguments_shared.h": "f0eccc2c345ae83c84d1ec3d4566cbeb05f90aa8663d2de159956aa7935af2d7",
+    "external/gd/source/gd_benchmark.cpp": "75bc560ebffb5699da94ae0ec9ad01eb20f5b8a34a85cf6a3afd603bd0c2c4af",
+    "external/gd/source/gd_benchmark.h": "df873c9aa44d9a44747580f5511d5cae4183b604ec576bfd1b6f38867664237d"
+  },
+  "libraries": {
+    "gcc-libstdcpp": "\tlinux-vdso.so.1 (0x0000ffffa7ecc000)\n\tlibstdc++.so.6 => /usr/lib/aarch64-linux-gnu/libstdc++.so.6 (0x0000ffffa7b70000)\n\tlibm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffffa7aa0000)\n\tlibgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffffa7a60000)\n\tlibc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffffa7880000)\n\t/lib/ld-linux-aarch64.so.1 (0x0000ffffa7ed0000)\n",
+    "clang-libstdcpp": "\tlinux-vdso.so.1 (0x0000ffffbc22c000)\n\tlibstdc++.so.6 => /usr/lib/aarch64-linux-gnu/libstdc++.so.6 (0x0000ffffbbef0000)\n\tlibm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffffbbe20000)\n\tlibgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffffbbde0000)\n\tlibc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffffbbc00000)\n\t/lib/ld-linux-aarch64.so.1 (0x0000ffffbc230000)\n",
+    "clang-libcpp": "\tlinux-vdso.so.1 (0x0000ffffa32ac000)\n\tlibc++.so.1 => /home/kjn/gd-arguments-find-20261102/target/compiler-review/toolchain/root/usr/lib/aarch64-linux-gnu/libc++.so.1 (0x0000ffffa30d0000)\n\tlibc++abi.so.1 => /home/kjn/gd-arguments-find-20261102/target/compiler-review/toolchain/root/usr/lib/aarch64-linux-gnu/libc++abi.so.1 (0x0000ffffa3050000)\n\tlibm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffffa2f70000)\n\tlibgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffffa2f30000)\n\tlibc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffffa2d50000)\n\t/lib/ld-linux-aarch64.so.1 (0x0000ffffa32b0000)\n"
+  },
+  "sampling": "2 executions, each 2 rounds; six configurations then mirrored; 8 batch means per configuration and scenario; 10000 samples, 3 warmups, 50 names, 200 finds/sample except all=50"
+}

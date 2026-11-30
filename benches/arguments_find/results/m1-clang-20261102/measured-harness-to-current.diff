@@ -1,0 +1,26 @@
+--- measured-harness
++++ current-harness
+@@ -7,6 +7,9 @@
+ #include <string>
+ #include <string_view>
+ #include <vector>
++#if defined(__APPLE__)
++#include <pthread/qos.h>
++#endif
+ 
+ #include "gd_arguments.h"
+ #include "gd_arguments_shared.h"
+@@ -92,6 +95,13 @@
+ 
+ int main(int argc, char** argv) {
+     try {
++#if defined(__APPLE__)
++        if (pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0) != 0 ||
++            qos_class_self() != QOS_CLASS_USER_INTERACTIVE) {
++            throw std::runtime_error("Cannot establish user-interactive QoS");
++        }
++        std::cerr << "verified workload_qos=user_interactive affinity=none\n";
++#endif
+         if (argc != 7) throw std::runtime_error(
+             "Usage: arguments_find compact|shared guarded|post SCENARIO SAMPLES COUNT BATCH");
+         const std::string_view implementation(argv[1]), mode(argv[2]), scenario(argv[3]);

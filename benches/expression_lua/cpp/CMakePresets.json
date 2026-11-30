@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "release",
+      "displayName": "gd-expression vs Lua forum TEST_CASEs (Release)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/../../../target/expression-lua/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "release-opt",
+      "displayName": "Forum TEST_CASEs against the optimized GD copy (Release)",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/../../../target/expression-lua/release-opt",
+      "cacheVariables": {
+        "GD_SOURCE_DIR": "${sourceDir}/../../../external/gd-opt",
+        "GD_EXPRESSION_FIXED": "ON"
+      }
+    },
+    {
+      "name": "release-fast",
+      "displayName": "Forum TEST_CASEs against the single-pass compiler copy (Release)",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/../../../target/expression-lua/release-fast",
+      "cacheVariables": {
+        "GD_SOURCE_DIR": "${sourceDir}/../../../external/gd-fast",
+        "GD_EXPRESSION_FIXED": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "targets": [
+        "gd_expression_lua_forum_test",
+        "gd_expression_diff",
+        "gd_expression_bugs"
+      ],
+      "jobs": 8
+    },
+    {
+      "name": "release-opt",
+      "configurePreset": "release-opt",
+      "targets": [
+        "gd_expression_lua_forum_test",
+        "gd_expression_diff",
+        "gd_expression_bugs",
+        "gd_expression_fixes_test"
+      ],
+      "jobs": 8
+    },
+    {
+      "name": "release-fast",
+      "configurePreset": "release-fast",
+      "targets": [
+        "gd_expression_lua_forum_test",
+        "gd_expression_fixes_test"
+      ],
+      "jobs": 8
+    }
+  ]
+}

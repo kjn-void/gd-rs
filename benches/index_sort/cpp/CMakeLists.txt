@@ -63,12 +63,12 @@ target_compile_features(soa_row_iterator_verify PRIVATE cxx_std_20)
 target_include_directories(soa_row_iterator_verify PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../cpp-reference")
 add_test(NAME soa_row_iterator_verify COMMAND soa_row_iterator_verify)
 
-# Manual diagnostic: nonzero means the upstream proxy did not write the table.
-# Keep it separate from CTest's healthy-path checks while the upstream bug exists.
+# Verify that proxy assignment writes and converts values in destination storage.
 add_executable(gd_cell_assignment_verify
     "${CMAKE_CURRENT_LIST_DIR}/../../cpp-reference/gd_cell_assignment_verify.cpp")
 target_compile_features(gd_cell_assignment_verify PRIVATE cxx_std_23)
 target_link_libraries(gd_cell_assignment_verify PRIVATE gd::core)
+add_test(NAME gd_cell_assignment_verify COMMAND gd_cell_assignment_verify)
 
 # Build the timing harness from the same GD checkout as the table library.
 option(INDEX_SORT_CACHE_BENCHMARK "Build the Linux/macOS warm/cold cache experiment" OFF)

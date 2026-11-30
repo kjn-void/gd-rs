@@ -1,0 +1,64 @@
+clang-libstdcpp compact missing batch=0
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libstdcpp shared missing batch=1
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libstdcpp-apple-m1 compact missing batch=2
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libstdcpp-apple-m1 shared missing batch=3
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp compact missing batch=4
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libcpp shared missing batch=5
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp-apple-m1 compact missing batch=6
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libcpp-apple-m1 shared missing batch=7
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp-apple-m1 shared missing batch=8
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp-apple-m1 compact missing batch=9
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libcpp shared missing batch=10
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp compact missing batch=11
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libstdcpp-apple-m1 shared missing batch=12
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libstdcpp-apple-m1 compact missing batch=13
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libstdcpp shared missing batch=14
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libstdcpp compact missing batch=15
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libstdcpp compact missing batch=16
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libstdcpp shared missing batch=17
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libstdcpp-apple-m1 compact missing batch=18
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libstdcpp-apple-m1 shared missing batch=19
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp compact missing batch=20
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libcpp shared missing batch=21
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp-apple-m1 compact missing batch=22
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libcpp-apple-m1 shared missing batch=23
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp-apple-m1 shared missing batch=24
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp-apple-m1 compact missing batch=25
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libcpp shared missing batch=26
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libcpp compact missing batch=27
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libstdcpp-apple-m1 shared missing batch=28
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libstdcpp-apple-m1 compact missing batch=29
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+clang-libstdcpp shared missing batch=30
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+clang-libstdcpp compact missing batch=31
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24

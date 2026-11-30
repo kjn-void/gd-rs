@@ -1,13 +1,20 @@
 # GD upgrade and cache-flush review
 
-Reviewed on 2026-10-31. `external/gd` is upgraded from
-`a5b1e3e7eba69a5e2d3fbd8e6a8f057d972cd868` to the current upstream main revision,
+Reviewed on 2026-10-31. The audit upgraded `external/gd` from
+`a5b1e3e7eba69a5e2d3fbd8e6a8f057d972cd868` to the then-current upstream main revision,
 [`ba919afb0aa3dd20c90aab0c605177ff7c858a19`](https://github.com/codemopper/gd/commit/ba919afb0aa3dd20c90aab0c605177ff7c858a19).
 The upstream working tree is unmodified. The checkout subsequently advanced to
 `092802ac2518064eefe208786c2e5bb0273d75bc` on 2026-11-01 for the
 [cell-assignment review](CELL_ASSIGNMENT_REVIEW.md). That revision changes benchmark
 formatting/declarations but leaves the reviewed flusher and measurement loop
-unchanged. The file hashes below identify the original audit snapshot.
+unchanged. On 2026-11-02 it advanced to `c8897db009cfba0c0aba227f3164a4a3efcbd0bb`,
+whose only change from `092802a` is in `gd_table.h`.
+The current checkout is `99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9` (upstream
+2026-11-13). It rewrites the flusher's cache-size detection and range flushing:
+`flush_range_s` now reports whether it could flush, and the flusher falls back to a
+full eviction walk when it can't. This review describes the flusher up to `c8897db`
+and has not been repeated for `99f5ec6`. `gd_cache_flush_verify` passes against
+`99f5ec6`. The file hashes below identify the original audit snapshot.
 Current C++ cases call its native key
 sort; timing/eviction code is copied from that same checkout at configure time.
 The old bounded key-sort adapter remains for historical reports and verification.

@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "release",
+      "displayName": "table_column_buffer state reproducers (Release, -O3 -DNDEBUG)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/../../../target/table-state/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "asan",
+      "displayName": "table_column_buffer state reproducers (AddressSanitizer, asserts enabled)",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/../../../target/table-state/asan",
+      "cacheVariables": {
+        "CMAKE_C_FLAGS_RELEASE": "-O1 -g",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O1 -g",
+        "GD_ENABLE_SANITIZERS": "ON",
+        "GD_SANITIZERS": "address"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "targets": [ "gd_table_state_repro" ],
+      "jobs": 8
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "targets": [ "gd_table_state_repro" ],
+      "jobs": 8
+    }
+  ]
+}

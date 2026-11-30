@@ -1,0 +1,242 @@
+99.8 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd/source -I/tmp/gd-expression-bench/target/expression-lua/release/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/expression/gd_expression_code.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/expression/gd_expression_code.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/expression/gd_expression_code.cpp.o -c /tmp/gd-expression-bench/external/gd/source/expression/gd_expression_code.cpp
+99.6 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd/source -I/tmp/gd-expression-bench/target/expression-lua/release/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments.cpp.o -c /tmp/gd-expression-bench/external/gd/source/gd_arguments.cpp
+Sun Nov 22 05:21:17 PM UTC 2026
+Linux rock 7.0.0-31-generic-64k #31-Ubuntu SMP PREEMPT_DYNAMIC Sat Aug  1 05:12:01 UTC 2026 aarch64 GNU/Linux
+ 17:21:17 up 77 days, 23:29,  2 users,  load average: 4.28, 3.76, 2.40
+ondemand
+%CPU COMMAND
+ 103 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd/source -I/tmp/gd-expression-bench/target/expression-lua/release/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_binary.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_binary.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_binary.cpp.o -c /tmp/gd-expression-bench/external/gd/source/gd_binary.cpp
+ 101 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd/source -I/tmp/gd-expression-bench/target/expression-lua/release/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments_shared.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments_shared.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments_shared.cpp.o -c /tmp/gd-expression-bench/external/gd/source/gd_arguments_shared.cpp
+ 100 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd/source -I/tmp/gd-expression-bench/target/expression-lua/release/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments.cpp.o -c /tmp/gd-expression-bench/external/gd/source/gd_arguments.cpp
+ 100 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd/source -I/tmp/gd-expression-bench/target/expression-lua/release/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/expression/gd_expression_code.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/expression/gd_expression_code.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/expression/gd_expression_code.cpp.o -c /tmp/gd-expression-bench/external/gd/source/expression/gd_expression_code.cpp
+99.5 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd/source -I/tmp/gd-expression-bench/target/expression-lua/release/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments_io.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments_io.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd/source/gd_arguments_io.cpp.o -c /tmp/gd-expression-bench/external/gd/source/gd_arguments_io.cpp
+104875aa5f3038ab4f4400f4eb33969e9b49ec7568c6e2a7bc64c1d16abede94  /home/kjn/branch-cost-repro/target/branch-cost/release/branch_pattern_sweep
+## seed 1
+# seed=1 floor_ns=2.8292 ceiling_ns=5.3731 compiler="Ubuntu Clang 21.1.8 (6ubuntu1)"
+period,steps,ns_per_step,fraction
+2,1048576,2.8741,0.0177
+4,1048576,2.8509,0.0085
+6,1048578,2.8651,0.0141
+8,1048576,2.8762,0.0185
+12,1048584,3.0029,0.0683
+16,1048576,2.8789,0.0195
+24,1048584,3.0729,0.0958
+32,1048576,3.7794,0.3735
+48,1048608,4.4506,0.6374
+64,1048576,4.4634,0.6424
+96,1048608,4.5802,0.6883
+128,1048576,4.9948,0.8513
+192,1048704,4.7849,0.7688
+256,1048576,5.0811,0.8852
+384,1048704,5.3681,0.9980
+512,1048576,5.2995,0.9711
+768,1049088,5.3967,1.0093
+1024,1048576,5.3793,1.0024
+1536,1049088,5.3437,0.9885
+2048,1048576,5.3420,0.9878
+3072,1050624,5.3490,0.9905
+4096,1048576,5.3630,0.9960
+6144,1050624,5.3813,1.0032
+8192,1048576,5.3676,0.9979
+12288,1056768,5.3528,0.9920
+16384,1048576,5.3343,0.9847
+24576,1056768,5.3658,0.9971
+32768,1048576,5.3438,0.9885
+49152,1081344,5.3385,0.9864
+65536,1048576,5.3466,0.9896
+98304,1081344,5.3552,0.9930
+131072,1048576,5.3348,0.9850
+196608,1179648,5.3298,0.9830
+262144,1048576,5.3401,0.9870
+393216,1179648,5.3373,0.9859
+524288,1048576,5.3331,0.9843
+786432,1572864,5.3478,0.9901
+1048576,1048576,5.3578,0.9940
+1572864,1572864,5.3613,0.9954
+2097152,2097152,5.3633,0.9962
+3145728,3145728,5.3497,0.9908
+4194304,4194304,5.3731,1.0000
+## seed 2
+# seed=2 floor_ns=2.8261 ceiling_ns=5.3888 compiler="Ubuntu Clang 21.1.8 (6ubuntu1)"
+period,steps,ns_per_step,fraction
+2,1048576,2.8473,0.0083
+4,1048576,2.8645,0.0150
+6,1048578,2.8956,0.0271
+8,1048576,2.8892,0.0246
+12,1048584,2.9142,0.0344
+16,1048576,2.9426,0.0454
+24,1048584,3.5728,0.2914
+32,1048576,4.3037,0.5766
+48,1048608,4.1756,0.5266
+64,1048576,4.7542,0.7523
+96,1048608,5.1199,0.8951
+128,1048576,4.7020,0.7320
+192,1048704,5.1823,0.9194
+256,1048576,5.3465,0.9835
+384,1048704,5.4617,1.0284
+512,1048576,5.5024,1.0443
+768,1049088,5.3760,0.9950
+1024,1048576,5.4497,1.0237
+1536,1049088,5.4045,1.0061
+2048,1048576,5.4027,1.0054
+3072,1050624,5.4080,1.0075
+4096,1048576,5.4758,1.0339
+6144,1050624,5.4257,1.0144
+8192,1048576,5.4358,1.0183
+12288,1056768,5.4179,1.0114
+16384,1048576,5.4234,1.0135
+24576,1056768,5.4375,1.0190
+32768,1048576,5.4091,1.0079
+49152,1081344,5.4093,1.0080
+65536,1048576,5.4418,1.0206
+98304,1081344,5.4333,1.0173
+131072,1048576,5.4256,1.0144
+196608,1179648,5.4159,1.0106
+262144,1048576,5.3881,0.9997
+393216,1179648,5.3666,0.9913
+524288,1048576,5.3918,1.0012
+786432,1572864,5.4126,1.0093
+1048576,1048576,5.3961,1.0028
+1572864,1572864,5.4010,1.0047
+2097152,2097152,5.3892,1.0001
+3145728,3145728,5.3793,0.9963
+4194304,4194304,5.3888,1.0000
+## seed 3
+# seed=3 floor_ns=2.8046 ceiling_ns=5.3600 compiler="Ubuntu Clang 21.1.8 (6ubuntu1)"
+period,steps,ns_per_step,fraction
+2,1048576,2.8164,0.0046
+4,1048576,2.8027,-0.0008
+6,1048578,2.8132,0.0034
+8,1048576,2.8228,0.0071
+12,1048584,2.8150,0.0041
+16,1048576,2.9455,0.0551
+24,1048584,3.3958,0.2313
+32,1048576,3.8842,0.4225
+48,1048608,3.4102,0.2370
+64,1048576,4.4175,0.6312
+96,1048608,4.5443,0.6808
+128,1048576,5.0639,0.8841
+192,1048704,5.1179,0.9053
+256,1048576,5.2621,0.9617
+384,1048704,5.3977,1.0147
+512,1048576,5.4487,1.0347
+768,1049088,5.3424,0.9931
+1024,1048576,5.3722,1.0048
+1536,1049088,5.3291,0.9879
+2048,1048576,5.3174,0.9833
+3072,1050624,5.3748,1.0058
+4096,1048576,5.3337,0.9897
+6144,1050624,5.3631,1.0012
+8192,1048576,5.3625,1.0010
+12288,1056768,5.3677,1.0030
+16384,1048576,5.3486,0.9955
+24576,1056768,5.3782,1.0071
+32768,1048576,5.3579,0.9992
+49152,1081344,5.3696,1.0038
+65536,1048576,5.3629,1.0011
+98304,1081344,5.3593,0.9997
+131072,1048576,5.3615,1.0006
+196608,1179648,5.3717,1.0046
+262144,1048576,5.3674,1.0029
+393216,1179648,5.3535,0.9974
+524288,1048576,5.3596,0.9998
+786432,1572864,5.3585,0.9994
+1048576,1048576,5.3689,1.0035
+1572864,1572864,5.3734,1.0052
+2097152,2097152,5.3632,1.0013
+3145728,3145728,5.3610,1.0004
+4194304,4194304,5.3600,1.0000
+## seed 4
+# seed=4 floor_ns=2.8386 ceiling_ns=5.4541 compiler="Ubuntu Clang 21.1.8 (6ubuntu1)"
+period,steps,ns_per_step,fraction
+2,1048576,2.8633,0.0094
+4,1048576,2.8993,0.0232
+6,1048578,2.8873,0.0186
+8,1048576,2.9035,0.0248
+12,1048584,2.8889,0.0192
+16,1048576,3.3510,0.1959
+24,1048584,3.1722,0.1275
+32,1048576,3.4926,0.2501
+48,1048608,4.1984,0.5199
+64,1048576,4.4681,0.6230
+96,1048608,5.0046,0.8282
+128,1048576,5.2772,0.9324
+192,1048704,5.2952,0.9393
+256,1048576,5.3343,0.9542
+384,1048704,5.1747,0.8932
+512,1048576,5.3336,0.9539
+768,1049088,5.4470,0.9973
+1024,1048576,5.4619,1.0030
+1536,1049088,5.3992,0.9790
+2048,1048576,5.4412,0.9951
+3072,1050624,5.3891,0.9752
+4096,1048576,5.4084,0.9825
+6144,1050624,5.4517,0.9991
+8192,1048576,5.4034,0.9806
+12288,1056768,5.4193,0.9867
+16384,1048576,5.4470,0.9973
+24576,1056768,5.4074,0.9822
+32768,1048576,5.4092,0.9829
+49152,1081344,5.3984,0.9787
+65536,1048576,5.4422,0.9955
+98304,1081344,5.4442,0.9962
+131072,1048576,5.4166,0.9857
+196608,1179648,5.4325,0.9917
+262144,1048576,5.4519,0.9992
+393216,1179648,5.4657,1.0045
+524288,1048576,5.4370,0.9935
+786432,1572864,5.4428,0.9957
+1048576,1048576,5.4466,0.9972
+1572864,1572864,5.4623,1.0032
+2097152,2097152,5.4614,1.0028
+3145728,3145728,5.4703,1.0062
+4194304,4194304,5.4541,1.0000
+## seed 5
+# seed=5 floor_ns=2.8680 ceiling_ns=5.4493 compiler="Ubuntu Clang 21.1.8 (6ubuntu1)"
+period,steps,ns_per_step,fraction
+2,1048576,2.9045,0.0141
+4,1048576,2.8673,-0.0003
+6,1048578,2.9061,0.0148
+8,1048576,2.8928,0.0096
+12,1048584,3.0498,0.0704
+16,1048576,3.0285,0.0622
+24,1048584,3.1666,0.1157
+32,1048576,3.6766,0.3133
+48,1048608,4.5913,0.6676
+64,1048576,4.7102,0.7137
+96,1048608,4.7293,0.7211
+128,1048576,5.0504,0.8455
+192,1048704,5.3414,0.9582
+256,1048576,5.3512,0.9620
+384,1048704,5.3225,0.9509
+512,1048576,5.2849,0.9363
+768,1049088,5.3421,0.9585
+1024,1048576,5.3820,0.9739
+1536,1049088,5.4554,1.0024
+2048,1048576,5.3846,0.9749
+3072,1050624,5.4448,0.9983
+4096,1048576,5.4272,0.9914
+6144,1050624,5.4214,0.9892
+8192,1048576,5.3868,0.9758
+12288,1056768,5.3797,0.9730
+16384,1048576,5.4025,0.9819
+24576,1056768,5.4182,0.9880
+32768,1048576,5.3672,0.9682
+49152,1081344,5.4036,0.9823
+65536,1048576,5.4032,0.9822
+98304,1081344,5.4061,0.9833
+131072,1048576,5.4557,1.0025
+196608,1179648,5.4623,1.0050
+262144,1048576,5.4256,0.9908
+393216,1179648,5.4031,0.9821
+524288,1048576,5.4295,0.9923
+786432,1572864,5.4222,0.9895
+1048576,1048576,5.3978,0.9801
+1572864,1572864,5.4409,0.9968
+2097152,2097152,5.4218,0.9894
+3145728,3145728,5.4432,0.9976
+4194304,4194304,5.4493,1.0000
+ 17:22:11 up 77 days, 23:30,  2 users,  load average: 5.32, 4.14, 2.61
+ 100 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd-opt/source -I/tmp/gd-expression-bench/target/expression-lua/release-opt/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release-opt/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release-opt/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd-opt/source/gd_types.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd-opt/source/gd_types.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd-opt/source/gd_types.cpp.o -c /tmp/gd-expression-bench/external/gd-opt/source/gd_types.cpp
+ 100 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd-opt/source -I/tmp/gd-expression-bench/target/expression-lua/release-opt/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release-opt/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release-opt/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd-opt/source/gd_utf8.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd-opt/source/gd_utf8.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd-opt/source/gd_utf8.cpp.o -c /tmp/gd-expression-bench/external/gd-opt/source/gd_utf8.cpp
+ 100 /usr/bin/clang++ -DGD_DATABASE_SQLITE_USE -I/tmp/gd-expression-bench/external/gd-opt/source -I/tmp/gd-expression-bench/target/expression-lua/release-opt/gd-compat-include -I/tmp/gd-expression-bench/target/expression-lua/release-opt/_deps/sqlite_amalgamation-src -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -include /tmp/gd-expression-bench/target/expression-lua/release-opt/gd-nullptr-shim.h -MD -MT CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd-opt/source/gd_table_table.cpp.o -MF CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd-opt/source/gd_table_table.cpp.o.d -o CMakeFiles/gd_core.dir/tmp/gd-expression-bench/external/gd-opt/source/gd_table_table.cpp.o -c /tmp/gd-expression-bench/external/gd-opt/source/gd_table_table.cpp

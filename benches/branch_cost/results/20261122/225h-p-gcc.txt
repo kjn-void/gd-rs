@@ -1,0 +1,52 @@
+Sun Nov 22 02:38:21 PM UTC 2026
+Linux arrow 7.0.0-42-generic #42~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Mon Oct 19 14:43:01 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+ 14:38:21 up 16 days,  2:03,  5 users,  load average: 3.06, 3.24, 1.74
+powersave
+%CPU COMMAND
+ 120 /snap/bin/canonical-livepatch kernel-upgrade-required
+28.5 ssh -i /var/lib/jenkins/workspace/ZygotAutomergeScan@tmp/secretFiles/aeb0858b-1d2d-47d9-9fb0-ad3e3e3a3054/file12314459343733310840.tmp -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o SendEnv=GIT_PROTOCOL git@192.168.115.2 git-upload-pack '~/repos/zygot.git'
+ 4.7 sshd: git [priv]
+ 2.1 /usr/bin/java -Djava.awt.headless=true -jar /usr/share/java/jenkins.war --webroot=/var/cache/jenkins/war --httpPort=8080
+ 1.7 /usr/lib/systemd/systemd --user
+
+## run 1
+ 1  no if at all         -          0           0.21 ns       1.0 x   ##
+ 2  if, always 1        0%          0           0.21 ns       1.0 x   ##
+ 3  if,  5% zeros       5%          5           0.59 ns       2.9 x   ######
+ 4  if, 25% zeros      25%         25           1.73 ns       8.4 x   #################
+ 5  if, 50% zeros      50%         50           3.04 ns      14.8 x   ##############################
+  * One wrong guess costs roughly 5.7 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 2
+ 1  no if at all         -          0           0.21 ns       1.0 x   ##
+ 2  if, always 1        0%          0           0.21 ns       1.0 x   ##
+ 3  if,  5% zeros       5%          5           0.59 ns       2.8 x   ######
+ 4  if, 25% zeros      25%         25           1.78 ns       8.6 x   ##################
+ 5  if, 50% zeros      50%         50           3.04 ns      14.6 x   ##############################
+  * One wrong guess costs roughly 5.7 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 3
+ 1  no if at all         -          0           0.21 ns       1.0 x   ##
+ 2  if, always 1        0%          0           0.22 ns       1.0 x   ##
+ 3  if,  5% zeros       5%          5           0.60 ns       2.9 x   ######
+ 4  if, 25% zeros      25%         25           1.72 ns       8.3 x   #################
+ 5  if, 50% zeros      50%         50           3.06 ns      14.8 x   ##############################
+  * One wrong guess costs roughly 5.7 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 4
+ 1  no if at all         -          0           0.21 ns       1.0 x   ##
+ 2  if, always 1        0%          0           0.22 ns       1.0 x   ##
+ 3  if,  5% zeros       5%          5           0.59 ns       2.8 x   ######
+ 4  if, 25% zeros      25%         25           1.75 ns       8.2 x   #################
+ 5  if, 50% zeros      50%         50           3.04 ns      14.3 x   ##############################
+  * One wrong guess costs roughly 5.7 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 5
+ 1  no if at all         -          0           0.21 ns       1.0 x   ##
+ 2  if, always 1        0%          0           0.21 ns       1.0 x   ##
+ 3  if,  5% zeros       5%          5           0.61 ns       2.9 x   ######
+ 4  if, 25% zeros      25%         25           1.75 ns       8.3 x   #################
+ 5  if, 50% zeros      50%         50           3.03 ns      14.4 x   ##############################
+  * One wrong guess costs roughly 5.7 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+ 14:38:23 up 16 days,  2:03,  5 users,  load average: 3.06, 3.24, 1.74

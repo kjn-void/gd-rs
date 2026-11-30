@@ -1,0 +1,64 @@
+50 blandade argument, varm cache. Nanosekunder per uppslagning, lägre är bättre. De ursprungliga tabellerna visar medelvärde av åtta omgångar; M1 med Clang visar 16. Varje omgång har 10 000 mätningar. Hashindexet byggs före mätningen av uppslagningar.
+
+[b]3900X — 192.168.50.143[/b]
+[table]
+[tr][td][b]Scenario[/b][/td][td][b]C++ compact[/b][/td][td][b]C++ shared[/b][/td][td][b]gd-rs linjär[/b][/td][td][b]gd-rs ahash[/b][/td][/tr]
+[tr][td]Alla namn, snitt[/td][td]109,54[/td][td]148,11[/td][td]73,32[/td][td]13,20[/td][/tr]
+[tr][td]Första namnet[/td][td]4,98[/td][td]5,63[/td][td]5,93[/td][td]11,48[/td][/tr]
+[tr][td]Sista namnet[/td][td]202,70[/td][td]289,32[/td][td]133,55[/td][td]11,37[/td][/tr]
+[tr][td]Saknat namn[/td][td]186,70[/td][td]208,95[/td][td]50,47[/td][td]5,86[/td][/tr]
+[/table]
+
+Bygga och förstöra ahash-index: 0,771 µs.
+
+[b]M6 — via 192.168.50.100 → 172.30.30.4[/b]
+[table]
+[tr][td][b]Scenario[/b][/td][td][b]C++ compact[/b][/td][td][b]C++ shared[/b][/td][td][b]gd-rs linjär[/b][/td][td][b]gd-rs ahash[/b][/td][/tr]
+[tr][td]Alla namn, snitt[/td][td]50,01[/td][td]68,93[/td][td]43,62[/td][td]6,77[/td][/tr]
+[tr][td]Första namnet[/td][td]2,30[/td][td]2,23[/td][td]2,53[/td][td]3,74[/td][/tr]
+[tr][td]Sista namnet[/td][td]94,64[/td][td]106,86[/td][td]88,67[/td][td]4,06[/td][/tr]
+[tr][td]Saknat namn[/td][td]64,38[/td][td]101,89[/td][td]27,45[/td][td]2,33[/td][/tr]
+[/table]
+
+Bygga och förstöra ahash-index: 0,383 µs.
+
+[b]M1 — GCC 15.2 + libstdc++ 15 (ursprungligen 192.168.50.100)[/b]
+[table]
+[tr][td][b]Scenario[/b][/td][td][b]C++ compact[/b][/td][td][b]C++ shared[/b][/td][td][b]gd-rs linjär[/b][/td][td][b]gd-rs ahash[/b][/td][/tr]
+[tr][td]Alla namn, snitt[/td][td]147,85[/td][td]189,13[/td][td]73,48[/td][td]10,91[/td][/tr]
+[tr][td]Första namnet[/td][td]4,77[/td][td]4,98[/td][td]4,30[/td][td]8,41[/td][/tr]
+[tr][td]Sista namnet[/td][td]283,24[/td][td]375,95[/td][td]143,58[/td][td]8,61[/td][/tr]
+[tr][td]Saknat namn[/td][td]281,49[/td][td]300,92[/td][td]58,94[/td][td]5,32[/td][/tr]
+[/table]
+
+Bygga och förstöra ahash-index: 0,850 µs.
+
+[b]M1 — Clang 21.1.8 + libstdc++ 15, Asahi Linux[/b]
+50 blandade argument, varm cache. Nanosekunder per uppslagning, lägre är bättre. Medelvärde av 16 omgångar med 10 000 mätningar vardera. Hashindexet byggs före mätningen av uppslagningar.
+
+[table]
+[tr][td][b]Scenario[/b][/td][td][b]C++ compact[/b][/td][td][b]C++ shared[/b][/td][td][b]gd-rs linjär[/b][/td][td][b]gd-rs ahash[/b][/td][/tr]
+[tr][td]Alla namn, snitt[/td][td]135,41[/td][td]158,06[/td][td]74,26[/td][td]12,91[/td][/tr]
+[tr][td]Första namnet[/td][td]4,40[/td][td]4,28[/td][td]4,44[/td][td]8,25[/td][/tr]
+[tr][td]Sista namnet[/td][td]263,01[/td][td]306,04[/td][td]143,70[/td][td]8,86[/td][/tr]
+[tr][td]Saknat namn[/td][td]267,20[/td][td]252,21[/td][td]58,91[/td][td]5,17[/td][/tr]
+[/table]
+
+Bygga och förstöra ahash-index: 0,836 µs.
+
+Rust kördes om med samma binär som i GCC-testet. Ahash-snittet för alla namn inkluderar en långsam omgång på 37,94 ns; övriga 15 låg på 9,57–12,46 ns. Inga omgångar har tagits bort.
+
+CPU 4, ondemand. C++: -O3 -DNDEBUG, ingen LTO. Rust: rustc 1.99.1, opt-level 3, ingen LTO. M1 nås via 192.168.0.5 → 172.30.30.6.
+
+[b]i7-5775C — 192.168.50.44[/b]
+[table]
+[tr][td][b]Scenario[/b][/td][td][b]C++ compact[/b][/td][td][b]C++ shared[/b][/td][td][b]gd-rs linjär[/b][/td][td][b]gd-rs ahash[/b][/td][/tr]
+[tr][td]Alla namn, snitt[/td][td]171,84[/td][td]180,28[/td][td]94,96[/td][td]19,38[/td][/tr]
+[tr][td]Första namnet[/td][td]6,20[/td][td]7,42[/td][td]7,65[/td][td]16,84[/td][/tr]
+[tr][td]Sista namnet[/td][td]320,35[/td][td]334,98[/td][td]184,23[/td][td]16,45[/td][/tr]
+[tr][td]Saknat namn[/td][td]314,65[/td][td]318,68[/td][td]73,81[/td][td]10,22[/td][/tr]
+[/table]
+
+Bygga och förstöra ahash-index: 1,136 µs.
+
+M6: verifierad user-interactive QoS, ingen hård CPU-affinitet. Linux: låst till en CPU. Kompilatorer och operativsystem skiljer sig mellan datorerna.

@@ -8,11 +8,12 @@ reused CSV/JSON import buffers, the opt-in German/Umbra string column layout, an
 standalone cache-latency fixture, scoped mutable-row thread tests, the matched
 index-sort benchmark, the three-sort-method benchmark and its ports, cached-key row ordering, gd-rs order
 views/materialization, the maintained GD key-sort and standard-container SoA
-counterparts, and the warm/cold cache-flush experiments in C++ and Rust,
-remeasured on 2026-11-01.
+counterparts, the warm/cold cache-flush experiments in C++ and Rust, the `Arguments`
+find benchmark, the branch-cost forum test and pattern sweep, and the gd-expression vs
+Lua forum test, remeasured on 2026-11-30.
 The C++ product scope uses GD pinned to
-`092802ac2518064eefe208786c2e5bb0273d75bc`, exported from Git independently of the
-working-tree submodule checkout. All scopes were remeasured on 2026-11-01. It measures
+`99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`, exported from Git independently of the
+working-tree submodule checkout. All scopes were remeasured on 2026-11-30. It measures
 source shape, not implementation quality or feature parity. In particular, the full C++ tree still
 contains systems that this crate does not port, including ODBC, logging, console,
 filesystem, and COM-style routing. The C++ inclusive scopes include maintained
@@ -29,14 +30,14 @@ divided by the number of functions recognized by Lizard.
 |---|---:|---:|---:|---:|---:|
 | Rust product (`src`) | 36 | 10,680 | 368 | 978 | 2.66 |
 | Rust product + tests (`src`, `tests`) | 57 | 17,089 | 592 | 1,431 | 2.42 |
-| Rust product + tests + benchmarks (`src`, `tests`, `benches`) | 92 | 23,305 | 841 | 2,198 | 2.61 |
-| C++ product (`source`) | 145 | 66,067 | 8,877 | 20,336 | 2.29 |
-| C++ product + tests (`source`, `tests`; `tests` absent) | 145 | 66,067 | 8,877 | 20,336 | 2.29 |
-| C++ product + tests + maintained benchmarks | 192 | 72,239 | 9,317 | 21,790 | 2.34 |
+| Rust product + tests + benchmarks (`src`, `tests`, `benches`) | 93 | 23,527 | 853 | 2,229 | 2.61 |
+| C++ product (`source`) | 149 | 67,335 | 8,983 | 20,678 | 2.30 |
+| C++ product + tests (`source`, `tests`; `tests` absent) | 149 | 67,335 | 8,983 | 20,678 | 2.30 |
+| C++ product + tests + maintained benchmarks | 201 | 74,468 | 9,447 | 22,265 | 2.36 |
 
-The Rust totals are **10,680 SLOC in `src`** and **23,305 SLOC including `tests`
-and `benches`**. The separate test tree adds 6,409 SLOC and benchmarks add 6,216
-SLOC, including the three-sort-method port, the warm/cold cache workflow benchmark, the GD DTO row-sum port, the string-transport comparison, the lane-split float column sums, their summation-order tests and
+The Rust totals are **10,680 SLOC in `src`** and **23,527 SLOC including `tests`
+and `benches`**. The separate test tree adds 6,409 SLOC and benchmarks add 6,438
+SLOC, including the `Arguments` find benchmark, the three-sort-method port, the warm/cold cache workflow benchmark, the GD DTO row-sum port, the string-transport comparison, the lane-split float column sums, their summation-order tests and
 benchmark, the interned string timing and allocation benchmark,
 interned string storage, entry-handle copying and its integration/ownership tests,
 owning immutable selections, shared mutable projections and their
@@ -50,7 +51,9 @@ heap-fallback tests. Inline unit tests and the
 doctest-only guide bridge inside `src` are included in
 every Rust scope. The included Markdown text is excluded from source counts. In the C++
 scopes, the pinned baseline has no test directory and the maintained benchmark
-references add 6,172 SLOC, including the index-sort and three-sort-method benchmarks,
+references add 7,133 SLOC, including the `Arguments` find benchmark and forum test,
+the branch-cost forum test and pattern sweep, the gd-expression vs Lua forum test,
+the index-sort and three-sort-method benchmarks,
 the warm/cold cache temperature and workflow benchmarks, the x86 range-flush helper,
 the cache-flush and cell-assignment verifiers,
 the updated GD key-sort verifier, standard-container SoA iterator/cached-key gather

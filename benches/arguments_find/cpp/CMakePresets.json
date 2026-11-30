@@ -1,0 +1,27 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "debug-forum",
+      "displayName": "Original arguments-find TEST_CASE (Debug)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/../../../target/arguments-find/debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_C_FLAGS_DEBUG": "-O0 -g3 -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g3 -fno-omit-frame-pointer -fno-inline",
+        "ARGUMENTS_FIND_FORUM_TEST": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug-forum",
+      "configurePreset": "debug-forum",
+      "targets": ["gd_arguments_find_forum_test"],
+      "jobs": 4
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "folders": [
+    {
+      "name": "arguments-find",
+      "path": "."
+    },
+    {
+      "name": "C++ benchmark sources",
+      "path": "../cpp-reference"
+    },
+    {
+      "name": "GD sources",
+      "path": "../../external/gd/source"
+    }
+  ],
+  "settings": {
+    "cmake.sourceDirectory": "${workspaceFolder:arguments-find}/cpp",
+    "cmake.useCMakePresets": "always",
+    "cmake.configureOnOpen": false,
+    "C_Cpp.default.compileCommands": "${workspaceFolder:arguments-find}/../../target/arguments-find/debug/compile_commands.json",
+    "C_Cpp.default.cppStandard": "c++23"
+  },
+  "extensions": {
+    "recommendations": [
+      "vadimcn.vscode-lldb",
+      "ms-vscode.cmake-tools",
+      "ms-vscode.cpptools"
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "GD: configure arguments find (Debug)",
+        "type": "process",
+        "command": "cmake",
+        "args": [
+          "--preset",
+          "debug-forum"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:arguments-find}/cpp"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "GD: build arguments find (Debug)",
+        "type": "process",
+        "command": "cmake",
+        "args": [
+          "--build",
+          "--preset",
+          "debug-forum"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:arguments-find}/cpp"
+        },
+        "dependsOn": "GD: configure arguments find (Debug)",
+        "problemMatcher": [
+          "$gcc"
+        ],
+        "group": {
+          "kind": "build",
+          "isDefault": true
+        }
+      }
+    ]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "GD TEST_CASE: stop in Compact next_s",
+        "type": "lldb",
+        "request": "launch",
+        "program": "${workspaceFolder:arguments-find}/../../target/arguments-find/debug/gd_arguments_find_forum_test",
+        "args": [
+          "\\[benchmark\\] arguments find"
+        ],
+        "cwd": "${workspaceFolder:arguments-find}/../..",
+        "sourceLanguages": [
+          "cpp"
+        ],
+        "terminal": "integrated",
+        "preLaunchTask": "GD: build arguments find (Debug)",
+        "preRunCommands": [
+        ]
+      },
+      {
+        "name": "GD TEST_CASE: stop in Shared next_s",
+        "type": "lldb",
+        "request": "launch",
+        "program": "${workspaceFolder:arguments-find}/../../target/arguments-find/debug/gd_arguments_find_forum_test",
+        "args": [
+          "\\[benchmark\\] arguments find"
+        ],
+        "cwd": "${workspaceFolder:arguments-find}/../..",
+        "sourceLanguages": [
+          "cpp"
+        ],
+        "terminal": "integrated",
+        "preLaunchTask": "GD: build arguments find (Debug)",
+        "preRunCommands": [
+          "breakpoint set --func-regex '^gd::argument::shared::arguments::next_s'"
+        ]
+      }
+    ]
+  }
+}

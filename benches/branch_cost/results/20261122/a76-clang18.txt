@@ -1,0 +1,53 @@
+Sun Nov 22 04:16:13 PM UTC 2026
+Linux rock 7.0.0-31-generic-64k #31-Ubuntu SMP PREEMPT_DYNAMIC Sat Aug  1 05:12:01 UTC 2026 aarch64 GNU/Linux
+ 16:16:13 up 77 days, 22:24,  1 user,  load average: 1.14, 1.38, 1.21
+ondemand
+%CPU COMMAND
+ 9.2 sshd-session: kjn [priv]
+ 8.6 [irq/50-hym8563]
+ 5.0 /usr/lib/systemd/systemd --user
+ 0.7 node-red
+ 0.6 [kworker/6:1-events]
+b5a2897da6b65dbf044a4d1696db5ba06e6acf238aab28b1538e228e06a8de58  /home/kjn/branch-cost-repro/target/branch-cost/cross/gd_branch_cost_forum_test-clang18
+
+## run 1
+ 1  no if at all         -          0           1.13 ns       1.0 x   #####################
+ 2  if, always 1        0%          0           1.63 ns       1.4 x   ##############################
+ 3  if,  5% zeros       5%          5           1.63 ns       1.4 x   ##############################
+ 4  if, 25% zeros      25%         25           1.63 ns       1.4 x   ##############################
+ 5  if, 50% zeros      50%         50           1.63 ns       1.4 x   ##############################
+  * One wrong guess costs roughly 0.0 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 2
+ 1  no if at all         -          0           1.13 ns       1.0 x   #####################
+ 2  if, always 1        0%          0           1.63 ns       1.4 x   ##############################
+ 3  if,  5% zeros       5%          5           1.63 ns       1.4 x   ##############################
+ 4  if, 25% zeros      25%         25           1.63 ns       1.5 x   ##############################
+ 5  if, 50% zeros      50%         50           1.63 ns       1.4 x   ##############################
+  * One wrong guess costs roughly -0.0 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 3
+ 1  no if at all         -          0           1.13 ns       1.0 x   #####################
+ 2  if, always 1        0%          0           1.63 ns       1.4 x   ##############################
+ 3  if,  5% zeros       5%          5           1.63 ns       1.5 x   ##############################
+ 4  if, 25% zeros      25%         25           1.63 ns       1.4 x   ##############################
+ 5  if, 50% zeros      50%         50           1.63 ns       1.4 x   ##############################
+  * One wrong guess costs roughly 0.0 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 4
+ 1  no if at all         -          0           1.13 ns       1.0 x   #####################
+ 2  if, always 1        0%          0           1.63 ns       1.4 x   ##############################
+ 3  if,  5% zeros       5%          5           1.63 ns       1.4 x   ##############################
+ 4  if, 25% zeros      25%         25           1.63 ns       1.4 x   ##############################
+ 5  if, 50% zeros      50%         50           1.63 ns       1.4 x   ##############################
+  * One wrong guess costs roughly 0.0 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+## run 5
+ 1  no if at all         -          0           1.13 ns       1.0 x   #####################
+ 2  if, always 1        0%          0           1.63 ns       1.4 x   ##############################
+ 3  if,  5% zeros       5%          5           1.63 ns       1.4 x   ##############################
+ 4  if, 25% zeros      25%         25           1.63 ns       1.4 x   ##############################
+ 5  if, 50% zeros      50%         50           1.63 ns       1.4 x   ##############################
+  * One wrong guess costs roughly 0.0 ns on this computer (from scenario 5).
+All tests passed (6 assertions in 1 test case)
+ 16:16:17 up 77 days, 22:24,  1 user,  load average: 1.14, 1.38, 1.21

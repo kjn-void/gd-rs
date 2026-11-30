@@ -1,6 +1,6 @@
 # Index sort results
 
-The current GD checkout is `092802a`; current C++ harnesses use its native key
+The current GD checkout is `99f5ec6`; current C++ harnesses use its native key
 sort. The tables below retain the revisions recorded in their environment
 sections and archived source bundles. They have not been relabeled as measurements
 of the upgraded table code. See the [cache-flush review](CACHE_FLUSH_REVIEW.md) for

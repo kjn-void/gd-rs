@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "release",
+      "displayName": "Cost of an if forum TEST_CASE (Release)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/../../../target/branch-cost/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "targets": [
+        "gd_branch_cost_forum_test",
+        "branch_pattern_sweep"
+      ],
+      "jobs": 8
+    }
+  ]
+}

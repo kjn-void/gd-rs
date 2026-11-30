@@ -1,0 +1,259 @@
+PID %CPU COMMAND
+ 611146  100 ps -eo pid,pcpu,args --sort=-pcpu
+ 611030  0.1 python3 benches/arguments_find/run.py target/compiler-review/clang-stdcpp/arguments_find benches/arguments_find/rust/target/release/arguments-find-bench target/compiler-review/m1-clang-run-4 --cpu 4 --samples 10000 --count 50 --rounds 2 --cpp-compiler /home/kjn/gd-arguments-find-20261102/target/compiler-review/toolchain/root/usr/bin/clang++-21
+  36556  0.0 /usr/bin/gnome-shell --mode=gdm
+ 610882  0.0 sshd-session: kjn [priv]
+ 610354  0.0 [kworker/u34:4-flush-259:0]
+ 434986  0.0 /usr/lib/systemd/systemd-oomd
+ 540498  0.0 /home/kjn/.codex/packages/app-server-daemon/releases/0.166.0-aarch64-unknown-linux-musl/bin/codex app-server --listen unix:// --analytics-default-enabled --managed-daemon
+ 608457  0.0 [kworker/u34:3-flush-259:0]
+ 609388  0.0 [kworker/u33:4-events_power_efficient]
+ 608360  0.0 [kworker/0:2-events]
+ 609657  0.0 [kworker/0:0-events]
+ 263157  0.0 /usr/sbin/NetworkManager --no-daemon
+ 608394  0.0 [kworker/u34:1-events_power_efficient]
+ 380503  0.0 /usr/lib/snapd/snapd
+ 462421  0.0 /home/kjn/.codex/packages/app-server-daemon/releases/0.166.0-aarch64-unknown-linux-musl/bin/codex app-server daemon pid-update-loop
+ 610468  0.0 [kworker/u33:0-events_power_efficient]
+ 608450  0.0 [kworker/4:2-events]
+ 608269  0.0 [kworker/2:1-events]
+ 608378  0.0 [kworker/u33:1-events_power_efficient]
+ 608439  0.0 [kworker/u33:3-flush-259:0]
+   1279  0.0 /usr/libexec/udisks2/udisksd
+ 608407  0.0 [kworker/1:2-wg-crypt-wg0]
+ 608583  0.0 [kworker/1:0-mm_percpu_wq]
+ 608455  0.0 [kworker/2:0-events]
+   1868  0.0 /usr/libexec/upowerd
+    752  0.0 [irq/123-brcmf_pcie_intr]
+     15  0.0 [rcu_preempt]
+   1261  0.0 @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+ 608587  0.0 [kworker/4:0-mm_percpu_wq]
+   1257  0.0 avahi-daemon: running [m1.local]
+      1  0.0 /usr/lib/systemd/systemd --system --deserialize=113 splash
+ 609346  0.0 [kworker/3:2-events]
+ 608576  0.0 [kworker/3:1-events]
+     76  0.0 [khugepaged]
+ 435579  0.0 /usr/lib/systemd/systemd-resolved
+ 608417  0.0 [kworker/5:1-events]
+ 610232  0.0 [kworker/5:0-events]
+     74  0.0 [kcompactd0]
+ 608743  0.0 [kworker/6:1-events]
+ 608371  0.0 [kworker/6:0-cgroup_free]
+ 608336  0.0 [kworker/7:0-events]
+  34121  0.0 /usr/libexec/fwupd/fwupd
+ 608588  0.0 [kworker/7:1-events]
+ 105233  0.0 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+  37145  0.0 /usr/libexec/xdg-desktop-portal
+  36595  0.0 /usr/bin/dbus-daemon --config-file=/usr/share/defaults/at-spi2/accessibility.conf --nofork --print-address 11 --address=unix:path=/run/user/60579/at-spi/bus
+   1273  0.0 /usr/libexec/accounts-daemon
+ 434408  0.0 /usr/lib/systemd/systemd-journald
+   1276  0.0 /usr/libexec/switcheroo-control
+  36651  0.0 /usr/libexec/gsd-sharing
+  36597  0.0 /usr/libexec/at-spi2-registryd --use-gnome-session
+  37314  0.0 /usr/libexec/xdg-desktop-portal-gtk
+   1278  0.0 /usr/lib/systemd/systemd-logind
+ 395983  0.0 /usr/lib/postfix/sbin/master -w
+ 396448  0.0 [napi/wg0-0]
+     18  0.0 [migration/0]
+     23  0.0 [migration/1]
+     29  0.0 [migration/2]
+     35  0.0 [migration/3]
+   1341  0.0 /usr/sbin/wpa_supplicant -u -s -O DIR=/run/wpa_supplicant GROUP=netdev
+    369  0.0 [jbd2/nvme0n1p6-8]
+     41  0.0 [migration/4]
+     59  0.0 [migration/7]
+ 542300  0.0 [kworker/u32:1-asahi_sched]
+     53  0.0 [migration/6]
+     47  0.0 [migration/5]
+   1327  0.0 /usr/sbin/chronyd -n -F 1
+ 378048  0.0 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+     70  0.0 [khungtaskd]
+ 435750  0.0 /usr/sbin/rsyslogd -n -iNONE
+  36336  0.0 /usr/lib/systemd/systemd --user --deserialize=51
+   1274  0.0 /usr/sbin/cron -f -P
+ 434645  0.0 /usr/lib/systemd/systemd-udevd
+ 527034  0.0 [kworker/u32:0-ipv6_addrconf]
+      2  0.0 [kthreadd]
+   1525  0.0 /usr/sbin/gdm3
+ 557251  0.0 [kworker/u35:1-rtkit-206400000.gpu]
+ 335577  0.0 [kworker/u35:0-hci0]
+     89  0.0 [watchdogd]
+ 431448  0.0 /usr/lib/systemd/systemd --user --deserialize=31
+ 395985  0.0 qmgr -l -t unix -u
+ 431473  0.0 /snap/snapd-desktop-integration/396/usr/bin/user-session-helper /snap/snapd-desktop-integration/396/usr/bin/snapd-desktop-integration
+     14  0.0 [ksoftirqd/0]
+ 431499  0.0 /usr/bin/wireplumber
+    490  0.0 [kworker/0:1H-kblockd]
+     94  0.0 [kswapd0]
+  36399  0.0 /usr/bin/wireplumber
+ 596750  0.0 /usr/sbin/cups-browsed
+ 596748  0.0 /usr/sbin/cupsd -l
+    348  0.0 [kworker/1:1H-kblockd]
+    430  0.0 [kworker/2:1H-kblockd]
+    760  0.0 [kworker/3:1H-kblockd]
+     24  0.0 [ksoftirqd/1]
+    309  0.0 [kworker/4:1H-kblockd]
+    497  0.0 [kworker/6:1H-kblockd]
+    259  0.0 [kworker/5:1H-kblockd]
+    347  0.0 [kworker/7:1H-kblockd]
+     30  0.0 [ksoftirqd/2]
+  36383  0.0 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+     36  0.0 [ksoftirqd/3]
+ 105273  0.0 /usr/sbin/ModemManager
+  36649  0.0 /usr/libexec/gsd-rfkill
+     60  0.0 [ksoftirqd/7]
+     42  0.0 [ksoftirqd/4]
+     48  0.0 [ksoftirqd/5]
+     54  0.0 [ksoftirqd/6]
+  36528  0.0 /usr/libexec/gnome-session-service --session=gnome-login
+  36646  0.0 /usr/libexec/gsd-media-keys
+   1272  0.0 /usr/bin/speakersafetyd -c /usr/share/speakersafetyd/ -b /var/lib/speakersafetyd/blackbox -m 7
+  36647  0.0 /usr/libexec/gsd-power
+   2708  0.0 /usr/libexec/power-profiles-daemon
+ 357261  0.0 /usr/libexec/bluetooth/bluetoothd
+  36398  0.0 /usr/bin/mpris-proxy
+     17  0.0 [rcu_exp_gp_kthread_worker]
+   1831  0.0 /usr/libexec/colord
+  37162  0.0 /usr/libexec/xdg-desktop-portal-gnome
+ 431470  0.0 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+   1267  0.0 /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers
+ 431513  0.0 /usr/bin/pipewire -c filter-chain.conf
+  36691  0.0 /usr/bin/gjs -m /usr/share/gnome-shell/org.gnome.ScreenSaver
+  36631  0.0 /usr/bin/ibus-daemon --panel disable
+   1493  0.0 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+  36619  0.0 /usr/bin/gjs -m /usr/share/gnome-shell/org.gnome.Shell.Notifications
+  36476  0.0 /usr/libexec/xdg-document-portal
+  36384  0.0 /usr/bin/pipewire
+  36456  0.0 /usr/bin/gnome-keyring-daemon --foreground --components=pkcs11,secrets --control-directory=/run/user/60579/keyring
+  36401  0.0 /usr/bin/pipewire-pulse
+  35288  0.0 /usr/sbin/uuidd --socket-activation --cont-clock
+  36588  0.0 /usr/libexec/at-spi-bus-launcher
+   1347  0.0 /usr/sbin/chronyd -n -F 1
+     69  0.0 [kauditd]
+      3  0.0 [pool_workqueue_release]
+      4  0.0 [kworker/R-rcu_gp]
+      5  0.0 [kworker/R-sync_wq]
+      6  0.0 [kworker/R-kvfree_rcu_reclaim]
+      7  0.0 [kworker/R-slub_flushwq]
+      8  0.0 [kworker/R-netns]
+     13  0.0 [kworker/R-mm_percpu_wq]
+     16  0.0 [rcu_exp_par_gp_kthread_worker/0]
+     19  0.0 [idle_inject/0]
+     20  0.0 [cpuhp/0]
+     21  0.0 [cpuhp/1]
+     22  0.0 [idle_inject/1]
+     27  0.0 [cpuhp/2]
+     28  0.0 [idle_inject/2]
+     33  0.0 [cpuhp/3]
+     34  0.0 [idle_inject/3]
+     38  0.0 [kworker/3:0H-kblockd]
+     39  0.0 [cpuhp/4]
+     40  0.0 [idle_inject/4]
+     45  0.0 [cpuhp/5]
+     46  0.0 [idle_inject/5]
+     51  0.0 [cpuhp/6]
+     52  0.0 [idle_inject/6]
+     57  0.0 [cpuhp/7]
+     58  0.0 [idle_inject/7]
+     65  0.0 [kdevtmpfs]
+     66  0.0 [kworker/R-inet_frag_wq]
+     67  0.0 [rcu_tasks_kthread]
+     68  0.0 [rcu_tasks_rude_kthread]
+     72  0.0 [oom_reaper]
+     73  0.0 [kworker/R-writeback]
+     75  0.0 [ksmd]
+     77  0.0 [kworker/R-kblockd]
+     78  0.0 [kworker/R-blkcg_punt_bio]
+     79  0.0 [kworker/R-kintegrityd]
+     80  0.0 [kworker/R-tpm_dev_wq]
+     81  0.0 [kworker/R-ata_sff]
+     82  0.0 [kworker/R-md_bitmap]
+     83  0.0 [kworker/R-md_llbitmap_io]
+     84  0.0 [kworker/R-md_llbitmap_unplug]
+     85  0.0 [kworker/R-edac-poller]
+     87  0.0 [kworker/R-devfreq_wq]
+     91  0.0 [kworker/R-quota_events_unbound]
+     95  0.0 [ecryptfs-kthread]
+     96  0.0 [kworker/R-kthrotld]
+    100  0.0 [kworker/R-acpi_thermal_pm]
+    102  0.0 [kworker/R-mld]
+    103  0.0 [kworker/R-ipv6_addrconf]
+    104  0.0 [kworker/R-kstrp]
+    109  0.0 [kworker/u36:0]
+    110  0.0 [kworker/u37:0]
+    114  0.0 [kworker/R-charger_manager]
+    237  0.0 [kworker/R-nvme-wq]
+    238  0.0 [kworker/R-nvme-reset-wq]
+    239  0.0 [kworker/R-nvme-delete-wq]
+    240  0.0 [kworker/R-nvme-auth-wq]
+    241  0.0 [kworker/R-rtkit-27bcc0000.nvme]
+    352  0.0 [kworker/R-rtkit-236400000.sio]
+    354  0.0 [kworker/R-rtkit-23e400000.smc]
+    357  0.0 [spi0]
+    362  0.0 [irq/95-1-0038]
+    363  0.0 [irq/95-1-003f]
+    370  0.0 [kworker/R-ext4-rsv-conversion]
+    390  0.0 [irq/106-aerdrv]
+    391  0.0 [irq/108-aerdrv]
+    392  0.0 [irq/110-aerdrv]
+    525  0.0 [kworker/R-uas]
+    526  0.0 [scsi_eh_0]
+    527  0.0 [kworker/R-scsi_tmf_0]
+    581  0.0 [kworker/R-rtkit-206400000.gpu]
+    619  0.0 [kworker/R-rtkit-231c00000.dcp]
+    620  0.0 [kworker/R-apple-dcp-afkep20]
+    621  0.0 [kworker/R-apple-dcp-afkep28]
+    622  0.0 [irq/120-cs42l42]
+    736  0.0 [kworker/R-cfg80211]
+    738  0.0 [jbd2/nvme0n1p5-8]
+    739  0.0 [kworker/R-ext4-rsv-conversion]
+   1151  0.0 [kworker/R-msgbuf_txflow]
+   1259  0.0 /bin/sh /usr/lib/systemd/scripts/chronyd-starter.sh -n -F 1
+   1298  0.0 avahi-daemon: chroot helper
+   1756  0.0 [krfcommd]
+  36227  0.0 gdm-session-worker [pam/gdm-launch-environment]
+  36357  0.0 (sd-pam)
+  36387  0.0 /usr/libexec/gdm-wayland-session gnome-session
+  36400  0.0 /usr/bin/pipewire -c filter-chain.conf
+  36405  0.0 /usr/libexec/gnome-session-init-worker gnome-login
+  36450  0.0 /usr/libexec/gcr-ssh-agent --base-dir /run/user/60579/gcr
+  36457  0.0 /usr/libexec/gnome-session-ctl --monitor
+  36458  0.0 /usr/bin/ssh-agent -D
+  36485  0.0 /usr/libexec/xdg-permission-store
+  36492  0.0 fusermount3 -o rw,nosuid,nodev,fsname=portal,auto_unmount,subtype=portal -- /run/user/60579/doc
+  36581  0.0 [kworker/R-asahi_sched]
+  36582  0.0 [kworker/R-asahi_sched]
+  36639  0.0 /usr/libexec/gsd-a11y-settings
+  36644  0.0 /usr/libexec/gsd-keyboard
+  36656  0.0 /usr/libexec/gsd-smartcard
+  36662  0.0 /usr/libexec/gsd-usb-protection
+  37129  0.0 /usr/libexec/ibus-dconf
+  37134  0.0 /usr/libexec/ibus-portal
+  37266  0.0 /usr/libexec/ibus-engine-simple
+ 114595  0.0 [kworker/6:2H]
+ 252369  0.0 [kworker/5:0H]
+ 291391  0.0 [kworker/0:2H]
+ 314824  0.0 [kworker/1:2H]
+ 368948  0.0 [kworker/7:0H]
+ 396441  0.0 [kworker/R-wg-crypt-wg0]
+ 431450  0.0 (sd-pam)
+ 431471  0.0 /usr/bin/pipewire
+ 431498  0.0 /usr/bin/mpris-proxy
+ 431526  0.0 /usr/bin/pipewire-pulse
+ 431580  0.0 /usr/libexec/xdg-document-portal
+ 431587  0.0 /usr/libexec/xdg-permission-store
+ 431594  0.0 fusermount3 -o rw,nosuid,nodev,fsname=portal,auto_unmount,subtype=portal -- /run/user/1000/doc
+ 434846  0.0 [psimon]
+ 462287  0.0 /usr/libexec/at-spi-bus-launcher
+ 463536  0.0 [kworker/4:2H]
+ 530914  0.0 [kworker/2:2H]
+ 604581  0.0 [psimon]
+ 608287  0.0 pickup -l -t unix -u
+ 610425  0.0 [kworker/3:0-mm_percpu_wq]
+ 610467  0.0 [kworker/6:2-mm_percpu_wq]
+ 610469  0.0 [kworker/7:2-events]
+ 610878  0.0 [kworker/4:1-events]
+ 610881  0.0 [kworker/5:2-events]
+ 610918  0.0 sshd-session: kjn@notty
+ 610919  0.0 bash -c set -e cd /home/kjn/gd-arguments-find-20261102 export PATH="$HOME/.cargo/bin:$PATH" export RUSTUP_TOOLCHAIN=1.99.1 clangroot="$PWD/target/compiler-review/toolchain/root" export LD_LIBRARY_PATH="$clangroot/usr/lib/aarch64-linux-gnu:$clangroot/usr/lib/llvm-21/lib" for execution in 3 4; do python3 benches/arguments_find/run.py target/compiler-review/clang-stdcpp/arguments_find benches/arguments_find/rust/target/release/arguments-find-bench "target/compiler-review/m1-clang-run-$execution" --cpu 4 --samples 10000 --count 50 --rounds 2 --cpp-compiler "$clangroot/usr/bin/clang++-21" > "target/compiler-review/m1-clang-run-$execution.log" printf 'M1 Clang execution %s completed\n' "$execution" done 
+ 611071  0.0 [kworker/u34:0]

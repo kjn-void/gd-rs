@@ -1,0 +1,216 @@
+batch=0 round=0 compact guarded all
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=1 round=0 shared guarded all
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=2 round=0 rust-linear guarded all
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=3 round=0 rust-ahash guarded all
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=4 round=0 rust-ahash guarded all
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=5 round=0 rust-linear guarded all
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=6 round=0 shared guarded all
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=7 round=0 compact guarded all
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=8 round=0 compact guarded first
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=9 round=0 shared guarded first
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=10 round=0 rust-linear guarded first
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=11 round=0 rust-ahash guarded first
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=12 round=0 rust-ahash guarded first
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=13 round=0 rust-linear guarded first
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=14 round=0 shared guarded first
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=15 round=0 compact guarded first
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=16 round=0 compact guarded last
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=17 round=0 shared guarded last
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=18 round=0 rust-linear guarded last
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=19 round=0 rust-ahash guarded last
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=20 round=0 rust-ahash guarded last
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=21 round=0 rust-linear guarded last
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=22 round=0 shared guarded last
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=23 round=0 compact guarded last
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=24 round=0 compact guarded missing
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=25 round=0 shared guarded missing
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=26 round=0 rust-linear guarded missing
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=27 round=0 rust-ahash guarded missing
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=28 round=0 rust-ahash guarded missing
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=29 round=0 rust-linear guarded missing
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=30 round=0 shared guarded missing
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=31 round=0 compact guarded missing
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=32 round=1 compact guarded missing
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=33 round=1 shared guarded missing
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=34 round=1 rust-linear guarded missing
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=35 round=1 rust-ahash guarded missing
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=36 round=1 rust-ahash guarded missing
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=37 round=1 rust-linear guarded missing
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=38 round=1 shared guarded missing
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=39 round=1 compact guarded missing
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=40 round=1 compact guarded last
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=41 round=1 shared guarded last
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=42 round=1 rust-linear guarded last
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=43 round=1 rust-ahash guarded last
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=44 round=1 rust-ahash guarded last
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=45 round=1 rust-linear guarded last
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=46 round=1 shared guarded last
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=47 round=1 compact guarded last
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=48 round=1 compact guarded first
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=49 round=1 shared guarded first
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=50 round=1 rust-linear guarded first
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=51 round=1 rust-ahash guarded first
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=52 round=1 rust-ahash guarded first
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=53 round=1 rust-linear guarded first
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=54 round=1 shared guarded first
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=55 round=1 compact guarded first
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=56 round=1 compact guarded all
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=57 round=1 shared guarded all
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=58 round=1 rust-linear guarded all
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=59 round=1 rust-ahash guarded all
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=60 round=1 rust-ahash guarded all
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+verified ahash: 50 distinct names; index construction excluded from lookup timing
+batch=61 round=1 rust-linear guarded all
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=62 round=1 shared guarded all
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=63 round=1 compact guarded all
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=64 round=0 compact post all
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=65 round=0 shared post all
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=66 round=0 shared post all
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=67 round=0 compact post all
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=68 round=0 compact post first
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=69 round=0 shared post first
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=70 round=0 shared post first
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=71 round=0 compact post first
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=72 round=0 compact post last
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=73 round=0 shared post last
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=74 round=0 shared post last
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=75 round=0 compact post last
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=76 round=0 compact post missing
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=77 round=0 shared post missing
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=78 round=0 shared post missing
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=79 round=0 compact post missing
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=80 round=1 compact post missing
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=81 round=1 shared post missing
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=82 round=1 shared post missing
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=83 round=1 compact post missing
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=84 round=1 compact post last
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=85 round=1 shared post last
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=86 round=1 shared post last
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=87 round=1 compact post last
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=88 round=1 compact post first
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=89 round=1 shared post first
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=90 round=1 shared post first
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=91 round=1 compact post first
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=92 round=1 compact post all
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=93 round=1 shared post all
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=94 round=1 shared post all
+verified C++: entries=50 used_buffer_bytes=1324 reserved_buffer_bytes=1384 object_bytes=8
+batch=95 round=1 compact post all
+verified C++: entries=50 used_buffer_bytes=964 reserved_buffer_bytes=1088 object_bytes=24
+batch=96 index build + drop
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=97 index build + drop
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=98 index build + drop
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
+batch=99 index build + drop
+verified rust: entries=50 entry_bytes=48 used_entry_bytes=2400 reserved_entry_bytes=2400 object_bytes=24; names and 15-byte text inline
