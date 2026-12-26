@@ -8,7 +8,7 @@ This comparison exercises text directly in ordinary application tables: filterin
 |---|---|
 | GD buffer | Unmodified `gd::table::table_column_buffer`, row-major (AoS), preallocated bounded inline text slots |
 | C++ std::string | `std::vector<StringRow>`, AoS rows with three ordinary `std::string` fields; a STL baseline rather than a GD table |
-| gd-rs CompactString | Existing `gd::Table` SoA string storage, checked typed descriptor slices |
+| gd-rs CompactString | `gd::Table` SoA string storage, checked typed descriptor slices |
 | gd-rs fixed buffer | `gd::Table` SoA, one fixed-slot byte buffer per string column; every row has an offset and length |
 
 Fixed-buffer storage is a supported table layout, with UTF-8 byte limits, nullability, conversions, atomic failed writes, independent copies, append between layouts, compaction, indexes, and disjoint parallel mutable views. See the [API](../api/tables.md#fixed-capacity-string-buffers) and [storage implementation](../../src/table/fixed_string.rs).
@@ -30,7 +30,7 @@ Close medians under contention can exchange order between runs. The full tables 
 
 ## Conditions and interpretation
 
-Measured 2026-10-07 on Apple M3 Max, 16 logical CPUs, macOS-27.0.1-arm64-arm-64bit-Mach-O. Rust: `rustc 1.98.1 (48a229cea 2026-09-01)`. C++: `Apple clang version 21.0.0 (clang-2100.3.34.2)`. GD is pinned to `cb11cff90d05260a88d59a30c9da421cd4e19c34`. The gd-rs worktree was based on `8414a715205a377408a15ef937b08d447bc1e3d8`; exact source hashes are in the raw results.
+Measured 2026-10-07 on Apple M3 Max, 16 logical CPUs, macOS-27.0.1-arm64-arm-64bit-Mach-O. Rust: `rustc 1.98.1 (48a229cea 2026-09-01)`. C++: `Apple clang version 21.0.0 (clang-2100.3.34.2)`. The measured GD revision is `cb11cff90d05260a88d59a30c9da421cd4e19c34`. The gd-rs worktree was based on `8414a715205a377408a15ef937b08d447bc1e3d8`; exact source hashes are in the raw results.
 
 Rust flags: `release -O3; codegen-units=1; lto=thin; target-cpu=native; no-default-features; features=rayon; --locked`. C++ flags: `Release -O3 -DNDEBUG -march=native; interprocedural optimization ON; sanitizers OFF`. Scheduling: OS scheduling, no affinity; persistent pools, exactly one static row task per worker; one process at a time.
 

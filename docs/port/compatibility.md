@@ -1,11 +1,11 @@
 # Compatibility decisions
 
 This describes the current Rust contracts and their intentional differences from the
-C++ reference at GD submodule `cb11cff90d05260a88d59a30c9da421cd4e19c34`.
+C++ reference at GD submodule `99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`.
 Rust contracts are covered by current tests.
 C++ observations are grounded in the pinned source; that tree has no unit-test
-directory. Maintained workflow probes cover the paths linked in the [workflow
-report](../high-level/order-workflow.md), not every C++ observation below.
+directory. Defects have runnable examples in the [bug list](cpp-gd-issues.md). Maintained workflow
+probes cover the paths linked in the [workflow report](../high-level/order-workflow.md).
 
 | Area | C++ observation | Rust contract | Status |
 |---|---|---|---|
@@ -20,7 +20,7 @@ report](../high-level/order-workflow.md), not every C++ observation below.
 | Unknown table fields | argument-backed tables redirect unknown names to per-row dynamic storage | strict by default; `UnknownFields::Store` enables lazy owned row extras | implemented |
 | Row status | packed per-row state words with caller-managed use/deleted flags and optional `tag_meta` scanning | lazily allocated tombstone flags at stable physical positions; live iterators, index keys, and formatting exclude them; row ordering, cell access, and diagnostics retain physical rows; `compact` removes tombstoned rows and maps old positions, and freed slots are never reused (`find_first_free_row` has no counterpart) | intentional API difference; implemented |
 | Empty null-enabled row | cells marked non-null with uninitialized fixed payloads | null must be explicit; non-null columns reject null | intentionally rejected |
-| Column name lengths | unaligned `uint16_t` pointer casts | normal string containers | C++ defect retained; Rust avoids it |
+| Column name lengths | unaligned `uint16_t` pointer casts | normal string containers | C++ source defect; Rust avoids it |
 | Scalar table index miss | lower-bound result accepted without equality; composite lookup checks equality | exact equality required | C++ source defect; Rust exact |
 | Composite indexes and joins | two-column composite lookup checks equality; DTO join returns first matching right row only | positive-width `CompositeIndex<N>`; single/composite left joins expand duplicates, exclude deleted rows, and never match nulls | implemented; not a general SQL join engine |
 | Mapped table append | DTO append by positions/names, with optional coercion | positional/named/explicit mapping; destination converters, batch validation before mutation, preserved extras/tombstones | implemented; stricter contract |
@@ -36,10 +36,10 @@ report](../high-level/order-workflow.md), not every C++ observation below.
 | URI component encoding | project-specific allow-list; `+` decodes as space | same allow-list and plus rule; strict errors | implemented |
 | XML escaping | five predefined entities | same entities; borrowing fast path | implemented |
 | Escaped split of empty text | no parts | one empty part, matching `str::split` | intentional difference |
-| Table row sorting | destructive selection/bubble sort, O(n²) | stable borrowed permutation, O(n log n) | intentional API difference; implemented |
+| Table row sorting | sorts the table in place: selection/bubble sort in O(n²), or `tag_sort_index` in O(n log n) except on nearly sorted data | stable borrowed permutation, O(n log n) | intentional API difference; implemented |
 | Argument JSON object | unnamed omitted; duplicate members allowed | unnamed and duplicate names are errors | intentional losslessness policy |
 | Argument URI | stale escape buffer corrupts fields | independent percent-encoded pairs; duplicates preserved | C++ source defect; Rust implemented |
-| Table JSON | alternating columns skipped; no outer array | complete array of objects | C++ source defect; Rust implemented |
+| Table JSON | columns or names lost when names are requested; no outer array; quotes not escaped | complete array of objects | C++ source defect; Rust implemented |
 | Table CSV | comma inserted between records | `csv` crate record semantics | C++ source defect; Rust implemented |
 | Table import | CSV `read_g` into a prepared table; no JSON table reader; binary dump restores raw buffers | `table_from_json` and `table_from_csv` with a caller-supplied schema, exact numeric round trips, and full row validation | intentional API difference; implemented |
 | Expression representation | token vectors, postfix stack, and manually tagged values | Rhai AST plus `Value` boundary | intentional API difference; implemented |

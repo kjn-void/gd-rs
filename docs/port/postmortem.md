@@ -108,9 +108,10 @@ loading, validation, a three-table join, slices and parameterized outputs, inclu
 concurrent frozen-input runs. Its measurements also apply to the concrete revisions and
 implementations recorded there, rather than proving the speed of every API.
 
-The current Rust row-order API builds an `O(n log n)` stable permutation; GD's DTO
-selection/bubble sorting uses `O(n²)` comparisons and physically moves rows. That
-algorithm and contract difference must be considered when comparing timings.
+The current Rust row-order API builds an `O(n log n)` stable permutation; GD sorts
+the table itself. Its default selection and bubble sorts use `O(n²)` comparisons and move
+rows; `tag_sort_index` uses `O(n log n)` on most data and then moves the rows once. These
+algorithm and contract differences must be considered when comparing timings.
 
 Timing results do not establish retained-memory or allocation costs. Use the
 memory and layout measurements for those comparisons, with their documented

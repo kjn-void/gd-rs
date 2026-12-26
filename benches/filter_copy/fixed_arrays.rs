@@ -81,8 +81,8 @@ impl<const N: usize> ArrayTable<N> {
             let begin = self.id.len() * worker / workers;
             let end = self.id.len() * (worker + 1) / workers;
             let mut rows = Vec::with_capacity(end - begin);
-            for row in begin..end {
-                if self.selector[row] < percent {
+            for (row, &selector) in (begin..end).zip(&self.selector[begin..end]) {
+                if selector < percent {
                     rows.push(row);
                 }
             }

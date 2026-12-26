@@ -113,6 +113,8 @@ impl ConcurrentTableBuilder {
     /// Returns [`TableError::RowWidth`], [`TableError::ConversionFailed`],
     /// [`TableError::TypeMismatch`], [`TableError::NullNotAllowed`], or
     /// [`TableError::StringTooLong`] without publishing a row when validation fails.
+    /// With the `german-strings` feature, a German-string column can also return
+    /// `TableError::GermanStringTooLong`.
     ///
     /// # Panics
     ///
@@ -216,10 +218,12 @@ impl ConcurrentTableBuilder {
 
     /// Consumes the builder and transposes all rows into dense typed columns.
     #[must_use]
+    // Every pending row was validated against this schema before publication.
+    #[allow(clippy::missing_panics_doc)]
     pub fn into_table(self) -> Table {
         let Self { schema, rows } = self;
         let mut table = Table::with_capacity(schema, rows.len());
-        let _ = append_rows(rows, &mut table);
+        append_rows(rows, &mut table).expect("pending rows match the builder schema");
         table
     }
 }

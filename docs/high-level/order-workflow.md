@@ -4,7 +4,7 @@ This benchmark turns the GD author's examples—mixing three tables, taking subs
 creating parameterized variants, and validating database data—into one reproducible
 application. It compares the implementations in this repository against the
 **unmodified** C++ GD submodule at `external/gd`, pinned to
-`cb11cff90d05260a88d59a30c9da421cd4e19c34`. The C++ applications and
+`99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`. The C++ applications and
 [CMake build recipe](../../benches/cpp-reference/cmake/GdCore.cmake) are maintained
 in `gd-rs`; build output and generated forwarding headers stay under `target`.
 
@@ -235,8 +235,8 @@ Sources: [Rust application](../../benches/order_workflow/workload.rs),
 [raw measurements](measurements/order-workflow-m6.json).
 
 On an otherwise idle Apple M6 (12 cores, macOS 27.0.1), one million order lines give
-these median times across three process rounds with five samples each, measured at
-gd-rs `28a509b`. Speedup multipliers divide GD elapsed time by gd-rs elapsed time,
+these median times across three process rounds with five samples each, measured with
+gd-rs `28a509b` and GD `1bba194`. Speedup multipliers divide GD elapsed time by gd-rs elapsed time,
 using the unrounded medians.
 
 | Stage | Workers | gd-rs (SoA) ms | GD (AoS) ms | GD (AoSoA) ms | gd-rs speedup vs AoS | gd-rs speedup vs AoSoA |
@@ -262,8 +262,8 @@ invocations and should not be added to predict a complete-run median.
 
 Whole-process peak RSS for `complete` is 469/479 MiB for gd-rs at one/eight workers,
 567/589 MiB for GD AoS, and 551/574 MiB for GD AoSoA. gd-rs's nullable `i64` columns
-store dense values plus one validity byte per row; this reduced its `complete`
-peak by 42% in the storage comparison (see [nullable numeric
+store dense values plus one validity byte per row, which gives a 42% lower `complete`
+peak than `Option<i64>` cells (see [nullable numeric
 storage](#nullable-numeric-storage)). The stripped standalone executables occupy
 2,401,872, 1,325,104, and 1,324,960 bytes respectively; these include the benchmark
 driver and dependencies, not just table code.
@@ -276,15 +276,15 @@ Sources: [Rust application](../../benches/order_workflow/workload.rs),
 [comparison script](../../benches/order_workflow/compare_revisions.sh), and
 [raw measurements](measurements/nullable-storage-m6.json).
 
-This compares Rust storage variants; there is no matched C++ storage change.
+This compares Rust storage variants; there is no C++ counterpart.
 The microbenchmarks use the [Rust float-sum fixture](../../benches/float_sum.rs)
 and [Rust TableDto fixture](../../benches/table_dto.rs).
 
-Nullable `i64` columns now store a dense `Vec<i64>` plus one validity byte per row
-instead of `Vec<Option<i64>>`, which takes 16 bytes per row. Every numeric column in
-this workflow is nullable. The workflow application is otherwise unchanged; it reads
-rows through `NullableValues::value` and updates amounts through the split
-values and validity.
+gd-rs stores a nullable `i64` column as a dense `Vec<i64>` plus one validity byte per row.
+This section compares that layout, called *values + validity*, with a build that stores
+`Vec<Option<i64>>`, which takes 16 bytes per row. Every numeric column in this workflow is
+nullable. The application reads rows through `NullableValues::value` and updates amounts
+through the separate values and validity.
 
 The comparison ran on an otherwise idle Apple M6 (12 cores, macOS 27.0.1, rustc
 1.99.1) with the runner's build flags. Both builds first verified every output cell
@@ -295,7 +295,7 @@ reproduced the peak RSS exactly and the same direction for `prepare` and the par
 variant batch, but the host was busier then and its timings varied by up to 25%
 between rounds, so the table uses the quieter session; both are in the raw data.
 
-| Stage | Workers | `Vec<Option<i64>>` ms | Values + validity ms | Time | Peak RSS before → after |
+| Stage | Workers | `Vec<Option<i64>>` ms | Values + validity ms | Time with validity | Peak RSS, `Option` → validity |
 |---|---:|---:|---:|---|---|
 | Prepare | 1 | 90.4–94.7 | 103.5–106.0 | 12–14% slower | 476 → 297 MiB (−38%) |
 | Eight variants | 1 | 26.7–26.8 | 28.8–29.5 | 8–10% slower | 657 → 412 MiB (−37%) |
@@ -305,7 +305,7 @@ between rounds, so the table uses the quieter session; both are in the raw data.
 
 The memory reduction comes from shrinking each nullable `i64` cell from 16 to 9
 bytes, a 44% reduction. The single-worker
-slowdown comes from row-at-a-time work that now touches two vectors per cell:
+slowdown comes from row-at-a-time work that touches two vectors per cell:
 appending a row writes a value and a validity byte, a scattered lookup reads two cache
 lines, and gathering rows copies both vectors. Measured separately on the same host
 with ten nullable `i64` columns and one million rows, `push_row` took 25% longer,
@@ -314,11 +314,11 @@ faster, and filtering on a value 5% faster. The parallel variant batch is
 bandwidth-bound and benefits from the smaller columns.
 
 Bulk numeric work gains the most. In the repository microbenchmarks on the same host,
-the one-million-row nullable `sum_f64` fell from 176 µs to 116 µs and `sum_f32` from
-157–158 µs to 59 µs: values are contiguous, and a null is masked with a bitwise AND
+the one-million-row nullable `sum_f64` takes 116 µs instead of 176 µs and `sum_f32`
+59 µs instead of 157–158 µs: values are contiguous, and a null is masked with a bitwise AND
 instead of unpacking an `Option`. The `TableDto` per-cell variants (`Sum01`–`Sum03`)
-were 5–11% slower in the recorded samples, and the typed-column variants were
-4–10% slower. Each variant has two baseline samples and one changed-build sample;
+are 5–11% slower in the recorded samples, and the typed-column variants are
+4–10% slower. Each variant has two `Option` samples and one validity sample;
 these runs do not establish timing variability.
 
 ## Rust column access and import
@@ -345,10 +345,9 @@ multiply/add arithmetic. `select_rows` continues to skip tombstoned rows.
 
 Type and nullability checks happen when borrowing the columns. Nullable schemas
 remain nullable, including clean and variant tables with fully populated values.
-Nullable `i64` columns store a dense `Vec<i64>` plus one validity byte per row (9
-bytes per row instead of 16 for `Option<i64>`). There are no packed validity bitmaps
-or explicit SIMD intrinsics. Strings still use owned compact-string storage. No new
-dependency or global allocator is required.
+Nullable `i64` columns use 9 bytes per row. There are no packed validity bitmaps
+or explicit SIMD intrinsics. Strings use owned compact-string storage, and the
+application uses the default global allocator.
 
 ## GD SIMD variant
 
@@ -361,8 +360,7 @@ Sources: [shared C++ application](../../benches/cpp-reference/order_workflow/wor
 
 `gd_order_workflow_simd` uses **`gd::table::simd::table_8_8`** for all three
 imported tables, audit, clean, and eight result tables. It compiles the pinned
-upstream **`gd_table_simd.cpp`** unchanged. Its generated header has only the
-existing removal of the literal `...` syntax placeholder in `pack_set_values`.
+upstream **`gd_table_simd.cpp`** and its header unchanged.
 It retains GD's eight-lane, 64-byte column packs, aligned allocation, numeric
 cell storage, and owned reference-string storage. The same sorted GD index,
 validation rules, discounts, persistent pool, SQLite input, and timing driver
@@ -371,7 +369,8 @@ directly and scans only populated lanes, preserving source order.
 
 The pinned SIMD API cannot directly substitute for DTO in this nullable,
 string-owning workflow. The table below distinguishes missing entry points,
-existing functions requiring workarounds, and application performance policy.
+functions requiring workarounds, and application performance policy. The
+[GD bug list](../port/cpp-gd-issues.md#simd-table) has a runnable example of each defect.
 Sources: [upstream SIMD declarations and templates](../../external/gd/source/gd_table_simd.h),
 [upstream SIMD definitions](../../external/gd/source/gd_table_simd.cpp), and
 [the maintained application adapter](../../benches/cpp-reference/order_workflow/simd_table.hpp).
@@ -557,12 +556,12 @@ The C++ index needs an application-side equality check after `find`: the pinned
 for any non-end `lower_bound` candidate, even when the requested key is absent.
 Removing the check would associate invalid orders/customers with the next larger
 key. That workaround is visible in `Join`, counted in application size, and
-included in timing. GD's existing `join_s` scans for the first matching row; the
+included in timing. GD's `join_s` scans for the first matching row; the
 benchmark instead uses its sorted index to avoid quadratic joining at scale.
 
 Harvest destinations use the reservation policy required by each implementation.
 GD AoS prepares clean and variant tables without pre-reserving the selected row
-count, because its native `harvest` adds that count to the destination's existing
+count, because its native `harvest` adds that count to the destination's
 reservation. This avoids allocating and copying a second oversized buffer.
 GD AoSoA reserves the selected count up front for the adapter's cell-by-cell gather.
 The shared application's `MakeHarvestTarget` applies these policies; all allocation,
@@ -681,7 +680,9 @@ Sources: [sanitizer runner](../../benches/order_workflow/check_safety.py),
 [GD DTO diagnostics](measurements/order-workflow-safety.json),
 [GD SIMD diagnostics](measurements/order-workflow-simd-safety.json).
 
-The following findings were reproduced against the unchanged pinned GD source:
+The following findings reproduce with the unchanged pinned GD source. File and line numbers
+below refer to that revision; the linked diagnostics files were recorded with an earlier GD
+revision and contain its line numbers.
 
 | Check | Observed result | Interpretation |
 |---|---|---|
@@ -695,8 +696,8 @@ The following findings were reproduced against the unchanged pinned GD source:
 
 The four observed alignment sites are table-name storage
 ([`gd_table.cpp:63`](../../external/gd/source/gd_table.cpp)), table-column name access
-([`gd_table_column-buffer.h:300`](../../external/gd/source/gd_table_column-buffer.h)),
-the shared name accessor ([`gd_table.h:774`](../../external/gd/source/gd_table.h)), and
+([`gd_table_column-buffer.h:319`](../../external/gd/source/gd_table_column-buffer.h)),
+the shared name accessor ([`gd_table.h:1008`](../../external/gd/source/gd_table.h)), and
 database-record name storage
 ([`gd_database_record.cpp:46`](../../external/gd/source/gd_database_record.cpp)).
 The separate column-name probe reaches a `memcpy` that copies the view's length
@@ -779,9 +780,9 @@ Timing invocations check background CPU usage before and during warmup and sampl
 An invocation with an observed unrelated process above 60% of one
 CPU is excluded and repeated; the raw data retain excluded samples, observations,
 and the controller source. Accepted timings alone enter the published tables.
-The published M6 run executed entirely under `caffeinate -dimsu`. Earlier M6 runs
-without these sleep assertions had isolated 25–48 s stalls, which the CPU guard
-cannot detect, and were discarded; the published run has no sample above three times
+The published M6 run executed entirely under `caffeinate -dimsu`. Runs without these
+sleep assertions can have isolated 25–48 s stalls, which the CPU guard cannot detect,
+and are not used. The published run has no sample above three times
 its invocation median.
 Tables, output allocations, index construction in `prepare`, and destruction are
 timed. Fixture creation, correctness checks, database connection opening, parameter

@@ -2,7 +2,7 @@
 
 This describes the current gd-rs worktree and its pinned
 [`external/gd`](../../external/gd) reference at
-`a5b1e3e7eba69a5e2d3fbd8e6a8f057d972cd868`.
+`99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`.
 
 GD is the broader toolkit: it includes extensive table-copy
 operations, aggregate helpers, SQL construction, ODBC, and application utilities.
@@ -97,7 +97,7 @@ rules such as permitted regions or positive quantities: callers supply those rul
 
 | Capability | GD | gd-rs |
 |---|---|---|
-| Single-column equality index | Native sorted integer/string indexes; see exact-miss caveat below | Native hash index for booleans, integer widths, strings, bytes, UUIDs |
+| Single-column equality index | Native sorted integer/string indexes; see the missing-key caveat below | Native hash index for booleans, integer widths, strings, bytes, UUIDs |
 | Two-column composite index | Native `index_composite<T1,T2>` and two-column `create_index_g`; extraction supports strings/integer conversions | Native `CompositeIndex<N>` over arbitrary positive fixed-width tuples |
 | Get all duplicate matches directly from an index | Partial: index lookup returns one row; scans or direct index traversal needed for all | Native `ColumnIndex::rows` and `CompositeIndex::rows` return every matching position |
 | Index explicit null/deleted row positions separately | Application | Native `null_rows` and `tombstoned_rows`; deleted rows excluded from key buckets |
@@ -105,11 +105,11 @@ rules such as permitted regions or positive quantities: callers supply those rul
 | Pairwise join helper | Partial: DTO `join_s` returns only the first right match for each matched left row | Native single/composite joins return every duplicate match and `None` for unmatched left rows; lazy borrowed iterators are available |
 | Defined left-join null/deletion/type policy | Application around GD primitives | Native: nulls do not match, deleted rows are excluded, key types must match exactly |
 | Join three tables and materialize an application result | Application, demonstrated in order workflow | Application composing pairwise joins, demonstrated in order workflow |
-| Physically reorder rows by a column | Native DTO selection/bubble sort, index sort (`tag_sort_index`: stable index sort applied in place), and null sorting | Application: materialize a `RowOrder`; no in-place table sort API |
+| Physically reorder rows by a column | Native DTO selection/bubble sort, index sort (`tag_sort_index`: stable index sort applied in place; ignores columns with nulls), and null sorting | Application: materialize a `RowOrder`; no in-place table sort API |
 | Stable borrowed sort order without moving table cells | Application | Native `RowOrder`, explicit null placement and float total order |
 | Multi-column sort / SQL-style grouping pipeline | Application | Application |
-| Column minimum, sum, null/non-null counts | Native aggregate implementations; not exercised by this audit | Application over column slices/iterators; no aggregate facade |
-| Median, percentile, distinct values/count, substring count | Native aggregate bodies; distinctness uses string conversion, not typed key equality | Application |
+| Column sum, null/non-null counts, longest value length | Native aggregate implementations | Application over column slices/iterators; no aggregate facade |
+| Median, percentile, distinct values/count, substring count | Native, except that `percentile` does not compile; distinctness uses string conversion, not typed key equality | Application |
 | Average, variance, standard deviation | **Partial/broken source:** see caveat below | Application; no named aggregate API |
 
 Sources: [GD indexes](../../external/gd/source/gd_table_index.h),
@@ -121,21 +121,19 @@ Sources: [GD indexes](../../external/gd/source/gd_table_index.h),
 
 GD's integer/string index `find` uses `lower_bound` without verifying equality;
 an absent key can therefore report the next larger key as a match. The composite
-index's `find` **does** check equality. The existing
-[workflow report](../high-level/order-workflow.md) records the scalar-index probe
-and the C++ application's equality check.
+index's `find` **does** check equality. See
+[TAB-10](cpp-gd-issues.md#tab-10-searching-an-index-for-a-missing-key-reports-a-match).
+The [workflow report](../high-level/order-workflow.md) describes the C++ application's own
+equality check.
 
 GD's DTO `join_s` is not a general relational inner join: it calls
 `find_variant_view` once per left row and omits additional right-side duplicates.
 It is also not a left outer join. The benchmark's C++ implementation supplies its
 own joining logic rather than relying on this helper.
 
-In the pinned aggregate header, the core `average` overload is declared without a
-definition found in the source tree. `variance<TYPE>` dispatches to
-`variance<int64_t>` or `variance<double>` in the same implementation, without a
-calculation/base case. `std_deviation` calls that template without specifying its
-non-deducible `TYPE`. These source defects prevent treating the three names as
-working statistics support; this audit did not instantiate every other aggregate.
+GD's `average` does not link, `variance` calls itself without end, and `std_deviation` and
+`percentile` do not compile when used. See
+[TAB-17](cpp-gd-issues.md#tab-17-averages-variances-and-percentiles-cannot-be-computed).
 
 ## Concurrency and safety contracts
 
@@ -175,7 +173,7 @@ vectors from selection/join are not lifetime guards and can become stale after
 compaction or removal. Rust's stronger contracts do not establish freedom from
 logic bugs, dependency bugs, resource exhaustion, or unsafe-code defects.
 
-Existing sanitizer findings and the limited scope of the read-only threaded
+Sanitizer findings and the limited scope of the read-only threaded
 benchmark are documented in the [workflow report](../high-level/order-workflow.md).
 No new sanitizer or performance results are claimed by this matrix.
 
@@ -190,7 +188,7 @@ No new sanitizer or performance results are claimed by this matrix.
 | JSON array of objects into a typed table | Application; shallow JSON-object parser exists, but no table importer found | Native `table_from_json`, schema aliases/converters and unknown-field policy |
 | Standalone shallow JSON object into arguments | Native `parse_shallow_object_g` | Absent direct arguments importer |
 | Binary table/schema/buffer serialization | Native DTO `serialize` family; raw layout format | Absent; `BinaryReader`/`Writer` are primitives, not table persistence |
-| Table to SQL INSERT text | Native `write_insert_g` | Application: use SQLite parameter binding or a separate SQL formatting layer |
+| Table to SQL INSERT text | Native `write_insert_g`; binary, small `float`, and non-ASCII `string` values change (TIO-5) | Application: use SQLite parameter binding or a separate SQL formatting layer |
 | SQL query builders and value/template formatting | Native query/builder/value modules | Application: SQL construction is a separate layer; gd-rs supplies SQLite parameter binding |
 | SQLite open/execute/query and table loading | Native database/cursor and table bridge | Native optional `sqlite` adapter, enabled by default |
 | Generic database interface and ODBC driver | Native | Application selects other drivers directly; gd-rs provides SQLite only |
@@ -221,17 +219,17 @@ round-trip archive of schema, properties, extras, and deletion state.
 | UTF validation/conversion, JSON-string escaping, percent encoding, XML escaping | Native utility families | Native focused helpers; not the whole GD utility surface |
 | Escaped splitting, character prefixes, control-character trimming | Native utility equivalents | Native helpers |
 | Binary search/hex encoding/endian-aware primitive I/O | Native | Native checked `BinaryReader` / `BinaryWriter` and free functions |
-| Base64 encode/decode/validation | Native `gd_translate` | Application: use a Base64 codec crate directly |
+| Base64 encode/decode/validation | Native encoder and validator in `gd_translate`; the decoder returns the wrong length (TXT-18) | Application: use a Base64 codec crate directly |
 | URI parsing, pattern matching, format-string and line parsing helpers | Native `parse/` modules | Application: use URI/parser crates and standard formatting directly; percent-component decoding is not a URI parser |
-| Custom strings, string collections, vectors and arenas | Native toolkit types | Standard Rust containers; application selects specialized storage when needed |
-| Build text in a caller-provided buffer | Native `string_transport`: borrows a byte buffer and moves to owned heap storage when full | Native [`StringTransport`](../api/string-transport.md): safe UTF-8 writes, automatic heap fallback, exact-size owned appends, and table-value conversions |
+| Custom strings, string collections, vectors, stacks and arenas | Native toolkit types | Standard Rust containers; application selects specialized storage when needed |
+| Build text in a caller-provided buffer | Partial: `string_transport` is meant to borrow a byte buffer and move to the heap when full, but it allocates on the first write (TXT-8 in the [bug list](cpp-gd-issues.md#txt-8-string_transport-never-uses-the-buffer-it-borrows)); `vector_transport` does use a borrowed buffer | Native [`StringTransport`](../api/string-transport.md): safe UTF-8 writes, automatic heap fallback, exact-size owned appends, and table-value conversions |
 | CLI argument/options parser | Native `gd_cli_options` | Application: gd-rs assumes use of `clap` directly |
 | Logging/printers/macros and file rotation | Native `gd_log_*`, `gd_file_rotate` | Application selects its logging sink/appender; optional instrumentation belongs at that boundary |
 | File/path helpers and archive/repository streams | Native `gd_file`, `io/` modules | Application: use `std::fs`, `std::path`, `std::io` and archive crates directly |
 | Console styling/printing and keyboard helpers | Native `console/`, `io/gd_io_keyboard` | Application selects terminal crates such as `crossterm` / `indicatif`; gd-rs provides table debug formatting |
 | COM-style interfaces and command/server routing | Native `gd_com`, `com/gd_com_server` | Application: use Rust traits and `Arc` for routing/ownership; actual COM interoperability needs a separate binding |
 | Standalone math/algebra/string-math utilities | Native `math/` modules | Application: use standard numeric operations or a suitable numerical crate directly |
-| Public packed SIMD table API | Partial: `gd_table_simd.h` contains a literal `...` function-body placeholder | Absent corresponding API; SIMD inside dependencies is not that feature |
+| Public packed SIMD table API | **Partial:** `gd_table_simd.h`; cell reads always return the first cell, null flags are written outside the table, and some declared functions are missing (SIMD-1 to SIMD-6 in the [bug list](cpp-gd-issues.md#simd-table)) | Absent corresponding API; SIMD inside dependencies is not that feature |
 
 Sources: [GD text](../../external/gd/source/gd_utf8.h), [GD
 binary](../../external/gd/source/gd_binary.h), [GD

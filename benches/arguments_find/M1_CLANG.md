@@ -87,9 +87,7 @@ The larger M6 probe archive is local at
   Default generic CPU target, no LTO or architecture override in the principal table.
 - Rust: rustc 1.99.1 / LLVM 23.1.1, release opt-level 3, one codegen unit, no LTO,
   no optional gd-rs features, ahash 0.8.12. Same binary hash as the earlier M1 run.
-- GD snapshot `092802ac2518064eefe208786c2e5bb0273d75bc`; the four argument
-  headers/implementations and two benchmark files match current `c8897db`
-  byte-for-byte. gd-rs is `5fd2ef8` plus the standalone benchmark sources.
+- GD snapshot `092802ac2518064eefe208786c2e5bb0273d75bc`. gd-rs is `5fd2ef8` plus the standalone benchmark sources.
 - Fifty mixed named values. Three warmups and 10,000 timed samples per batch;
   50 finds per sample for all-name lookup, 200 for first, last and missing.
   Two mirrored rounds per execution, four complete executions. Every process

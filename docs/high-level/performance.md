@@ -7,19 +7,20 @@ for insertion, copying, replacement with existing values, and replacement with
 new unique values.
 
 The [text filtering and transform comparison](text-workflow-results.md) compares
-GD preallocated buffers, C++ `std::string` rows, existing gd-rs strings, and gd-rs fixed-capacity buffers across small and large
-tables with one and eight workers. Its own report records the current toolchains,
-workload, and measurement conditions separately from the older results below.
-The [UTF-8 validation follow-up](text-validation-results.md) measures the effect
+GD preallocated buffers, C++ `std::string` rows, gd-rs `CompactString` columns, and gd-rs
+fixed-capacity buffers across small and large tables with one and eight workers. Each linked
+report records its own toolchains, workload, and measurement conditions.
+The [UTF-8 validation comparison](text-validation-results.md) measures the effect
 of trusting valid stored strings on reads, using paired runs of the same workload.
 
 The C++ reference uses Google Benchmark and the pinned CMake release presets. Rust uses
 Criterion and Cargo's release profile. The M3 Max and Core Ultra performance-core
-results were refreshed on 2026-07-15 from `gd-rs` commit
+results in the sections below were measured on 2026-07-15 with `gd-rs` commit
 `11a876c7ab84a25c6aa01da7620c6f9aae4d82fb`. The Core Ultra E-core results were
-refreshed on 2026-07-17 from `gd-rs` commit
-`ed5926325d0b85b3d16e972bcea5af1add35878f`. All C++ results use GD commit
-`3d1e112b0806845854e863f9fd8288a2f79ba378`. Three configurations are shown
+measured on 2026-07-17 with `gd-rs` commit
+`ed5926325d0b85b3d16e972bcea5af1add35878f`. The C++ results use GD commit
+`3d1e112b0806845854e863f9fd8288a2f79ba378`. A section that used other revisions states
+them. Three configurations are shown
 separately so every table compares C++ with Rust under one hardware and ISA policy:
 
 | Configuration | Host and operating system | C++ toolchain | Rust toolchain | ISA policy |
@@ -114,7 +115,7 @@ repeats agreed with their first uncontended measurements within about 1%.
 ## Dynamic values
 
 Benchmark sources: [Rust `construct_integer` and `dynamic_strings`](../../benches/value.rs#L8-L35) ·
-[C++ `ConstructInteger`, `ConstructString`, and `BorrowString`](../../benches/cpp-reference/variant_benchmark.cpp#L11-L43)
+[C++ `ConstructInteger`, `ConstructString`, and `BorrowString`](../../benches/cpp-reference/variant_benchmark.cpp#L11-L40)
 
 Central point estimates in nanoseconds:
 
@@ -161,7 +162,7 @@ repeated when comparing changes.
 ## URI-shaped arguments
 
 Benchmark sources: [Rust `uri`](../../benches/arguments.rs#L90-L150) ·
-[C++ URI reads and companion construction](../../benches/cpp-reference/arguments_benchmark.cpp#L77-L130).
+[C++ URI reads and companion construction](../../benches/cpp-reference/arguments_benchmark.cpp#L70-L123).
 The C++ side has no hash-name-index equivalent.
 
 The fixture contains eleven named string, integer, and Boolean fields.
@@ -202,7 +203,7 @@ across repeated name reads.
 ## Three-column table
 
 Benchmark sources: [Rust `append_rows` and `scans`](../../benches/table.rs#L703-L761) ·
-[C++ append and scan benchmarks](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L299-L352)
+[C++ append and scan benchmarks](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L288-L335)
 
 Rows contain `u64 id`, a 16-way short group name, and `i64 value`. Construction includes
 group-name formatting in both fixtures.
@@ -272,7 +273,7 @@ required before drawing a memory conclusion.
 ### Open schemas
 
 Benchmark sources: [Rust open-schema benchmarks](../../benches/table.rs#L763-L850) ·
-[C++ open-schema benchmarks](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L354-L424).
+[C++ open-schema benchmarks](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L337-L403).
 The C++ side has no equivalent to Rust's validated atomic row build.
 
 The small fixture reserves its rows with one fixed `u64` column and stores two short
@@ -403,7 +404,7 @@ experiments, and the 100-million-row parallel transform are collected in
 ### Row ordering
 
 Benchmark sources: [Rust `row_order`](../../benches/table.rs#L960-L981) ·
-[C++ `RowSortSelection`](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L505-L519)
+[C++ `RowSortSelection`](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L536-L549)
 
 The fixture orders one deterministic `u64` key column. C++ selection sort mutates the
 table; Rust constructs a stable borrowed row permutation and leaves payload columns
@@ -497,26 +498,25 @@ faster with it. gd-rs's nullable typed `Sum04` (6.05 µs) is 1.12× faster than 
 `Sum05` without LTO and 1.97× slower than it with LTO; GD's `Sum05` reads and writes the
 packed row without consulting null flags.
 
-Nullable numeric columns previously stored `Option<u64>` (16 bytes per value). Measured
-before and after the change to dense values plus validity bytes on the same M6
-([raw data](measurements/nullable-storage-m6.json)), the recorded `Sum01`–`Sum03`
-samples were 5–11% slower, while `Sum04` and `Sum05` were 4–10% slower. Per-cell
-access now reads two vectors; these 10,000-row columns stay in cache either way.
-There are two baseline samples and one changed-build sample per variant, so these
-runs do not establish timing variability. See
+Nullable numeric columns store dense values plus validity bytes. Compared on the same M6
+with an `Option<u64>` variant, which uses 16 bytes per value
+([raw data](measurements/nullable-storage-m6.json)), the dense layout was 5–11% slower for
+`Sum01`–`Sum03` and 4–10% slower for `Sum04` and `Sum05`. Per-cell access reads two
+vectors, and these 10,000-row columns stay in cache in both layouts. There are two
+`Option<u64>` samples and one dense sample per workload, so these runs do not establish
+timing variability. See
 [nullable numeric storage](order-workflow.md#nullable-numeric-storage) for the effect on
 a one-million-row workflow.
 
-`Sum01` previously built a row view containing every cell before each closure call.
-Resolving cells lazily reduced that variant from 387.8 µs to 167.7 µs (×2.31) when the
-same Criterion file was built against gd-rs `46d05a1` with and without the change,
-using Cargo's default release profile; the other variants were unchanged.
-No Core Ultra results are recorded for this workload.
+The row view that `Sum01` passes to its closure resolves cells lazily. A variant that builds
+every cell before each call takes 387.8 µs instead of 167.7 µs (×2.31). Both were built from
+the same Criterion file against gd-rs `46d05a1` with Cargo's default release profile; the
+other workloads did not differ. No Core Ultra results are recorded for this workload.
 
 ## Binary operations
 
 Benchmark sources: [Rust binary benchmarks](../../benches/binary.rs#L8-L61) ·
-[C++ binary benchmarks](../../benches/cpp-reference/binary_benchmark.cpp#L11-L81)
+[C++ binary benchmarks](../../benches/cpp-reference/binary_benchmark.cpp#L11-L80)
 
 The hex fixture converts byte arrays to lowercase text and back. The endian fixture
 writes or reads 4,096 `u64` values in big-endian order. The search fixture looks for the
@@ -561,7 +561,7 @@ for this call site.
 ## Text conversion
 
 Benchmark sources: [Rust `text_benchmarks`](../../benches/text.rs#L18-L55) ·
-[C++ UTF-8/text benchmarks](../../benches/cpp-reference/utf8_benchmark.cpp#L25-L82)
+[C++ UTF-8/text benchmarks](../../benches/cpp-reference/utf8_benchmark.cpp#L27-L81)
 
 The fixture repeats ASCII, XML punctuation, an accented character, an astral
 character, URI punctuation, and a newline. The JSON workload produces a complete
@@ -625,8 +625,8 @@ Each iteration constructs a string, assigns `"0123456789!"`, appends
 fixtures hide the string's state before filling it (`DoNotOptimize` and `black_box`),
 so the compiler cannot precompute the constant result.
 
-These measurements predate the public [`StringTransport`](../api/string-transport.md)
-API. The Rust fixture measured the following standalone storage strategies:
+The Rust fixture measures standalone storage strategies, not the public
+[`StringTransport`](../api/string-transport.md) API:
 
 - **Borrowed buffer:** C++ `gd::string_transport` over `std::array<std::byte, 150>`;
   Rust a NUL-terminated writer over a `&mut [u8]` slice of `[u8; 150]`. The Rust writer
@@ -686,13 +686,14 @@ its growth path calls the precompiled `basic_string::__grow_by_and_replace` in t
 libc++ shared library, while ThinLTO inlines the growth path from the libc++ headers
 into direct allocation and copy calls.
 
-The borrowed fixture does not reach the heap-spill path, which has a
-[one-byte over-read](../port/cpp-gd-issues.md#string-transport-heap-spill-reads-one-byte-past-the-borrowed-buffer).
+The C++ borrowed-buffer result applies to the measured GD `1bba194`. The pinned GD
+`99f5ec6` [allocates on the first write](../port/cpp-gd-issues.md#txt-8-string_transport-never-uses-the-buffer-it-borrows)
+and never uses the borrowed buffer.
 
 ## Compiled expressions
 
 Benchmark sources: [Rust compile and evaluate benchmarks](../../benches/expression.rs#L14-L50) ·
-[C++ compile and evaluate benchmarks](../../benches/cpp-reference/expression_benchmark.cpp#L49-L84)
+[C++ compile and evaluate benchmarks](../../benches/cpp-reference/expression_benchmark.cpp#L51-L92)
 
 Both harnesses preload `x = 10` and `y = 20`. Compilation includes parsing and owned
 compiled-form construction. Evaluation starts from an already compiled formula and
@@ -732,12 +733,12 @@ claim.
 ## Interchange formatting
 
 Benchmark sources: [Rust table and argument formatting](../../benches/format.rs#L37-L77) ·
-[C++ table formatting](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L596-L626) ·
-[C++ argument formatting](../../benches/cpp-reference/arguments_benchmark.cpp#L132-L145)
+[C++ table formatting](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L551-L579) ·
+[C++ argument formatting](../../benches/cpp-reference/arguments_benchmark.cpp#L125-L137)
 
 The table fixture has 10,000 rows containing `u64`, one of 16 short strings, and
 `i64`. CSV includes a header. The C++ JSON workload calls the name-keyed object
-writer, which [emits alternating columns and omits the enclosing array](../port/cpp-gd-issues.md#table-json-skips-alternating-columns-and-omits-the-outer-array);
+writer, which [emits alternating columns and omits the enclosing array](../port/cpp-gd-issues.md#tio-2-table-json-with-column-names-loses-columns-or-names);
 it is not output-equivalent to the Rust writer's complete array of named objects, so
 the JSON row compares the checked-in formatters rather than matched output. Both timed
 regions begin with an already constructed table.
@@ -775,17 +776,17 @@ them. All three workloads are **O(values + output bytes)**.
 ## SQLite table materialization
 
 Benchmark sources: [Rust `query`](../../benches/sqlite.rs#L41-L70) ·
-[C++ `QueryTableSchema`](../../benches/cpp-reference/sqlite_benchmark.cpp#L128-L145)
+[C++ `QueryTableSchema`](../../benches/cpp-reference/sqlite_benchmark.cpp#L109-L119)
 
-The C++ fixture uses bundled SQLite 3.53.2. Rust uses bundled SQLite 3.51.3 from
-`libsqlite3-sys` 0.37, the newest dependency line in this pass that compiles on the
-crate's declared Rust 1.86 minimum. Both use the same in-memory table with columns
+In the measured revisions, the C++ fixture used bundled SQLite 3.53.2 and Rust used SQLite
+3.51.3 from `libsqlite3-sys` 0.37. The current lockfile bundles SQLite 3.53.2 through
+`libsqlite3-sys` 0.38.2. Both fixtures use the same in-memory table with columns
 `id INTEGER`, `group_name TEXT`, and `value INTEGER`. Setup and inserts occur outside
 the timed region. Timing includes statement preparation, row stepping, SQLite storage-
 class validation, owned text copies, and materialization into typed column vectors.
 
-The existing C++ SQLite record wrapper is not a valid comparison target because of the
-[documented ownership, lifetime, alignment, deletion, and `BLOB` classification defects](../port/cpp-gd-issues.md#sqlite-connection-copies-can-double-close-the-same-handle).
+GD's SQLite record wrapper is not a valid comparison target because of its
+[ownership, lifetime, deletion, and `BLOB` classification defects](../port/cpp-gd-issues.md#sqlite).
 The Google Benchmark fixture therefore uses the SQLite C API and a small typed
 structure-of-arrays adapter rather than modifying C++ product code. Rust measures
 `query_table_with_schema`, including construction of its `Schema`, null metadata, and

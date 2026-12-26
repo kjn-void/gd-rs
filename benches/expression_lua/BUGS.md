@@ -1,13 +1,14 @@
 # Defects in the original gd-expression engine
 
 Found while reproducing [SweClockers post 21324387](https://www.sweclockers.com/forum/post/21324387),
-and while optimizing and then fixing the engine copy in `external/gd-opt`. Every
+and while optimizing and fixing a copy of the engine. Every
 defect is in GD [`99f5ec6`](https://github.com/codemopper/gd/tree/99f5ec6), built
 with CMake Release (`-O3 -DNDEBUG`).
 
-`external/gd` is unchanged. All fixes are in the `external/gd-opt` copy (branch
-`expression-opt`, not committed); the last column says how each one is fixed
-there.
+`external/gd` contains all of these defects. The fixes are in a separate copy, `external/gd-opt`,
+which is [not part of this repository](README.md#the-engine-copy). The last column says how the
+copy fixes each one. The [GD bug list](../../docs/port/cpp-gd-issues.md#expressions) has a short
+program for the main defects.
 
 The [reproducer](cpp/expression_bugs.cpp) runs each case in a child process. Every
 runtime starts with `x`, `y` and `z` set to `0`, and the default and `str` method
@@ -16,8 +17,9 @@ tables registered.
 ```sh
 cd benches/expression_lua/cpp
 cmake --preset release && cmake --build --preset release            # original
-cmake --preset release-opt && cmake --build --preset release-opt    # fixed copy
 ../../../target/expression-lua/release/gd_expression_bugs
+# With the fixed copy at external/gd-opt:
+cmake --preset release-opt && cmake --build --preset release-opt
 ../../../target/expression-lua/release-opt/gd_expression_bugs
 ../../../target/expression-lua/release-opt/gd_expression_fixes_test
 ```
@@ -70,7 +72,7 @@ undefined behaviour; on Apple Silicon it ends in `SIGSEGV`.
    logical with Lua semantics: a negative count shifts the other way, and a count
    of 64 or more gives 0.
 4. **`++` and `--` are lexed as two operators.** **Fixed:** compile error.
-   Malformed expressions in general are now rejected: `compile_expression_s`
+   The copy rejects malformed expressions in general: `compile_expression_s`
    checks every operator's operand count, and `calculate_s` checks for two values
    before a binary operator.
 18. **An empty argument list counts as one argument.** `compile_s` stamps every
@@ -144,10 +146,10 @@ undefined behaviour; on Apple Silicon it ends in `SIGSEGV`.
 
 16. **`#` comments are documented but not implemented.** **Fixed:** `#` outside
     strings starts a comment, both on its own line and after code.
-17. **There are no boolean literals.** `true` and `false` were variable lookups.
+17. **There are no boolean literals.** `true` and `false` are variable lookups.
     **Fixed:** literals.
 
-## Behaviour changes in the fixed copy
+## Behaviour differences in the fixed copy
 
 The fixed copy matches the original wherever no defect is involved. The
 [differential checker](cpp/expression_diff.cpp) runs 6,082 scripts against both
@@ -157,7 +159,7 @@ shapes listed here.
 
 The 22 hand-written edge cases that differ are each one of the defects above:
 `+=` (5), the `true` literal (17), parameter leaks and duplicates (9), `++` (4),
-an incomplete `x = ` (now a compile error), shifts (3), `^` and `!` (10), the Lua
+an incomplete `x = ` (a compile error in the copy), shifts (3), `^` and `!` (10), the Lua
 `for` (14) and `~=` (13).
 
 ## Build dependency
@@ -165,4 +167,4 @@ an incomplete `x = ` (now a compile error), shifts (3), `^` and `!` (10), the Lu
 From `99f5ec6`, `gd_expression_method_01.cpp` (`crypt`) calls the base64 helpers
 in `gd_translate.cpp`. Any build that compiles the expression engine must also
 compile `gd_translate.cpp`. The [GD build recipe](../cpp-reference/cmake/GdCore.cmake)
-now does.
+does.

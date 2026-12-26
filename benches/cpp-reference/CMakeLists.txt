@@ -78,31 +78,12 @@ else()
 endif()
 target_link_libraries(gd_cpp_reference_string_transport PRIVATE benchmark::benchmark_main)
 
-# gd_table_simd.h currently contains one literal placeholder in pack_set_values.
-# Generate a benchmark-only corrected copy without modifying the C++ reference tree.
-set(GD_SIMD_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/gd-simd-generated")
-file(MAKE_DIRECTORY "${GD_SIMD_GENERATED_DIR}")
-file(READ "${GD_SOURCE_DIR}/source/gd_table_simd.h" GD_SIMD_HEADER)
-string(FIND "${GD_SIMD_HEADER}" "noexcept { ..." GD_SIMD_PLACEHOLDER)
-if(GD_SIMD_PLACEHOLDER EQUAL -1)
-    message(FATAL_ERROR "Expected gd_table_simd.h placeholder was not found")
-endif()
-string(REPLACE "noexcept { ..." "noexcept {" GD_SIMD_HEADER "${GD_SIMD_HEADER}")
-file(WRITE "${GD_SIMD_GENERATED_DIR}/gd_table_simd.h" "${GD_SIMD_HEADER}")
-configure_file(
-    "${GD_SOURCE_DIR}/source/gd_table_simd.cpp"
-    "${GD_SIMD_GENERATED_DIR}/gd_table_simd.cpp"
-    COPYONLY
-)
-
+# gd_table_simd.cpp is not part of gd::core, so each SIMD executable compiles it.
 add_executable(gd_cpp_reference_simd_comments
     simd_comments_benchmark.cpp
-    "${GD_SIMD_GENERATED_DIR}/gd_table_simd.cpp"
+    "${GD_SOURCE_DIR}/source/gd_table_simd.cpp"
 )
 target_compile_features(gd_cpp_reference_simd_comments PRIVATE cxx_std_20)
-target_include_directories(gd_cpp_reference_simd_comments BEFORE PRIVATE
-    "${GD_SIMD_GENERATED_DIR}"
-)
 target_link_libraries(gd_cpp_reference_simd_comments PRIVATE gd::core)
 
 if(APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -158,11 +139,10 @@ target_link_libraries(gd_order_workflow PRIVATE gd::core Threads::Threads)
 
 add_executable(gd_order_workflow_simd
     order_workflow/driver.cpp
-    "${GD_SIMD_GENERATED_DIR}/gd_table_simd.cpp"
+    "${GD_SOURCE_DIR}/source/gd_table_simd.cpp"
 )
 target_compile_features(gd_order_workflow_simd PRIVATE cxx_std_20)
 target_compile_definitions(gd_order_workflow_simd PRIVATE GD_WORKFLOW_SIMD)
-target_include_directories(gd_order_workflow_simd BEFORE PRIVATE "${GD_SIMD_GENERATED_DIR}")
 target_link_libraries(gd_order_workflow_simd PRIVATE gd::core Threads::Threads)
 
 add_executable(gd_order_workflow_probes order_workflow/probes.cpp)

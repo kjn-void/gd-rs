@@ -115,8 +115,8 @@ removes its key under the cache lock, checking identity against concurrent
 replacement. Distinct interners use distinct entries even when appends share
 the same payload. Reads borrow text directly without locking. Disjoint row views
 remain safely splittable; brief internal locks coordinate lookups and cleanup.
-The default string layout and dynamic
-`DataType::String`/`ValueRef::String` interfaces are unchanged.
+Interned columns use the same
+`DataType::String` and `ValueRef::String` interfaces as ordinary string columns.
 
 Each `Table` also owns an insertion-ordered property collection. Properties describe
 the complete table rather than individual rows, are cloned by row-selection copies,

@@ -278,8 +278,8 @@ impl ColumnSpec {
 
     /// Sets an explicit converter for non-null input values of another type.
     ///
-    /// Exact-type values retain the existing fast path and do not call the
-    /// converter. Conversion output is still checked against this column's type
+    /// Values that already have this column's type are stored without calling
+    /// the converter. Conversion output is checked against this column's type
     /// and nullability before the table changes.
     #[must_use]
     pub fn with_converter(mut self, converter: ColumnConverter) -> Self {

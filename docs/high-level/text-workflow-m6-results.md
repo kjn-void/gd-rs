@@ -1,6 +1,6 @@
 # Text filtering and transforms on Apple M6: GD and gd-rs
 
-This is a fresh run of the same four string representations on remote host `192.168.0.172` (`M6.local`). The checkout is available at `/Users/kjn/repos/gd-rs` and resolves to `/Volumes/wd_black/repos/gd-rs`. The earlier [M3 Max measurement](text-workflow-results.md) is retained separately. Fixed-buffer reads trust valid string writes without rescanning UTF-8; bounds, capacity, and nullability checks remain.
+This run measures four string representations on host `192.168.0.172` (`M6.local`). The checkout is available at `/Users/kjn/repos/gd-rs` and resolves to `/Volumes/wd_black/repos/gd-rs`. The [M3 Max measurement](text-workflow-results.md) is separate. Fixed-buffer reads trust valid string writes without rescanning UTF-8; bounds, capacity, and nullability checks remain.
 
 This comparison exercises text directly in ordinary application tables: filtering, rewriting a string column, and filtering plus materializing and transforming rows. It compares four representations of the same five-column data.
 
@@ -8,7 +8,7 @@ This comparison exercises text directly in ordinary application tables: filterin
 |---|---|
 | GD buffer | Unmodified `gd::table::table_column_buffer`, row-major (AoS), preallocated bounded inline text slots |
 | C++ std::string | `std::vector<StringRow>`, AoS rows with three ordinary `std::string` fields; a STL baseline rather than a GD table |
-| gd-rs CompactString | Existing `gd::Table` SoA string storage, checked typed descriptor slices |
+| gd-rs CompactString | `gd::Table` SoA string storage, checked typed descriptor slices |
 | gd-rs fixed buffer | `gd::Table` SoA, one fixed-slot byte buffer per string column; every row has an offset and length |
 
 Fixed-buffer storage is a supported table layout, with UTF-8 byte limits, nullability, conversions, atomic failed writes, independent copies, append between layouts, compaction, indexes, and disjoint parallel mutable views. See the [API](../api/tables.md#fixed-capacity-string-buffers) and [storage implementation](../../src/table/fixed_string.rs).
@@ -52,7 +52,7 @@ Each matched case has equal weight. Speedup is the geometric mean of GD-buffer t
 
 ## Conditions and interpretation
 
-Measured 2026-10-08 on Apple M6, 12 logical CPUs, macOS-27.0.1-arm64-arm-64bit. Rust: `rustc 1.99.0 (b940084d7 2026-09-28)`. C++: `Apple clang version 21.0.0 (clang-2100.3.34.2)`. GD is pinned to `cb11cff90d05260a88d59a30c9da421cd4e19c34`. The gd-rs worktree was based on `fd75869ae38a6e27e4b887284746f813cbab2e8c`; exact source hashes are in the raw results. All measured source hashes match [commit `fd75869`](https://github.com/kjn-void/gd-rs/tree/fd75869ae38a6e27e4b887284746f813cbab2e8c); use that snapshot to reproduce this cohort byte for byte.
+Measured 2026-10-08 on Apple M6, 12 logical CPUs, macOS-27.0.1-arm64-arm-64bit. Rust: `rustc 1.99.0 (b940084d7 2026-09-28)`. C++: `Apple clang version 21.0.0 (clang-2100.3.34.2)`. The measured GD revision is `cb11cff90d05260a88d59a30c9da421cd4e19c34`. The gd-rs worktree was based on `fd75869ae38a6e27e4b887284746f813cbab2e8c`; exact source hashes are in the raw results. All measured source hashes match [commit `fd75869`](https://github.com/kjn-void/gd-rs/tree/fd75869ae38a6e27e4b887284746f813cbab2e8c); use that snapshot to reproduce this cohort byte for byte.
 
 Rust flags: `release -O3; codegen-units=1; lto=thin; target-cpu=native; no-default-features; features=rayon; --locked`. C++ flags: `Release -O3 -DNDEBUG -march=native; interprocedural optimization ON; sanitizers OFF`. Scheduling: OS scheduling, no affinity; persistent pools, exactly one static row task per worker; one process at a time.
 
@@ -64,7 +64,7 @@ Diagnostic mode accepted every primary round; no load-based rejection was applie
 
 [Raw measurements](measurements/text-workflow-m6.json) contain commands, source fingerprints, compiler versions, topology, thermal state, background load, and process RSS. The GD source fingerprint was unchanged.
 
-The host has 32 GiB RAM and 12 physical/logical CPU cores: 2 Super, 4 Performance, and 6 Efficiency cores. All eight-worker runs use OS scheduling without affinity. The build used Apple Clang 21.0.0 and Rust 1.99.0. The previous M3 Max run used Rust 1.98.1 and was labelled as contended diagnostics, so a comparison between hosts also includes toolchain and load differences. [Additional host context](measurements/text-workflow-m6-host.json) records the full three-level CPU topology, checkout path, CMake version, and Python version.
+The host has 32 GiB RAM and 12 physical/logical CPU cores: 2 Super, 4 Performance, and 6 Efficiency cores. All eight-worker runs use OS scheduling without affinity. The build used Apple Clang 21.0.0 and Rust 1.99.0. The M3 Max run used Rust 1.98.1 and is also a contended diagnostic, so a comparison between hosts also includes toolchain and load differences. [Additional host context](measurements/text-workflow-m6-host.json) records the full three-level CPU topology, checkout path, CMake version, and Python version.
 
 ## Workload and timing boundaries
 

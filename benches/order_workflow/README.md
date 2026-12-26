@@ -47,13 +47,12 @@ These operations preserve the nullable schemas and checked arithmetic.
 The [current results](../../docs/high-level/order-workflow-results.md) describe
 these implementations and record hashes of every Rust source file.
 
-GD SIMD compiles the upstream `gd_table_simd.cpp` with the existing generated
-header that removes its syntax placeholder. All input, audit, clean, and variant
-values live in `gd::table::simd::table_8_8`. The counted
+GD SIMD compiles the unmodified upstream `gd_table_simd.cpp`. All input, audit, clean, and
+variant values live in `gd::table::simd::table_8_8`. The counted
 [adapter](../cpp-reference/order_workflow/simd_table.hpp) supplies missing schema
-preparation, null handling, ownership, and projected gather; filtering reads
-eight-lane packs. See [the SIMD report](../../docs/high-level/order-workflow.md#gd-simd-variant)
-for the exact workarounds and comparison limits.
+preparation, null handling, ownership, and projected gather; filtering reads eight-lane
+packs. See [the SIMD report](../../docs/high-level/order-workflow.md#gd-simd-variant) for
+the exact workarounds and comparison limits.
 
 To retain an inspectable fixture and run individual checks:
 

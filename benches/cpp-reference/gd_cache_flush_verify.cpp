@@ -143,7 +143,7 @@ void Latency(unsigned samples) {
     Require(pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0) == 0,
             "Cannot set foreground QoS");
 #endif
-    std::cout << "# Same upstream eviction walk as the workflow benchmark; no range-maintenance opcodes\n"
+    std::cout << "# Upstream eviction walk with its default scattered reads; no range-maintenance opcodes\n"
               << "footprint_bytes,eviction_bytes,samples,mean_ns_per_load,sd_ns_per_load\n";
     for (std::size_t footprint : {std::size_t{65536}, std::size_t{1'120'000}}) {
         const std::size_t count = footprint / 128;
@@ -165,7 +165,9 @@ void Latency(unsigned samples) {
         };
         for (std::size_t bytes : {std::size_t{0}, std::size_t{2 << 20}, std::size_t{64 << 20}, std::size_t{128 << 20}}) {
             auto settings = Bench::flush_settings::all_s();
-            settings.m_uL3Size = bytes / 2;
+            // GD walks twice the sum of the three levels, and a zero means "detect".
+            settings.m_uL1Size = settings.m_uL2Size = 1;
+            settings.m_uL3Size = bytes / 2 - 2;
             Bench::flusher eviction(settings);
             if (bytes != 0) eviction.flush(); // Allocate and touch outside timing.
             const auto result = Bench::run_prepared_s(warm, traverse, bytes ? &eviction : nullptr, samples, 3);

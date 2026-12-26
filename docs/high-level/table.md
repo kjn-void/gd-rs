@@ -67,7 +67,7 @@ disjoint cells concurrently. Its lock covers lookup, insertion and last-entry re
 converters and application callbacks run outside it. Appends across interners
 resolve equal text against the destination pool, and logical types remain
 `DataType::String`. Numeric dictionary IDs are not exposed or stored per cell;
-shared handles preserve the existing disjoint row API in safe Rust. This layout
+shared handles support the disjoint row API in safe Rust. This layout
 adds hashing, locking and atomic reference-count costs, so it is a storage choice
 for repeated strings or shared copies rather than a universal replacement for
 compact strings. See the [interned string API](../api/tables.md#interned-string-columns).
@@ -164,8 +164,8 @@ This is a construction boundary, not a concurrently mutable `Table`. Concurrent 
 order follows scheduling, live cell mutation is not exposed, and no producer may
 remain borrowed when the builder is consumed. `append_to` takes `&mut Table`, making
 the final merge exclusive and ensuring all typed columns remain the same length. Once
-converted or appended, typed column slices and `RowsMut::split_at` provide the existing
-safe parallel-processing paths.
+converted or appended, typed column slices and `RowsMut::split_at` provide safe
+parallel processing.
 
 ```rust
 use std::thread;
@@ -239,7 +239,7 @@ Rust's standard `Vec<bool>` stores ordinary one-byte `bool` elements; unlike C++
 `std::vector<bool>`, it is not bit-packed. It therefore exposes normal `&[bool]` and
 `&mut [bool]` slices that Rayon can partition directly.
 
-Measured fixed layouts are 104 bytes for a C++ internal table and 120 bytes for the
+Measured fixed layouts are 112 bytes for a C++ internal table and 120 bytes for the
 Arc-backed Rust `Table` on the same 64-bit target (`std::mem::size_of::<Table>()`).
 Rust additionally keeps five 40-byte `ColumnStorage` values in the table's
 column-descriptor allocation. For capacity `C`, excluding the shared schema and
@@ -247,7 +247,7 @@ allocator bookkeeping:
 
 | Implementation | Fixed per table | Row capacity | Total per table |
 |---|---:|---:|---:|
-| C++ internal table | 104 bytes | 24C bytes | `104 + 24C` |
+| C++ internal table | 112 bytes | 24C bytes | `112 + 24C` |
 | Rust `Table` | 120 + 200 bytes | 15C bytes | `320 + 15C` |
 
 The C++ representation is smaller for very small equal-capacity tables; the Rust
@@ -643,7 +643,8 @@ and retain spare capacity; key payload borrows and the stable-sort workspace are
 discarded before return. Constructing an order takes **O(r log r)** time and **O(r)**
 space; it does not move payloads from unrelated columns. GD's default physical
 sorts take **O(r²)** comparisons and may move complete rows after comparisons;
-its index and key sort variants use **O(r log r)** comparison sorting.
+its index sort, `tag_sort_index`, uses **O(r log r)** comparisons except on
+[nearly sorted data](../port/cpp-gd-issues.md#tab-7-tag_sort_index-takes-quadratic-time-on-nearly-sorted-data).
 
 ## Complexity
 
@@ -722,7 +723,7 @@ vectors. The source's entire storage remains alive even for an empty selection.
 `shared_selection_to_json` and `shared_selection_to_csv` read owning selections
 directly, following the borrowed serializers' rules. `as_borrowed` allocates the
 row/column position vectors required by `TableSelection` and shares its schema
-and cells. The existing borrowed selection API keeps its slice-based positions
+and cells. The borrowed selection API has slice-based positions
 and compile-time mutation protection. See the [owning selection API](../api/tables.md#owning-immutable-selections).
 
 `SharedTableProjection` retains `Arc<RwLock<Table>>` plus shared column/schema

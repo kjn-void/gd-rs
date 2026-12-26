@@ -100,9 +100,8 @@ to the column's declared type. The fixed struct selects the member at compile
 time, and text conversion is an explicit function call. Both express this
 particular assignment in one statement inside a loop.
 
-Scalar assignment in the demo works. The separate proxy-to-proxy assignment
-problem at GD revision `092802a` does not affect these string-literal assignments;
-see [the cell assignment review](CELL_ASSIGNMENT_REVIEW.md).
+The [cell assignment review](CELL_ASSIGNMENT_REVIEW.md) covers assignment from one cell to
+another.
 
 ### Column fill
 
@@ -159,7 +158,7 @@ the fixed example's intended values, but does not reproduce that capability.
 
 ## The unused columns differ
 
-Against GD revision `092802ac2518064eefe208786c2e5bb0273d75bc`, the null flags of
+With the pinned GD revision, `99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`, the null flags of
 row zero are:
 
 | Posted example | C1 | C3 null flag | C4 null flag |

@@ -176,7 +176,7 @@ conversions rely on checked string writes and UTF-8-preserving safe mutation.
 
 `FixedStringsMut::split_at(mid)` partitions both index descriptors and byte slots
 into disjoint ranges that can be sent to scoped workers. Positions in either view
-are relative to that view; splitting outside its length panics. The existing
+are relative to that view; splitting outside its length panics.
 `RowsMut` splitting and Rayon row mutation also support these buffers. Views
 include tombstoned physical rows. Copies own independent buffers; compaction and
 gather rebuild offsets, while replacing a string preserves its slot offset.
@@ -184,8 +184,7 @@ gather rebuild offsets, while replacing a string preserves its slot offset.
 Ordinary string columns additionally support
 `as_slice::<compact_str::CompactString>()` and
 `as_nullable_slice::<compact_str::CompactString>()`, plus the corresponding mutable
-slice methods. These expose the existing descriptors without changing the storage
-representation. Requesting these slices from fixed-buffer strings returns
+slice methods. These expose the stored string descriptors directly. Requesting these slices from fixed-buffer strings returns
 `ColumnSliceError::FixedStringBuffer`; use the fixed-string views instead.
 
 ### Interned string columns
@@ -1109,9 +1108,9 @@ schema and table when the data model changes.
 
 ## Debug printing
 
-`table_debug` provides the same four diagnostic views as GD's C++ table debug
-helpers. Rust has no function overloading, so the C++ `print(table, count)` overload
-is named `print_rows`:
+`table_debug` provides four diagnostic views that match GD's C++ table debug helpers
+`print`, `print_row`, and `print_column`. Rust has no function overloading, so the C++
+`print(table, count)` overload is named `print_rows`:
 
 ```rust
 use gd::{ColumnSpec, DataType, Schema, Table, Value, table_debug};
@@ -1149,20 +1148,16 @@ for this stable, selected output.
 ## Storage model
 
 Each logical column has a matching storage variant. Required columns use dense storage
-such as `Vec<i64>` or `Vec<CompactString>`; nullable numeric columns use a `Vec<i64>`
-of values plus a `Vec<bool>` of validity bytes, and other nullable columns use
-`Vec<Option<T>>` such as `Vec<Option<CompactString>>`. The C++ table uses a packed
-row-major buffer. Required numeric
+such as `Vec<i64>` or `Vec<CompactString>`. Nullable numeric columns use dense values, such
+as `Vec<i64>`, plus a `Vec<bool>` of validity bytes. Other nullable columns use
+`Vec<Option<T>>`, such as `Vec<Option<CompactString>>`; `Option<T>` needs no extra space for
+`bool`, strings, and bytes. The C++ table uses a packed row-major buffer. Required numeric
 columns expose `&[T]` for direct bulk scans, while dynamic `ValueRef` iteration remains
 available for code that does not know the type statically.
 
-Nullable fixed-width numeric columns store dense values plus a parallel vector of
-validity bytes; other nullable columns use `Option<T>`, which needs no extra space for
-`bool`, strings, and bytes. `as_slice` and `as_mut_slice` require non-nullable
-storage; `as_nullable_slice` and `as_nullable_mut_slice` expose each nullable layout
-directly.
-Fixed-capacity strings instead encode null with a reserved descriptor length and
-use the dedicated fixed-string views.
+`as_slice` and `as_mut_slice` require non-nullable storage; `as_nullable_slice` and
+`as_nullable_mut_slice` expose each nullable layout directly. Fixed-capacity strings encode
+null with a reserved descriptor length and use the dedicated fixed-string views.
 
 Cloning a `Table` shares its immutable schema and clones its column data. Constructing
 several empty tables from clones of the same `Arc<Schema>` shares metadata while
@@ -1293,8 +1288,8 @@ Policies are explicit:
 - Named mapping accepts source aliases and destination aliases. If a destination's
   primary name and alias resolve to different source columns, the batch fails with
   `AmbiguousColumnMapping` instead of choosing one silently.
-- Exact-type values bypass converters. Other non-null inputs require the existing
-  named destination converter. Converted output and nullability are checked.
+- Exact-type values bypass converters. Other non-null inputs require the named
+  destination converter. Converted output and nullability are checked.
   Mismatched declared types without a converter fail even for an empty source,
   except that a `Null`-typed source supplies nulls. Nullable-to-required mappings
   check actual values, so an empty source has no nulls to reject.
@@ -1351,7 +1346,7 @@ the source and selection metadata for explicit application integration.
 The view's source borrow prevents mutation or compaction while the view is used.
 This is stronger than the snapshot positions returned by `select_rows`. Selection
 construction allocates O(selected rows + selected columns) metadata and copies no
-cell payloads. `materialize` performs the existing column-wise gather and copies
+cell payloads. `materialize` gathers column by column and copies
 properties, extras and deletion flags without rerunning converters.
 
 `selection_to_json` and `selection_to_csv` export the projection directly, skip
@@ -1415,7 +1410,7 @@ Composition uses positions relative to the current selection:
 - `filter_rows(predicate)` selects matching live rows, passing projected
   `SelectedRow` values to the predicate and excluding tombstones before it runs.
 
-Invalid positions return the existing `TableError` bounds or duplicate-name
+Invalid positions return `TableError` bounds or duplicate-name
 errors. Range errors report this selection's row count. Empty projections retain
 row count and extras. `materialize` preserves metadata, extras, properties and
 tombstones without rerunning converters.
@@ -1430,9 +1425,8 @@ These operations copy no cell payloads. Unlike the borrowed API's
 double-ended iterator of physical source positions.
 
 `as_borrowed()` constructs a `TableSelection<'_>` borrowing this handle. It
-allocates row/column position vectors for the existing slice-based API and shares
-the projected schema and cells. The borrowed selection API and serializers retain
-their signatures and behavior. `shared_selection_to_json` and
+allocates row/column position vectors for the slice-based borrowed API and shares
+the projected schema and cells. `shared_selection_to_json` and
 `shared_selection_to_csv` export owning selections directly without this metadata
 conversion or an intermediate materialized table, using the same value, live-row,
 projection-order and error rules as their borrowed counterparts.
@@ -1492,15 +1486,15 @@ projected `cell`, `row`, `rows`, `live_rows`, `schema`, `column`, `columns`,
 `column_count`, `row_count` and `is_empty`. Row iterators allocate no position arrays.
 `table()` borrows the complete source immutably, allowing properties and other
 read-only source operations. Row-local extras and projected aliases follow the
-existing `SelectedRow` rules; omitted fixed columns are hidden by projected lookup.
+`SelectedRow` rules; omitted fixed columns are hidden by projected lookup.
 Borrowed rows, strings, bytes, indexes and selections cannot outlive the guard.
 
 `write()` returns a `TableProjectionWriteGuard`. It holds one exclusive lock across
 multiple checked reads and writes, including read-modify-write sequences. It exposes
 `cell`, `row`, `row_count`, immutable `table()`, `as_borrowed()`, `set_cell`,
 `set_named`, `tombstone_row` and `restore_row`. Borrowed values must be released before
-the guard can mutate again. Projected setters validate through the existing table
-implementation; converters, type checks, nullability and fixed-string capacity rules
+the guard can mutate again. Projected setters use the table's own
+validation; converters, type checks, nullability and fixed-string capacity rules
 apply. `set_named` accepts projected names/aliases and permitted row-local extras,
 but rejects omitted fixed columns. Column bounds errors from mapping are projection
 relative; errors from the source setter identify physical source columns.
@@ -1527,7 +1521,7 @@ schema, including column order, names/aliases, nullability, converters, storage 
 and unknown-field policy. A mismatch returns `SharedProjectionError::SchemaChanged`
 before cells are accessed. Rebuild from the current `source_arc()` after an intentional
 schema change. A different schema allocation with equal metadata is accepted;
-converter equality uses the existing semantic-name contract.
+converter equality compares semantic names.
 
 `SharedProjectionError::LockPoisoned` reports a source write-lock panic. Poison is
 not automatically ignored or cleared, and a rejected setter does not poison the
@@ -1535,9 +1529,8 @@ lock. A panic holding only a read lock does not poison it. The `Table` variant w
 ordinary checked table errors returned by convenience setters and materialization.
 
 `as_borrowed()` allocates row/column position vectors and shares schema/cell storage,
-allowing the existing selection serializers and filtering APIs to run while the
+allowing the selection serializers and filtering APIs to run while the
 guard remains held. `materialize()` on a read guard or projection copies one
 consistent state, including properties, extras and tombstones, without rerunning
 converters. Converting that result with `into_shared()` creates an owning immutable
-snapshot that is unaffected by later writes. Borrowed and owning immutable selection
-APIs retain their signatures and ownership behavior.
+snapshot that is unaffected by later writes.

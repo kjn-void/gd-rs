@@ -76,10 +76,10 @@ fi
     fi
 } > "$out/environment.txt"
 
-# Both languages walk the buffer GD's all_s() flusher sizes from the detected cache.
+# Both languages walk a buffer of the size GD's all_s() flusher derives from the detected caches.
 eviction_bytes=$("$build/cache_workflows_benchmark" --eviction-bytes)
 [[ $eviction_bytes =~ ^[1-9][0-9]*$ ]]
-echo "Eviction buffer: $eviction_bytes bytes (GD all_s(), twice the detected L3)" >> "$out/environment.txt"
+echo "Eviction buffer: $eviction_bytes bytes (GD all_s(), twice the combined detected cache levels)" >> "$out/environment.txt"
 
 # Allow short-lived login/metadata collection work to finish before timing.
 sleep 2

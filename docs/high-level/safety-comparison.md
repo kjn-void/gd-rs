@@ -1,8 +1,9 @@
 # Table API safety comparison: `gd-rs` and `gd`
 
 This compares the current Rust table API with the C++ table family in the
-`external/gd` submodule at `cb11cff90d05260a88d59a30c9da421cd4e19c34`, focusing
-on undefined behavior (UB), memory corruption, and process crashes.
+`external/gd` submodule at `99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`, focusing
+on undefined behavior (UB), memory corruption, and process crashes. The
+[GD bug list](../port/cpp-gd-issues.md) has a runnable example of each C++ defect.
 
 The Rust library contains no unsafe code except three unchecked UTF-8 conversions
 in fixed-capacity string storage. String-typed writes establish validity; private
@@ -75,7 +76,7 @@ C++ converts the failed lookup into an unsigned index:
 auto value = table.cell_get_variant_view(0, "naem");
 ```
 
-[`column_get_index`](../../external/gd/source/gd_table_column-buffer.cpp#L1002) asserts
+[`column_get_index`](../../external/gd/source/gd_table_column-buffer.cpp#L1003) asserts
 that the signed result is not `-1`, then casts it to `unsigned`. In a debug build
 this normally aborts. With assertions disabled, the index becomes `UINT_MAX`
 and is subsequently used to access column metadata and row storage. That is an
@@ -107,7 +108,7 @@ uint64_t value = table.cell_get<uint64_t>(0, 0);
 ```
 
 The template implementation is a direct
-[`*(TYPE*)cell_get(...)`](../../external/gd/source/gd_table_column-buffer.h#L1632).
+[`*(TYPE*)cell_get(...)`](../../external/gd/source/gd_table_column-buffer.h#L1659).
 There is no check that `TYPE` matches the column. In this example it reads an
 eight-byte `uint64_t` object from four-byte storage. The read can extend outside
 the cell or allocation and does not point at a live `uint64_t` object: UB.
@@ -132,7 +133,8 @@ at byte offset 4. The typed getter then dereferences a `uint64_t*` at that
 address. A pointer not aligned for `uint64_t` makes the dereference UB even on a
 processor that happens to tolerate unaligned loads. The ordinary variant-view
 read has the same issue when it dereferences
-[`uint64_t*`](../../external/gd/source/gd_table_table.cpp#L1766).
+[`uint64_t*`](../../external/gd/source/gd_table_table.cpp#L1769). See
+[TAB-12](../port/cpp-gd-issues.md#tab-12-ordinary-tables-use-misaligned-integers).
 
 Rust uses a separate typed allocation for each column. The equivalent read is
 aligned by construction:
@@ -162,10 +164,11 @@ table.row_add(gd::table::tag_null{});
 table.cell_set_null(0, 32);
 ```
 
-[`cell_set_null`](../../external/gd/source/gd_table_column-buffer.h#L1663) evaluates
+[`cell_set_null`](../../external/gd/source/gd_table_column-buffer.h#L1688) evaluates
 `(uint32_t{1} << uColumn)`. Shifting a 32-bit value by 32 is UB. The 64-bit mode
 has the analogous failure at column 64. Debug assertions check the row and the
-presence of *a* null flag, but not the column against the mask width.
+presence of *a* null flag, but not the column against the mask width. In a release build on
+AArch64, marking column 32 marks column 0 instead ([TAB-13](../port/cpp-gd-issues.md#tab-13-null-flags-wrap-around-after-column-31)).
 
 Rust has no global bitmap-width contract. Nullability belongs to each schema
 column; nullable numeric storage keeps one validity byte per row and other nullable
@@ -209,15 +212,15 @@ auto score = table.cell_get<uint64_t>(0, 1);
 ```
 
 The overload checks only `values.size() <= column_count`, calls plain
-[`row_add()`](../../external/gd/source/gd_table_column-buffer.cpp#L1333), and writes
+[`row_add()`](../../external/gd/source/gd_table_column-buffer.cpp#L1334), and writes
 the supplied prefix. Plain row addition is documented not to mark new cells
-null ([header](../../external/gd/source/gd_table_column-buffer.h#L1377)). In release
+null ([header](../../external/gd/source/gd_table_column-buffer.h#L809)). In release
 builds `prepare()` does not initialize the payload bytes; only debug builds
-`memset` them ([allocation](../../external/gd/source/gd_table_column-buffer.cpp#L1305)).
+`memset` them ([allocation](../../external/gd/source/gd_table_column-buffer.cpp#L1308)).
 The omitted cell is therefore marked non-null but has an indeterminate payload.
 Reading it as `uint64_t` is UB under the language rules applicable to the
 project, in addition to producing unpredictable data on implementations where
-the read appears to work.
+the read appears to work. See [TAB-3](../port/cpp-gd-issues.md#tab-3-new-rows-in-a-null-enabled-table-are-neither-null-nor-initialized).
 
 The similar-looking `row_add(tag_null)` and selected-column overloads do
 initialize null state. Safety therefore depends on choosing the correct member
@@ -247,10 +250,11 @@ use(name);                // may now read dangling storage
 
 Growth or destruction can invalidate the view, and subsequent use is
 use-after-free UB. The same problem applies to string indexes because
-[`index_string`](../../external/gd/source/gd_table_index.h#L153) stores
+[`index_string`](../../external/gd/source/gd_table_index.h#L156) stores
 `std::string_view` keys borrowed from table storage. Rust's
 [`ColumnIndex`](../../src/table/index.rs) borrows the table, so mutation and
-destruction are statically excluded while the index is usable.
+destruction are statically excluded while the index is usable. See
+[TAB-11](../port/cpp-gd-issues.md#tab-11-index_string-keeps-views-into-table-storage) for the C++ index.
 
 ### 7. Copying the internal C++ `table`
 
@@ -276,13 +280,14 @@ gd::table::table second;
 auto count = second.get_column_count(); // dangling m_pcolumns: use-after-free UB
 ```
 
-[`common_construct(const table&)`](../../external/gd/source/gd_table_table.cpp#L270)
+[`common_construct(const table&)`](../../external/gd/source/gd_table_table.cpp#L272)
 assigns `m_pcolumns` without calling `add_reference`. The column-only copy path
 immediately below it *does* call `add_reference`, making the omission in the
 normal path clear. The destructor releases the pointer
-([header](../../external/gd/source/gd_table_table.h#L1364)). Depending on destruction
+([header](../../external/gd/source/gd_table_table.h#L1368)). Depending on destruction
 order, this can also become a double release. The same omission exists in
-`gd::table::arguments::table`.
+`gd::table::arguments::table`. See
+[TAB-1](../port/cpp-gd-issues.md#tab-1-copying-a-table-frees-the-columns-of-the-original).
 
 This issue does not apply to `table_column_buffer`, which owns its column vector
 directly; it is specific to the related internal table types and is one reason
@@ -313,30 +318,30 @@ gd::table::arguments::table second;
 {
     gd::table::arguments::table first( 10, gd::table::arguments::table::eTableFlagAll );
     // ... add columns, prepare, add a row ...
-    first.cell_set_argument( 0, "note", "value" ); // row 0 gets a shared buffer
+    first.cell_set_argument( 0, "note", 7 ); // row 0 gets a shared buffer
     second = first;                                 // handle bytes copied, count unchanged
 } // first's destructor releases row 0's buffer
 
-auto args = second.row_get_arguments( 0 ); // dangling buffer: use-after-free UB
+auto* args = second.row_get_arguments_pointer( 0 ); // dangling buffer: use-after-free UB
 ```
 
-[`common_construct(const table&)`](../../external/gd/source/gd_table_arguments.cpp#L276)
+[`common_construct(const table&)`](../../external/gd/source/gd_table_arguments.cpp#L261)
 and the `tag_body` copy
 ([line 332](../../external/gd/source/gd_table_arguments.cpp#L332)) `memcpy` the
 buffer returned by `size_reserved_total()`, which includes the per-row metadata
-where [`row_get_arguments_meta`](../../external/gd/source/gd_table_arguments.h#L1310)
+where [`row_get_arguments_meta`](../../external/gd/source/gd_table_arguments.h#L1312)
 places the handle. The copy constructor and copy assignment both reach this path
 ([header](../../external/gd/source/gd_table_arguments.h#L342)). Each table's
 [destructor](../../external/gd/source/gd_table_arguments.cpp#L226) then calls
 [`erase_arguments_s`](../../external/gd/source/gd_table_arguments.cpp#L4502), which
-runs [`buffer_delete`](../../external/gd/source/gd_arguments_shared.h#L1693) and
+runs [`buffer_delete`](../../external/gd/source/gd_arguments_shared.h#L1731) and
 releases every row buffer. Every buffer is released once per table, even though
 it was referenced only once, so destroying the second table is a double
 release. This is separate from the missing `m_pcolumns` increment in section 7:
 fixing only the column reference count still leaves the rows unsafe to copy.
 
-This finding comes from reading the source; it has not been reproduced under a
-sanitizer.
+AddressSanitizer reports the use-after-free in
+[TAB-16](../port/cpp-gd-issues.md#tab-16-copying-a-table-with-per-row-arguments-shares-them-without-counting).
 
 ## Other safety-relevant differences
 
@@ -350,7 +355,7 @@ The schema cannot change behind existing rows.
 The C++ API uses a two-phase `column_add` then `prepare` lifecycle. It also
 publishes the raw data pointers, sizes, counts, flags, references, names, and
 column vector as public members
-([`table_column_buffer` fields](../../external/gd/source/gd_table_column-buffer.h#L1264)).
+([`table_column_buffer` fields](../../external/gd/source/gd_table_column-buffer.h#L1291)).
 Column fields and the shared column vector/reference count are public too.
 Changing any of these after preparation can make the schema disagree with the
 packed allocation. Later otherwise-normal cell access then performs invalid
@@ -370,7 +375,7 @@ splitting similarly creates disjoint borrows.
 C++ exposes mutable raw pointers from table storage and mutable metadata. Its
 shared-column reference count is a plain `int`, with unsynchronized increment
 and decrement
-([implementation](../../external/gd/source/gd_table_column.h#L307)). Concurrent
+([implementation](../../external/gd/source/gd_table_column.h#L308)). Concurrent
 copy/drop is a data race, which is itself UB, and public mutation allows data
 races or aliasing violations without a narrow unsafe boundary.
 
@@ -380,7 +385,9 @@ races or aliasing violations without a narrow unsafe boundary.
 `std::byte*` without a buffer length. The reader trusts serialized counts and
 sizes while copying into allocations derived from the current schema. A
 truncated or malicious buffer can therefore cause out-of-bounds reads or
-writes. Rust's table API does not expose an equivalent unchecked binary table
+writes, and a valid buffer loads with changed values when the table has five or more
+columns ([TAB-14](../port/cpp-gd-issues.md#tab-14-reading-a-serialized-table-trusts-every-size-in-the-buffer),
+[TAB-15](../port/cpp-gd-issues.md#tab-15-loading-a-serialized-table-changes-its-values)). Rust's table API does not expose an equivalent unchecked binary table
 deserializer; its text formatters use length-aware `Read`/`Write`-style library
 interfaces.
 
@@ -423,7 +430,7 @@ still checked for type and nullability before table mutation.
 | Rust `Table`, safe calls | Low | Low | Typed error, `None`, or compile error |
 | Rust documented panic operations | No UB found; availability risk | Low to medium | Panic/abort |
 | C++ `table_column_buffer` / `dto::table` | High without a strict wrapper | High because overload and release behavior matter | Debug abort; release UB, corruption, or silent bad data |
-| C++ `table` / `arguments::table` | Critical for copying/ownership until fixed | Medium even in ordinary RAII code | Use-after-free/double release UB |
+| C++ `table` / `arguments::table` | Critical for copying/ownership | Medium even in ordinary RAII code | Use-after-free/double release UB |
 | C++ raw members, pointers, serialization | Critical | High if exposed to general callers or untrusted bytes | Arbitrary UB/corruption |
 | SQLite-to-Rust-table adapter | Low | Low | `SqliteError`; no row returned or the import stops with a valid prefix table kept private |
 | SQLite-to-C++-table adapter | Critical for text/conversion paths | Medium to high | Silent coercion, partial row, allocation/deallocation UB, or conversion UB |
@@ -478,8 +485,8 @@ assert!(matches!(error, TableError::ConversionFailed { .. }));
 assert_eq!(table.row_count(), 1);
 ```
 
-This follows [`prepare_cell`](../../src/table.rs): exact types use the fast
-path, other types require an explicit converter, converter errors are preserved,
+This follows [`prepare_cell`](../../src/table.rs): exact types are only validated,
+other types require an explicit converter, converter errors are preserved,
 and the result must exactly match the column type and nullability. All cells are
 prepared before [`prepare_row`](../../src/table.rs) permits publication.
 
@@ -543,11 +550,11 @@ converted.assign(v_);
 ```
 
 This is the actual pattern in
-[`variant::convert_to_s`](../../external/gd/source/gd_variant.cpp#L1222). `"1234"`
+[`variant::convert_to_s`](../../external/gd/source/gd_variant.cpp#L1261). `"1234"`
 normally succeeds, but `"not-a-number"`, an empty string, or an out-of-range
 decimal leaves `v_` uninitialized. Reading it in `assign` is UB. A partially
 numeric string such as `"1234x"` can be accepted as `1234` because the returned
-end pointer is not checked.
+end pointer is not checked. See [VAL-11](../port/cpp-gd-issues.md#val-11-converting-text-to-a-number-ignores-failure).
 
 Other numeric conversions use C-style casts without checking whether the value
 fits. For example, converting signed `-1` to `uint32` produces `4294967295`, and
@@ -556,10 +563,10 @@ C++ for the unsigned target, but are silent data corruption from the perspective
 of a range-constrained column.
 
 Even when `convert_to` returns `false`, C++
-[`cell_set(..., tag_convert)`](../../external/gd/source/gd_table_column-buffer.cpp#L2398)
+[`cell_set(..., tag_convert)`](../../external/gd/source/gd_table_column-buffer.cpp#L2448)
 returns `void` and does not report the failure. Row insertion has already
 published the row and converts cells one at a time
-([selected-column path](../../external/gd/source/gd_table_column-buffer.cpp#L1385)).
+([selected-column path](../../external/gd/source/gd_table_column-buffer.cpp#L1386)).
 Earlier cells may contain converted values while a failed cell remains null, or
 remains uninitialized when null metadata is disabled. Nevertheless,
 `database::to_table` reaches its unconditional success return. The operation is
@@ -569,11 +576,12 @@ There is an additional UB independent of conversion success when importing
 SQLite `TEXT` or `BLOB`. The C++ cursor record allocates variable-sized buffers
 with `new uint8_t[]` but stores them in `std::unique_ptr<uint8_t>` rather than
 `std::unique_ptr<uint8_t[]>`
-([allocation](../../external/gd/source/gd_database_record.cpp#L108),
+([allocation](../../external/gd/source/gd_database_record.cpp#L114),
 [member type](../../external/gd/source/gd_database_record.h#L137)). Destroying or
 resizing the cursor record uses scalar `delete` for an array allocation. That
 allocation/deallocation mismatch is UB and can surface as heap corruption or a
-crash after an otherwise ordinary `SELECT text_column ...` to table import.
+crash after an otherwise ordinary `SELECT text_column ...` to table import. See
+[DB-11](../port/cpp-gd-issues.md#db-11-record-buffers-are-allocated-as-arrays-and-freed-as-single-bytes).
 
 ### Conversion-policy comparison
 
@@ -614,7 +622,7 @@ crash after an otherwise ordinary `SELECT text_column ...` to table import.
     under AddressSanitizer and UndefinedBehaviorSanitizer. Sanitizers improve
     detection but do not make the API safe.
 
-Until those changes land, the safest migration boundary is a small C++ wrapper
+Without those changes, the safest migration boundary is a small C++ wrapper
 that constructs and prepares schemas once, requires exact complete rows,
 forbids schema mutation and raw access after preparation, retains all validation
 in release builds, owns values returned to callers, and does not expose the
@@ -631,5 +639,6 @@ shorter replacements, nulls, empty strings, rejected writes, split mutable views
 copying, appending, and compaction. The [table tests](../../tests/table.rs),
 [selection tests](../../tests/table_selection_view.rs), and
 [SQLite tests](../../tests/sqlite.rs) exercise the other Rust contracts described
-here. C++ findings are grounded in the linked source; focused runtime probes and
-their environments are recorded in the [workflow report](order-workflow.md).
+here. The C++ findings are grounded in the linked source. The
+[GD bug list](../port/cpp-gd-issues.md) has runnable examples with sanitizer results, and the
+[workflow report](order-workflow.md) records further probes and their environments.

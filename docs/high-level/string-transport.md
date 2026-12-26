@@ -20,9 +20,9 @@ supplies a static NUL until writable storage is present.
 
 Tables own their cells. `Value::from(&builder)` copies the text and lets the caller
 reuse or drop the builder immediately. `ValueRef::from(&builder)` is a borrowing
-view whose lifetime prevents mutation or destruction while it is used. There is
-no change to the table's storage model and no borrowed backing buffer stored in
-a table. The type also implements ordinary formatting and append traits.
+view whose lifetime prevents mutation or destruction while it is used. A table
+never stores a borrowed backing buffer. The type also implements ordinary
+formatting and append traits.
 
 See the [API guide and table examples](../api/string-transport.md),
 [implementation](../../src/string_transport.rs), and

@@ -15,9 +15,10 @@ Select a `Rust benchmark: …` or `Rust example: …` entry in **Run and Debug**
 a breakpoint, then press **F5**. The configurations cover the benchmark targets and
 the `order_workflow` example in
 [benches/order_workflow/driver.rs](../../benches/order_workflow/driver.rs).
-Cargo also declares `text_workflow`, `filter_copy`, and `filter_copy_arrays`;
-run those through their documented benchmark drivers or add a launch configuration
-with the corresponding input arguments.
+Cargo also has the examples `text_workflow`, `filter_copy`, `filter_copy_arrays`,
+`interned_strings`, and `interned_strings_memory`; run those through their documented
+benchmark drivers or add a launch configuration with the corresponding input arguments.
+[`flyweight_projection`](../../examples/flyweight_projection.rs) needs no arguments.
 
 [CodeLLDB's Cargo integration](https://github.com/vadimcn/codelldb/blob/master/MANUAL.md#cargo-support)
 builds the selected target before launch and finds its executable from Cargo's
@@ -50,7 +51,7 @@ Three standalone benchmarks have their own defaults:
 
 Choose `Rust example: order_workflow`. The pre-launch task creates an eleven-line
 SQLite fixture at `target/vscode-rust/order-workflow-small.sqlite` using the
-existing [fixture generator](../../benches/order_workflow/fixture.py). It reuses
+[fixture generator](../../benches/order_workflow/fixture.py). It reuses
 an existing fixture without overwriting it. This launch requires Python 3 with
 SQLite support (`python3` on macOS/Linux, `python` on Windows).
 

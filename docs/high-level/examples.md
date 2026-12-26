@@ -440,14 +440,13 @@ fn rust_files_table() -> Result<Table, TableError> {
 
 In both APIs the custom name is row metadata, not a column available for column scans
 or indexes. The Rust storage owns ordinary `Value`s and avoids the packed C++ sidecar
-copy path that the sanitizer characterization currently reports as unsafe.
+copy path, which has a [use-after-free](../port/cpp-gd-issues.md#tab-16-copying-a-table-with-per-row-arguments-shares-them-without-counting).
 
 ### Nulls and invalid rows
 
 The C++ null-enabled table requires callers to set every omitted cell deliberately.
 An empty row is otherwise marked non-null even though its fixed payload was not
-initialized by `row_add()`. That behavior is documented as a defect and should not be
-copied into new call sites.
+initialized by `row_add()`. Do not rely on the value of such a cell.
 
 Rust puts nullability in each column specification and represents null as a normal
 sum-type case:

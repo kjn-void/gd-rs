@@ -1,12 +1,10 @@
 # GD cell-to-cell assignment check
 
-Checked on 2026-11-02 against upstream main
-[`c8897db009cfba0c0aba227f3164a4a3efcbd0bb`](https://github.com/codemopper/gd/commit/c8897db009cfba0c0aba227f3164a4a3efcbd0bb),
+Checks the pinned GD revision,
+[`99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`](https://github.com/codemopper/gd/commit/99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9),
 using the five-row, three-column setup from
 [forum post 21315646](https://www.sweclockers.com/forum/post/21315646).
-Upstream source files are unmodified. On 2026-11-30, `gd_cell_assignment_verify`
-also passed against the current submodule revision,
-[`99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`](https://github.com/codemopper/gd/commit/99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9).
+Upstream source files are unmodified.
 
 ## Result
 

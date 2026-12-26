@@ -7,7 +7,7 @@ Run from the repository root:
 ```
 
 The default matrix compares GD AoS bounded inline text, C++ AoS rows containing
-ordinary `std::string` fields, gd-rs existing `CompactString` columns, and gd-rs
+ordinary `std::string` fields, gd-rs `CompactString` columns, and gd-rs
 fixed-capacity column buffers. The STL case uses `std::vector<StringRow>` and
 does not wrap `std::string` in a GD table. It uses 32,
 100, 1,000, 10,000, 100,000, and 1,000,000 rows, 16- and 128-byte messages,

@@ -126,6 +126,36 @@
       "terminal": "integrated"
     },
     {
+      "name": "Rust benchmark: float_sum",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": [
+          "build",
+          "--locked",
+          "--all-features",
+          "--bench",
+          "float_sum",
+          "--profile",
+          "dev"
+        ],
+        "filter": {
+          "name": "float_sum",
+          "kind": "bench"
+        },
+        "cwd": "${workspaceFolder}"
+      },
+      "args": [
+        "--test",
+        "${input:benchmarkFilter}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "sourceLanguages": [
+        "rust"
+      ],
+      "terminal": "integrated"
+    },
+    {
       "name": "Rust benchmark: format",
       "type": "lldb",
       "request": "launch",
@@ -366,6 +396,36 @@
       "terminal": "integrated"
     },
     {
+      "name": "Rust benchmark: string_transport",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": [
+          "build",
+          "--locked",
+          "--all-features",
+          "--bench",
+          "string_transport",
+          "--profile",
+          "dev"
+        ],
+        "filter": {
+          "name": "string_transport",
+          "kind": "bench"
+        },
+        "cwd": "${workspaceFolder}"
+      },
+      "args": [
+        "--test",
+        "${input:benchmarkFilter}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "sourceLanguages": [
+        "rust"
+      ],
+      "terminal": "integrated"
+    },
+    {
       "name": "Rust benchmark: table",
       "type": "lldb",
       "request": "launch",
@@ -411,6 +471,36 @@
         ],
         "filter": {
           "name": "table_copy",
+          "kind": "bench"
+        },
+        "cwd": "${workspaceFolder}"
+      },
+      "args": [
+        "--test",
+        "${input:benchmarkFilter}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "sourceLanguages": [
+        "rust"
+      ],
+      "terminal": "integrated"
+    },
+    {
+      "name": "Rust benchmark: table_dto",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": [
+          "build",
+          "--locked",
+          "--all-features",
+          "--bench",
+          "table_dto",
+          "--profile",
+          "dev"
+        ],
+        "filter": {
+          "name": "table_dto",
           "kind": "bench"
         },
         "cwd": "${workspaceFolder}"

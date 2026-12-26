@@ -92,39 +92,6 @@ if(INDEX_SORT_CACHE_BENCHMARK)
         string(REPLACE "arguments_.append(\"Iterations\", result_.m_uIterations);"
             "arguments_.append(\"Iterations\", static_cast<std::uint64_t>(result_.m_uIterations));"
             cache_benchmark_text "${cache_benchmark_text}")
-        # Temporary patch until GD detects cache sizes on macOS: without it every
-        # level falls back to a fixed guess. Apple Silicon reports the performance
-        # cores under hw.perflevel0 (the plain keys describe its efficiency cores
-        # and are the only keys on Intel Macs). It has no L3 key, so level 3 keeps
-        # GD's 32 MiB fallback there.
-        # The replacements are C++ code, which contains semicolons, so they can't
-        # be CMake list elements.
-        macro(cache_patch anchor replacement)
-            string(FIND "${cache_benchmark_text}" "${anchor}" anchor_position)
-            if(anchor_position EQUAL -1)
-                message(FATAL_ERROR "GD's gd_benchmark.cpp changed; update the macOS cache-size patch")
-            endif()
-            string(REPLACE "${anchor}" "${replacement}" cache_benchmark_text "${cache_benchmark_text}")
-        endmacro()
-        cache_patch("_GD_BEGIN" [=[
-#if defined(__APPLE__)
-#  include <sys/sysctl.h>   // gd-rs temporary patch
-#endif
-
-_GD_BEGIN]=])
-        cache_patch("#elif defined(__linux__) && defined(_SC_LEVEL1_DCACHE_SIZE)" [=[
-#elif defined(__APPLE__)   // gd-rs temporary patch
-   auto sysctl_ = [](const char* pbszName) -> std::size_t {
-      std::uint64_t uValue = 0;
-      std::size_t uLength = sizeof(uValue);
-      return sysctlbyname(pbszName, &uValue, &uLength, nullptr, 0) == 0 ? static_cast<std::size_t>(uValue) : 0;
-   };
-   if( iLevel == 1 ) uSize = sysctl_("hw.perflevel0.l1dcachesize");
-   else if( iLevel == 2 ) uSize = sysctl_("hw.perflevel0.l2cachesize");
-   if( uSize == 0 && iLevel == 1 ) uSize = sysctl_("hw.l1dcachesize");
-   else if( uSize == 0 && iLevel == 2 ) uSize = sysctl_("hw.l2cachesize");
-   else if( uSize == 0 && iLevel == 3 ) uSize = sysctl_("hw.l3cachesize");
-#elif defined(__linux__) && defined(_SC_LEVEL1_DCACHE_SIZE)]=])
         set(cache_benchmark_source "${cache_upstream}/gd_benchmark_compat.cpp")
         file(WRITE "${cache_benchmark_source}" "${cache_benchmark_text}")
     endif()

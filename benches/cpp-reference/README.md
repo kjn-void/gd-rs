@@ -120,9 +120,7 @@ reference benchmarks keep their non-LTO build. Configure with
 `-DGD_STRING_TRANSPORT_LTO_FLAG=-flto=thin` to measure ThinLTO instead of full LTO.
 
 The SIMD comment benchmark has its own executable because `gd_table_simd.cpp` is not
-part of `gd::core`. CMake generates a corrected build-tree copy of
-`gd_table_simd.h`, replacing the literal `...` placeholder in `pack_set_values`; the
-`external/gd` submodule remains unchanged.
+part of `gd::core`. It compiles the unmodified file from the `external/gd` submodule.
 
 Run `../run_simd_comments.sh` for the matched comparison. The Rust executable measures
 the 64-byte pack hybrid, a direct scan of a normal typed `U8` SoA column, and a
@@ -159,15 +157,14 @@ c++ -O3 -march=native -std=c++20 -pthread \
 The Ky X1 RISC-V GCC does not implement `-march=native`; omit that flag there as
 documented in the memory-operation report.
 
-The standalone `gd_order_workflow` target implements the three-table validation,
-join, filtering, and parameterized-output workload described in the
-[order-workflow report](../../docs/high-level/order-workflow.md). Its maintained
-application and driver are in `order_workflow/`; it links GD from `GD_SOURCE_DIR`
-without editing that checkout. The `gd_order_workflow_simd` target compiles the same
-driver/application against `gd::table::simd::table_8_8` and the upstream
-`gd_table_simd.cpp`, using the existing syntax-corrected generated header. Its
-counted [adapter](order_workflow/simd_table.hpp) supplies null handling, schema
-preparation, ownership, and projected copying; filtering reads packed columns.
-Run `../run_order_workflow.sh` for
-matched verification, staged timings, concurrent variants, memory, and program-size
-measurements. It deliberately does not link Google Benchmark into the executable.
+The standalone `gd_order_workflow` target implements the three-table validation, join,
+filtering, and parameterized-output workload described in the [order-workflow
+report](../../docs/high-level/order-workflow.md). Its maintained application and driver are
+in `order_workflow/`; it links GD from `GD_SOURCE_DIR` without editing that checkout. The
+`gd_order_workflow_simd` target compiles the same driver/application against
+`gd::table::simd::table_8_8` and the upstream `gd_table_simd.cpp`. Its counted
+[adapter](order_workflow/simd_table.hpp) supplies null handling, schema preparation,
+ownership, and projected copying; filtering reads packed columns. Run
+`../run_order_workflow.sh` for matched verification, staged timings, concurrent variants,
+memory, and program-size measurements. It deliberately does not link Google Benchmark into
+the executable.

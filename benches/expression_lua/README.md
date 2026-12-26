@@ -21,8 +21,8 @@ Sources:
 - [CMake project](cpp/CMakeLists.txt) and [presets](cpp/CMakePresets.json)
 - [Measured gd-expression sources](https://github.com/codemopper/gd/tree/99f5ec6/source/expression)
   at GD `99f5ec6`
-- [Optimized and fixed engine copy](../../external/gd-opt/source/expression/gd_expression_code.cpp)
-  (`external/gd-opt`, branch `expression-opt`)
+- Optimized and fixed engine copy: `external/gd-opt`, which is **not part of this repository**
+  (see [below](#the-engine-copy))
 - [Fix tests and Lua oracle](cpp/expression_fixes_test.cpp), [differential checker](cpp/expression_diff.cpp)
   and [defect reproducers](cpp/expression_bugs.cpp)
 - [Defects in the original engine and how the copy fixes them](BUGS.md)
@@ -30,15 +30,22 @@ Sources:
 gd-rs has no Lua-dialect script engine, so there is no Rust counterpart to these
 cases. [`../expression.rs`](../expression.rs) covers single-expression evaluation only.
 
-## Before and after: optimized and fixed engine on Apple M6
+## The engine copy
 
-`external/gd-opt` is a separate copy of GD `99f5ec6`. Its `gd::expression`
-executor is optimized (described [below](#optimized-engine)) and the defects in
-[BUGS.md](BUGS.md) are fixed. The original engine is the unmodified `external/gd`
-submodule. Both builds run the same
+`external/gd-opt` is a modified copy of GD `99f5ec6`. It is not committed here or upstream, so
+a clone of this repository can build and run the original engine only. The CMake preset
+`release-opt` needs the copy at `external/gd-opt`, and `release-fast` needs a second copy, with
+a single-pass compiler, at `external/gd-fast`. The results for the copy below are recorded
+measurements that this repository alone cannot reproduce.
+
+## Original and optimized engine on Apple M6
+
+In the copy, the `gd::expression` executor is optimized (described
+[below](#optimized-engine)) and the defects in [BUGS.md](BUGS.md) are fixed. The original
+engine is the unmodified `external/gd` submodule. Both builds run the same
 [forum test source](../cpp-reference/expression_lua_forum_test.cpp) and pass all
 38 assertions. The fixed build defines `GD_EXPRESSION_FIXED`, so the small
-script's check expects Lua's `x == 12` (`+=` now assigns) instead of GD's `11`.
+script's check expects Lua's `x == 12` (its `+=` assigns) instead of GD's `11`.
 
 Measured on **2026-11-13**:
 
@@ -67,21 +74,21 @@ coarse.
 
 Execution and cold start are about 9–16 times faster than the original, and the
 fixed engine is at or below Lua's time in every execution and cold-start case.
-Compilation is 9–23% slower than the original for two reasons. `compile()` now
+Compilation is 9–23% slower than the original for two reasons. The copy's `compile()`
 lowers the program for the fast executor, and it checks every expression's operand
 counts, which removes the crashes.
 
-The fixes cost some execution speed. A run of the optimized copy before the fixes,
-which deliberately kept every defect, measured 51.1 µs for large execution. The
+The fixes cost some execution speed. An optimized-only variant, which keeps every
+defect, takes 51.1 µs for large execution. The
 difference is fix 9. The forum script's `delta` parameter does not exist before
-each call, so it is now removed on every return (about 1,000 times per run) instead
-of being left behind as null. With `delta` defined beforehand, the fixed engine is
-faster than that earlier run.
+each call, so the fixed engine removes it on every return (about 1,000 times per run) instead
+of leaving it behind as null. With `delta` defined beforehand, the fixed engine is
+faster than the optimized-only variant.
 
 ## Optimized engine
 
 After a successful `compile()` or `compile_lua()`,
-[`gd_expression_code.cpp`](../../external/gd-opt/source/expression/gd_expression_code.cpp)
+the copy's `gd_expression_code.cpp`
 lowers the program into one flat instruction stream. `execute()` then runs that
 stream instead of walking statements and re-evaluating token vectors:
 
@@ -112,13 +119,6 @@ Compile-side changes:
 - The statement vector is reserved from the line count.
 - The symbol and segment tables share the instruction allocation.
 
-The copy lives on branch `expression-opt` in `external/gd-opt` and is not
-committed. Show the change with:
-
-```sh
-git -C external/gd-opt diff
-```
-
 ### Verification
 
 Three checks cover the fixed copy:
@@ -147,10 +147,12 @@ Three checks cover the fixed copy:
    were byte-identical between the original and the fixed copy. The random
    generator avoids only the shapes the fixes change on purpose. The 22
    hand-written cases that differ are each one of the defects; see
-   [BUGS.md](BUGS.md#behaviour-changes-in-the-fixed-copy).
+   [BUGS.md](BUGS.md#behaviour-differences-in-the-fixed-copy).
 3. **Sanitizers.** The fixed copy was built with ASan and UBSan, and both suites
-   above ran with no reports. Before the fixes, the same
-   run reported two errors, both from `x = 1 ++ 2`.
+   above ran with no reports. The optimized-only variant
+   reports two errors, both from `x = 1 ++ 2`.
+
+With both engines available:
 
 ```sh
 cd benches/expression_lua/cpp

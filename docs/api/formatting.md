@@ -222,11 +222,11 @@ assert_eq!(shared_selection_to_csv(&selection, true)?, "name\nAda\nAda\n");
 ```
 
 See [owning immutable selections](tables.md#owning-immutable-selections) for source
-lifetime, composition, materialization and the `as_borrowed()` compatibility bridge.
+lifetime, composition, materialization and the `as_borrowed()` conversion.
 
 ## Exporting shared mutable projections
 
-Acquire a projection read guard, then pass `guard.as_borrowed()` to the existing
+Acquire a projection read guard, then pass `guard.as_borrowed()` to the
 selection serializers. The lock remains held for the whole export, so the result
 reflects one consistent table state. The bridge allocates row/column metadata and
 copies no cell payloads. Filters derived from the borrowed view stay inside the

@@ -2,7 +2,7 @@
 
 This describes the current implemented design and scope of the portable `gd` core.
 The C++ reference is the GD submodule at
-`cb11cff90d05260a88d59a30c9da421cd4e19c34`. Observed C++ defects, data races, undefined
+`99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`. Observed C++ defects, data races, undefined
 behavior, and algorithmic criticism are kept separately in
 [`cpp-gd-issues.md`](cpp-gd-issues.md). Intentional behavior changes are recorded in
 [`compatibility.md`](compatibility.md). Reproducible source-size and complexity
@@ -185,8 +185,8 @@ limits through a single adapter; GD expression syntax and bytecode are not porte
 The read-only `external/gd` submodule is built by gd-rs's maintained [CMake
 recipe](../../benches/cpp-reference/cmake/GdCore.cmake) and [reference
 harness](../../benches/cpp-reference/CMakeLists.txt). Google Benchmark is pinned to
-v1.9.5; bundled SQLite 3.53.2 matches rusqlite 0.40.2. Forwarding headers and the
-isolated SIMD placeholder correction are generated in the build directory. The pinned GD
+v1.9.5; bundled SQLite 3.53.2 matches rusqlite 0.40.2. Forwarding headers are
+generated in the build directory. The pinned GD
 revision has no `tests` directory or checked-in GoogleTest suite. Maintained workflow
 verification, probes and sanitizer commands are described in the [order-workflow
 report](../high-level/order-workflow.md). Benchmarks use narrow adapters when a product

@@ -168,8 +168,9 @@ fn compare_german(left: &GermanStr, right: &GermanStr) -> Ordering {
 /// The borrow prevents mutation from invalidating positions while the order is
 /// used. The returned view stores row positions and may reuse the key allocation,
 /// retaining spare capacity. Construction also uses typed key and stable-sort
-/// buffers. Iterating the returned view does not allocate. The permutation covers every physical row, including tombstoned
-/// rows; use [`RowOrder::live_rows`] for the live ordered view.
+/// buffers. Iterating the returned view does not allocate. The permutation covers
+/// every physical row, including tombstoned rows; use [`RowOrder::live_rows`] for
+/// the live ordered view.
 #[derive(Clone, Debug)]
 pub struct RowOrder<'a> {
     pub(super) table: &'a Table,

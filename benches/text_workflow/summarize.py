@@ -32,7 +32,7 @@ def render(report, raw_name, chart_name, confirmations=None, confirmation_name=N
             '| Case | Storage and access |', '|---|---|',
             '| GD buffer | Unmodified `gd::table::table_column_buffer`, row-major (AoS), preallocated bounded inline text slots |',
             '| C++ std::string | `std::vector<StringRow>`, AoS rows with three ordinary `std::string` fields; a STL baseline rather than a GD table |',
-            '| gd-rs CompactString | Existing `gd::Table` SoA string storage, checked typed descriptor slices |',
+            '| gd-rs CompactString | `gd::Table` SoA string storage, checked typed descriptor slices |',
             '| gd-rs fixed buffer | `gd::Table` SoA, one fixed-slot byte buffer per string column; every row has an offset and length |', '',
             'Fixed-buffer storage is a supported table layout, with UTF-8 byte limits, '
             'nullability, conversions, atomic failed writes, independent copies, append between layouts, '
@@ -42,7 +42,7 @@ def render(report, raw_name, chart_name, confirmations=None, confirmation_name=N
             '## Conditions and interpretation', '',
             f'Measured {meta["utc"][:10]} on {meta["cpu"]}, {meta["logical_cpus"]} logical CPUs, '
             f'{meta["platform"]}. Rust: `{meta["rustc"].splitlines()[0]}`. '
-            f'C++: `{meta["cxx"].splitlines()[0]}`. GD is pinned to `{meta["gd_revision"]}`. '
+            f'C++: `{meta["cxx"].splitlines()[0]}`. The measured GD revision is `{meta["gd_revision"]}`. '
             f'The gd-rs worktree was based on `{meta["gd_rs_revision"]}`; exact source hashes are in the raw results.', '',
             f'Rust flags: `{meta["rust_flags"]}`. C++ flags: `{meta["cpp_flags"]}`. '
             f'Scheduling: {meta["affinity"]}.', '']

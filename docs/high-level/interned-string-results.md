@@ -4,16 +4,16 @@ Interned columns use thin `Arc` entry handles. Copying a table, range or row lis
 clones those handles without hashing the strings or acquiring the lookup-cache
 mutex. Entry reference counts track live cells; the last entry reference removes
 its weak cache entry. Each entry owns an immutable `Arc<str>` payload and a weak
-reference to its interner. Public string values, checked writes and selection
-APIs are unchanged. Copies remain independently mutable and still take O(rows)
+reference to its interner. Values, checked writes and selections use the
+same APIs as ordinary string columns. Copies are independently mutable and still take O(rows)
 time; they are not constant-time selection handles.
 
 This comparison uses four variants:
 
-- **Default:** current gd-rs `CompactString` columns.
+- **Default:** gd-rs `CompactString` columns.
 - **Baseline:** the interned implementation at `ba8c32a`, whose copies hash each
   string to update logical cell counts under the pool lock.
-- **Entry:** current interned columns with reference-counted entry handles.
+- **Entry:** the interned columns that gd-rs provides, with reference-counted entry handles.
 - **GD:** C++ GD `rstring` columns at `cb11cff90d05260a88d59a30c9da421cd4e19c34`.
 
 Sources: [current interned storage](../../src/table/interned_string.rs),
@@ -60,10 +60,9 @@ sustained unrelated activity. It also rejects rounds with excessive process
 off-CPU time, sample duration or sample spread. The limits and all rejected
 records are preserved in the raw report.
 
-The initial run exposed system-suspension gaps inside native samples. The runner
-was extended with interruption checks, and the checkpoint was audited before
-resuming. Five previously accepted rounds were discarded and remeasured. Earlier
-retained records were checked by duration and spread; the resumed segment also
+The matrix was collected in two segments because system suspension interrupted samples in the
+first one. Five rounds from that segment were discarded and remeasured. Its retained
+records were checked by duration and spread; the second segment also
 records process wall/CPU time. The same native executables and workload sources
 were used throughout, with hashes checked between segments and after completion.
 
@@ -164,8 +163,8 @@ Each cell contains `rotate / replace`.
 | 128 | 4,096 | 0.634 / 0.615 | 1.931 / 3.032 | 1.182 / 2.654 | 93.400 / 660.864 |
 | 128 | 20,000 | 0.623 / 0.605 | 2.032 / 2.852 | 1.238 / 3.403 | 457.606 / 1453.921 |
 
-Entry insertion improves over the baseline throughout this matrix, and `rotate`
-improves because removing a non-final cell no longer hashes or updates the cache.
+Entry inserts faster than Baseline throughout this matrix. It also runs `rotate` faster,
+because removing a non-final cell does not hash the string or update the cache.
 Default strings remain faster for insertion and mutation. Replacing an initially
 all-unique column exposes the cost of new entry allocations and final-entry
 cleanup: Entry is about 11% slower than Baseline for 16-byte values and 19% slower
@@ -175,8 +174,8 @@ write-heavy columns even when copying is faster.
 A separate October 16 [replacement confirmation](measurements/interned-entry-copy-m1-replace-confirmation.json)
 used the same [Rust](../../benches/interned_strings/workload.rs) and
 [C++](../../benches/cpp-reference/interned_strings.cpp) workloads with four rounds
-of five samples. It reproduced the all-unique regression at about 9% for short
-strings and 15% for long strings:
+of five samples. Entry is about 9% slower than Baseline for all-unique short
+strings and 15% slower for long strings:
 
 | Bytes/string | Default ms | Baseline ms | Entry ms | GD ms |
 |---:|---:|---:|---:|---:|
@@ -256,10 +255,8 @@ nullable copies while the lookup-cache mutex is locked, entry cleanup after
 copy/drop/replacement, independent pools sharing a payload, and a last-entry
 destructor racing with publication of a replacement. The
 [integration tests](../../tests/table_interned_strings.rs) cover concurrent table,
-range and row-list copies with mutation and source independence, alongside the
-existing borrowed, owning and shared-selection behavior. The full CI script
-passes formatting, Clippy, all-feature and minimal-feature tests, doctests,
-documentation and the Rust 1.86 library check. No unsafe code was added.
+range and row-list copies with mutation and source independence, alongside
+borrowed, owning and shared selections. Interned storage contains no unsafe code.
 
 This is a single-machine comparison of these storage paths. Fixed-length ASCII
 payloads, one column, sequential operations and retained allocator block sizes

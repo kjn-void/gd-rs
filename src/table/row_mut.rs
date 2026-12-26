@@ -500,7 +500,7 @@ impl RowCells for Vec<ColumnStorage> {
     }
 
     fn cell(&self, row: usize, column: usize) -> Option<ValueRef<'_>> {
-        self.as_slice().get(column)?.get(row)
+        self.get(column)?.get(row)
     }
 
     fn set_cell_validated(
@@ -510,8 +510,7 @@ impl RowCells for Vec<ColumnStorage> {
         value: Value,
     ) -> Result<(), TableError> {
         let column_count = self.len();
-        self.as_mut_slice()
-            .get_mut(column)
+        self.get_mut(column)
             .ok_or(TableError::ColumnOutOfBounds {
                 column,
                 column_count,
@@ -526,7 +525,7 @@ impl RowCells for Vec<ColumnRangeMut<'_>> {
     }
 
     fn cell(&self, row: usize, column: usize) -> Option<ValueRef<'_>> {
-        self.as_slice().get(column)?.get(row)
+        self.get(column)?.get(row)
     }
 
     fn set_cell_validated(
@@ -536,8 +535,7 @@ impl RowCells for Vec<ColumnRangeMut<'_>> {
         value: Value,
     ) -> Result<(), TableError> {
         let column_count = self.len();
-        self.as_mut_slice()
-            .get_mut(column)
+        self.get_mut(column)
             .ok_or(TableError::ColumnOutOfBounds {
                 column,
                 column_count,

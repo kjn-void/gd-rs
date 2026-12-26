@@ -167,7 +167,7 @@ def main():
         'rust_column_access': 'generic checked nullable fixed-width slices for preparation, '
                               'filtering, and amount mutation; one reused SQLite row buffer',
         'process_order': 'rotate starting implementation each round; reverse every three rounds',
-        'simd_adapter': 'unmodified gd_table_simd.cpp; syntax-placeholder-only generated header; '
+        'simd_adapter': 'unmodified gd_table_simd.{h,cpp}; '
                         'packed null-bitmap column; packed cell/reference getters; owned pointer/schema; '
                         'geometric import reservation; application projected gather and packed filtering',
     }, 'verification': [], 'measurements': []}

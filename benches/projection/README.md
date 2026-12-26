@@ -27,7 +27,7 @@ The Rust example can also be run directly:
 cargo run --locked --no-default-features --example flyweight_projection
 ```
 
-The C++ reference is pinned to `cb11cff90d05260a88d59a30c9da421cd4e19c34`.
+The C++ reference is the pinned submodule, `99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`.
 Its native member table shares `detail::columns`, while each prepared table owns
 its own cell allocation. `new_columns_s(source, indexes, count)` copies selected
 column definitions; preparing a destination and using mapped `append` copies
@@ -81,7 +81,7 @@ flowchart TB
     R -.->|resolve name indexes| H
 ```
 
-The application projections retain one existing GD table; they are not separate
+The application projections retain one GD table; they are not separate
 native GD tables pointing at the same `m_puData` allocation. A second native
 member table sharing the `detail::columns` object has its own row buffer.
 

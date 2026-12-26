@@ -30,7 +30,8 @@ ID `r % distinct`. The four operations are:
   `push_row` / `row_add`, including temporary value construction.
 - `copy`: clone the complete table with independently mutable cells. Rust uses
   `Table::clone`; C++ uses its native copy constructor plus one schema reference
-  acquisition to compensate for the pinned GD constructor's missing acquisition.
+  acquisition, because the copy constructor of the pinned GD
+  [does not acquire one](../../docs/port/cpp-gd-issues.md#tab-1-copying-a-table-frees-the-columns-of-the-original).
   Rust interned copies share immutable entries and payloads without string hashing
   or cache locking.
   C++ copies its reference pool. This is **not** an O(1) selection/view benchmark.

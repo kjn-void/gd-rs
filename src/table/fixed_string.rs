@@ -11,7 +11,7 @@ use thiserror::Error;
 
 const NULL_LENGTH: usize = usize::MAX;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 struct StringIndex {
     offset: usize,
     length: usize,
@@ -41,12 +41,22 @@ pub enum FixedStringError {
     NullNotAllowed,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub(super) struct FixedStringData {
     capacity: usize,
     nullable: bool,
     indices: Vec<StringIndex>,
     buffer: Vec<u8>,
+}
+
+// Compares cells rather than raw slots, whose unused suffixes can hold bytes of
+// earlier, longer values.
+impl PartialEq for FixedStringData {
+    fn eq(&self, other: &Self) -> bool {
+        self.capacity == other.capacity
+            && self.nullable == other.nullable
+            && self.view().iter().eq(other.view().iter())
+    }
 }
 
 impl FixedStringData {
@@ -418,5 +428,28 @@ impl FixedStringCellMut<'_> {
             None => return Err(FixedStringError::NullNotAllowed),
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FixedStringData;
+
+    #[test]
+    fn equality_ignores_unused_slot_bytes() {
+        let mut replaced = FixedStringData::new(8, true, 2);
+        replaced.push(Some("longer"));
+        replaced.push(Some("gone"));
+        replaced.view_mut().set(0, Some("ab")).unwrap();
+        replaced.view_mut().set(1, None).unwrap();
+
+        let mut fresh = FixedStringData::new(8, true, 2);
+        fresh.push(Some("ab"));
+        fresh.push(None);
+
+        assert_eq!(replaced, fresh);
+
+        fresh.view_mut().set(1, Some("")).unwrap();
+        assert_ne!(replaced, fresh);
     }
 }

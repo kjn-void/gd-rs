@@ -8,7 +8,7 @@ understand separately from the smaller API microbenchmarks.
 
 Benchmark sources: [Rust `mixed_numeric_statistics`](../../benches/table.rs#L853-L935) ·
 [Rust nightly `std::simd` maximum](../../benches/table_nightly_simd.rs#L1-L188) ·
-[C++ mixed-numeric benchmarks](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L426-L503)
+[C++ mixed-numeric benchmarks](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L405-L483)
 
 This fixture models a large spreadsheet with 10,000,000 rows and six fixed columns:
 `u8`, `f64`, `u16`, `u64`, `f32`, and `i32`, in that order. Construction allocates the
@@ -32,7 +32,7 @@ timed loop:
 | `f32` | -0.5 | -5000000 | 4999999 | -0.5 |
 | `i32` | -0.5 | -5000000 | 4999999 | -0.5 |
 
-These results were refreshed on 2026-07-17 from `gd-rs` commit
+These results were measured on 2026-07-17 with `gd-rs` commit
 `e312813db841a4debc63b19b05d0d1031be566fe` and GD commit
 `3d1e112b0806845854e863f9fd8288a2f79ba378`. The configurations match
 [performance.md](performance.md): an unpinned M3 Max release run and two Core Ultra
@@ -273,7 +273,7 @@ scalar `Option` values. On the Core Ultra, that packing cost is worse than rustc
 scalar conditional-move loop: explicit SIMD is ×1.31 slower than stable for the
 nullable vector. This is also why `Vec<Option<T>>` is a poor layout for
 SIMD-oriented nullable primitive columns. Nullable numeric table columns therefore
-now store a dense `Vec<T>` plus one validity byte per row, which retains contiguous
+store a dense `Vec<T>` plus one validity byte per row, which retains contiguous
 payload loads and makes null handling an independent mask operation. This fixture
 still measures standalone `Vec<Option<u32>>` vectors, not table storage.
 
@@ -321,12 +321,12 @@ Criterion means from ten flat samples, measured on 2026-10-17 on an Apple M1 (ma
 The sequential sums run at about one element per floating-point addition latency
 whatever the element width, so `f32` gains nothing from being narrower. With 16
 independent chains the required sums reach the speed of the vectorized integer sum,
-and `f32` processes twice as many elements per vector as `f64`. These nullable
-figures were measured with the earlier `Vec<Option<T>>` storage, where each `Option<T>`
-had to be unpacked before it could be added. Nullable float columns now store dense
-values plus validity bytes and mask nulls with a bitwise AND. The recorded Apple M6
-samples show the one-million-row nullable `sum_f64` running 1.52× and `sum_f32`
-2.67× faster, using the mean of the two baseline samples for each comparison
+and `f32` processes twice as many elements per vector as `f64`. The nullable
+rows of this table measured a `Vec<Option<T>>` layout, where each `Option<T>` is unpacked
+before it is added. gd-rs stores nullable float columns as dense values plus validity bytes
+and masks nulls with a bitwise AND. On an Apple M6 with one million rows, the dense layout
+runs nullable `sum_f64` 1.52× and `sum_f32` 2.67× faster than the `Vec<Option<T>>` layout,
+using the mean of two `Vec<Option<T>>` samples for each comparison
 ([raw data](measurements/nullable-storage-m6.json)).
 
 #### Price calculation: aligned AoS versus typed SoA
@@ -450,7 +450,7 @@ an isolated claim about RAM bandwidth or arithmetic throughput.
 
 Benchmark sources: [C++ `MixedNumeric/HarvestCost/u8`,
 `MixedNumeric/MaximumReusedHarvest/u8`, and
-`MixedNumeric/MedianReusedHarvest/u8`](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L525-L578) ·
+`MixedNumeric/MedianReusedHarvest/u8`](../../benches/cpp-reference/table_column_buffer_benchmark.cpp#L485-L534) ·
 [Rust typed-slice maximum](../../benches/table.rs#L550-L583),
 [typed-slice median](../../benches/table.rs#L620-L645), and
 [their `u8` registrations](../../benches/table.rs#L885-L900).
@@ -712,7 +712,7 @@ comparisons, and full CPU-topology diagrams.
 
 Benchmark sources: [Rust/Rayon `par_benchmark`](../../benches/par_benchmark.rs) ·
 [C++/OpenMP `par_benchmark`](../../benches/cpp-reference/par_benchmark.cpp) ·
-[OpenMP build configuration](../../benches/cpp-reference/CMakeLists.txt#L54-L89).
+[OpenMP build configuration](../../benches/cpp-reference/CMakeLists.txt).
 
 This fixture constructs a closed-schema table with 100,000,000 rows and two required
 `u32` columns named `arg` and `result`. Row `r` starts as
@@ -813,7 +813,7 @@ results, not a general OpenMP-versus-Rayon ranking.
 
 ### Run-order and thermal sensitivity
 
-The new balanced sequence still exposes position sensitivity. On the M3, C++ changes
+The balanced sequence still exposes position sensitivity. On the M3, C++ changes
 by 0.6% between positions one and four and Rust by 1.8% between positions two and
 three. On the Core Ultra, the identical C++ executable changes from 59.364 seconds in
 the first position to 65.627 seconds in the fourth—a 10.5% slowdown—while the two
@@ -842,7 +842,7 @@ universal language or scheduler ranking.
 
 Benchmark sources: [Rust/Rayon `par_benchmark`](../../benches/par_benchmark.rs) ·
 [C++/OpenMP `par_benchmark`](../../benches/cpp-reference/par_benchmark.cpp) ·
-[OpenMP build configuration](../../benches/cpp-reference/CMakeLists.txt#L54-L89).
+[OpenMP build configuration](../../benches/cpp-reference/CMakeLists.txt).
 
 This variation keeps the same closed schema and parallel access paths but reduces the
 table to 1,000,000 rows and replaces recursive Fibonacci with one unsigned
@@ -883,7 +883,7 @@ after timing.
 | M3 Max | 16 | 13.218 ms | 5.978 ms | 0.746 ms | 0.767 ms | 0.165 ms | 0.252 ms |
 | Core Ultra 5 225H | 14 | 9.630 ms | 8.190 ms | 0.664 ms | 0.917 ms | 0.180 ms | 0.106 ms |
 
-The transform is no longer the dominant end-to-end cost. Adding the median build and
+Construction, not the transform, dominates the end-to-end time. Adding the median build and
 first-transform measurements gives about 13.96 ms for C++ versus 6.75 ms for Rust on
 the M3 Max, and 10.29 ms for C++ versus 9.11 ms for Rust on the Core Ultra. Those sums
 exclude the separate validation pass.

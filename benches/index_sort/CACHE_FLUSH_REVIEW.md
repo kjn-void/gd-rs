@@ -1,135 +1,83 @@
-# GD upgrade and cache-flush review
+# GD cache-flush review
 
-Reviewed on 2026-10-31. The audit upgraded `external/gd` from
-`a5b1e3e7eba69a5e2d3fbd8e6a8f057d972cd868` to the then-current upstream main revision,
-[`ba919afb0aa3dd20c90aab0c605177ff7c858a19`](https://github.com/codemopper/gd/commit/ba919afb0aa3dd20c90aab0c605177ff7c858a19).
-The upstream working tree is unmodified. The checkout subsequently advanced to
-`092802ac2518064eefe208786c2e5bb0273d75bc` on 2026-11-01 for the
-[cell-assignment review](CELL_ASSIGNMENT_REVIEW.md). That revision changes benchmark
-formatting/declarations but leaves the reviewed flusher and measurement loop
-unchanged. On 2026-11-02 it advanced to `c8897db009cfba0c0aba227f3164a4a3efcbd0bb`,
-whose only change from `092802a` is in `gd_table.h`.
-The current checkout is `99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9` (upstream
-2026-11-13). It rewrites the flusher's cache-size detection and range flushing:
-`flush_range_s` now reports whether it could flush, and the flusher falls back to a
-full eviction walk when it can't. This review describes the flusher up to `c8897db`
-and has not been repeated for `99f5ec6`. `gd_cache_flush_verify` passes against
-`99f5ec6`. The file hashes below identify the original audit snapshot.
-Current C++ cases call its native key
-sort; timing/eviction code is copied from that same checkout at configure time.
-The old bounded key-sort adapter remains for historical reports and verification.
+Reviews `gd::benchmark::flusher` in the pinned GD revision,
+[`99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`](https://github.com/codemopper/gd/commit/99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9).
+The index-sort cache benchmarks compile `gd_benchmark.h` and `gd_benchmark.cpp` from that
+checkout. The upstream files are unmodified.
+
+Sources: [flusher](../../external/gd/source/gd_benchmark.cpp),
+[settings and measurement loop](../../external/gd/source/gd_benchmark.h),
+[verification and reproducers](../cpp-reference/gd_cache_flush_verify.cpp), and
+[workflow benchmark](cpp/cache_workflows_benchmark.cpp).
 
 ## Verdict
 
-The fixed **64 MiB, two-pass, 64-byte-stride eviction walk** used by our workflow
-benchmarks is a useful, tested cache-pressure preparation. The ordering is correct:
-setup, eviction, a fence, then the timed operation. Both preparation steps are
-excluded from the measured operation. It does **not** guarantee that all cache
-levels are empty or that every subsequent access comes from DRAM.
+The eviction walk that the workflow benchmarks use is a useful, tested way to create cache
+pressure. The order is correct: setup, eviction, a fence, then the timed operation. Setup and
+eviction are outside the measured time. The walk does **not** guarantee that every cache level
+is empty or that every later access comes from DRAM.
 
-The general upstream flushing API has confirmed edge cases and portability gaps:
-ARM range-only flushing silently does nothing; an unaligned empty range can still
-issue an x86 cache-line operation; invalid floating-point fractions can reach an
-undefined conversion. These findings do not occur in our fixed-size walk settings.
+The flusher has three defects, listed in the
+[GD bug list](../../docs/port/cpp-gd-issues.md#plt-6-flushing-l2-has-no-effect-on-apple-silicon):
 
-## What the implementation actually does
+- `l2_s()` has no effect on Apple Silicon, because the L2 size is that of the efficiency cores;
+- an empty, unaligned range still flushes one cache line;
+- an invalid fraction reaches an undefined conversion.
 
-Sources:
-[flusher](../../external/gd/source/gd_benchmark.cpp),
-[settings and measurement loop](../../external/gd/source/gd_benchmark.h),
-[verification and reproducers](../cpp-reference/gd_cache_flush_verify.cpp).
-The upstream benchmark files are byte-for-byte the files used in the earlier
-cache experiments, even though those experiments linked the older GD table library:
+The benchmarks use `all_s()` with valid settings, which none of these affect.
 
-| File | SHA-256 |
-|---|---|
-| gd_benchmark.h | `37ad2bdef5b25837fe68923b2949c432bff0d4b3bfaccaf90302b4bb3cbe3ba6` |
-| gd_benchmark.cpp | `fb2d7b19260eee18df2a90fddc6c50873451340eda97d8399c09d0020857b74f` |
+## How the flusher works
 
-- `run_prepared_s` invokes setup and the flusher before starting `steady_clock`.
-  Warmups use the same ordering. The sample count, mean, sample variance and sum
-  of measured call durations were checked. The header's description of total
-  duration is inaccurate: it is the sum of the timed calls, excluding setup,
-  flushing and statistics overhead, rather than wall time for the whole phase.
-- `all_s()` selects the L3-sized **buffer walk**, not `CLFLUSH`. It writes one byte
-  every 64 bytes of a scratch buffer. The default is two passes over twice the
-  reported cache capacity. Volatile accesses prevent removal of the walk.
-- The walk's size and access pattern create pressure; there is no architecture
-  operation invalidating every input cache line. Replacement policy, shared
-  caches, prefetching, other cached allocations and CPU migration affect the
-  result. Evicting a nominal higher cache does not establish that every lower
-  cache is empty. The assertion that two capacities necessarily expel all older
-  data is stronger than the implementation supports.
-- Writes make scratch lines dirty. Their writeback/memory traffic can affect the
-  next operation after the timer starts. The resulting slowdown includes more
-  than input-cache misses, including allocator state and frequency effects.
-- Linux uses `sysconf` cache queries, with fixed fallbacks. On the two tested
-  ARM Linux hosts those queries provide no useful size; macOS has no detection
-  branch. The fallback L3 size is 32 MiB. Our build now patches its copy of
-  `gd_benchmark.cpp` to read macOS `sysctl` sizes (`hw.perflevel0.*`, then the
-  plain keys); Apple Silicon has no L3 key, so the fallback remains there. The
-  workflows use GD's `all_s()` size in both languages; it is still an eviction
-  protocol, not a guarantee.
-- A 64-byte walk stride also touches 128-byte Apple lines, sometimes twice. This
-  increases preparation work; it does not skip every other line.
-- On our x86 host, `CLFLUSH` plus the fence is a reasonable range-maintenance
-  sequence. Generic portability still requires a feature check and the reported
-  line size. [Intel's optimization manual](https://cdrdv2-public.intel.com/814198/248966-Optimization-Reference-Manual-V1-049.pdf)
-  describes CPUID-based cache-line identification. No fence can stop all later
-  speculative refills or turn a running sort into an entirely uncached operation.
-- The posted lambda returns only row count. The maintained harness additionally
-  exposes the actual output table to an optimization barrier, keeping sorted
-  contents observable when optimizing the benchmark.
+- `run_prepared_s` runs setup and the flusher before it starts `steady_clock`. Warmups use the
+  same order. The total duration is the sum of the timed calls; it excludes setup and flushing.
+- `all_s()`, `l1_s()`, `l2_s()`, and `l3_s()` select a **buffer walk**, not a flush instruction.
+  The walk covers `m_dOvershoot` (2) times the combined size of all levels up to the selected
+  one, for `m_uPasses` (2) passes, and touches one byte per cache line.
+- By default, the walk reads the lines in a scattered order that a stream prefetcher cannot
+  follow. `m_eMode = write` makes every line dirty, and `m_bScatter = false` walks in address
+  order. Volatile accesses keep the compiler from removing the walk.
+- Cache sizes come from `GetLogicalProcessorInformation` on Windows, `sysctl` on macOS, and
+  `sysconf` on Linux. Undetected levels use 32 KiB, 1 MiB, and 32 MiB. Apple Silicon has no L3
+  key, and `sysconf` returned no sizes on the two tested ARM Linux hosts, so both use the
+  32 MiB L3 fallback.
+- `range_s` flushes an address range with `CLFLUSH` on x86 and `DC CIVAC` on ARM64 Linux.
+  `flush_range_s` returns `false` on other platforms, including macOS, and the flusher then
+  walks all levels instead.
+- Replacement policy, shared caches, prefetching, other allocations, and CPU migration affect
+  the result of a walk. With `m_eMode = write`, writeback traffic can also slow the first part
+  of the timed operation.
 
-## Confirmed reproducers
+The [workflow benchmark](cpp/cache_workflows_benchmark.cpp) uses the size of `all_s()` in both
+languages, with two read/modify/write passes in address order. The Rust walk has a 64-byte
+stride. It touches every 128-byte Apple cache line twice, which costs preparation time but does
+not skip lines.
 
-The explicit diagnostic modes return nonzero when they expose an upstream issue.
-They are separate from CTest's healthy-path `--verify` mode.
+## Reproducers
 
-### Empty x86 ranges can access memory
+The diagnostic modes return nonzero when they expose an upstream defect. CTest runs only the
+`--verify` mode, which checks setup order, sample counts, statistics, and unchanged input.
 
-In `gd_benchmark.cpp:116`, `flush_range_s` aligns the start downward before testing
-the end. With size zero and an unaligned start, that aligned address is still less
-than the end, so it issues one `CLFLUSH`.
+### An empty x86 or ARM64 Linux range accesses memory
 
-The reproducer passes an unaligned address in a protected mapping with zero length.
-On Ryzen the child exits with SIGSEGV (status 139). The maintained range helper's
-early zero-size return passes the same check. The upstream ARM branch returns
-without accessing memory because it is a no-op for all ranges.
+`flush_range_s` aligns the start downward before it compares it with the end
+(`gd_benchmark.cpp:183`). With size zero and an unaligned start, the aligned address is below
+the end, so the loop runs once.
 
 ```sh
 gd_cache_flush_verify --empty-range
 ```
 
-A zero-size early return should precede address calculations and hardware access.
+The reproducer passes an unaligned address in a protected mapping with zero length. On a Ryzen
+host the child exits with SIGSEGV; that run used GD `c8897db`, which has the same loop. macOS on ARM64 has no range flush, so the reproducer passes there. The
+[range helper](../cpp-reference/cache_flush.h) used by the benchmarks returns early for size zero.
 
-### ARM range-only settings silently perform no eviction
+### An invalid fraction is not rejected
 
-The non-x86 `flush_range_s` implementation discards both parameters. `range_s`
-selects no buffer walk, so there is no automatic fallback. A caller can therefore
-label a run cold even though nothing was evicted. An unsupported range backend
-should be explicit, or the caller must select a different preparation.
-
-The maintained range helper is x86 only. An earlier ARM64 variant was removed:
-M1 Linux accepted `DC CIVAC` without a measured eviction, and on macOS (M3 Max)
-the `CTR_EL0` line-size read traps with SIGILL while `DC CIVAC` itself runs
-without eviction. Execution permission alone is not an effectiveness check. [Arm defines DC CIVAC](https://support.arm.com/documentation/ddi0601/2026-09/AArch64-Instructions/DC-CIVAC--Data-or-unified-Cache-line-Clean-and-Invalidate-by-VA-to-PoC?lang=en)
-to the Point of Coherency, subject to system controls; it does not promise that
-each later access reaches DRAM. Current workflow cold cases use the scratch walk.
-
-### Invalid fractions are not rejected before conversion
-
-`m_dFraction` is documented to be in 0..1, but the public setting is not validated.
-At `gd_benchmark.cpp:158`, NaN, negative or excessively large products can reach
-an out-of-range floating-point-to-size_t conversion. This is an invalid-input
-robustness gap, rather than a failure of our valid fraction=1 settings.
-
-The NaN reproducer triggers `-fsanitize=float-cast-overflow` on macOS. Check
-finiteness, the documented range and representability before converting; invalid
-configuration should be reported explicitly.
+`m_dFraction` is documented as 0..1 but is not checked. NaN, negative, and very large products
+reach a floating-point to `size_t` conversion that is undefined (`gd_benchmark.cpp:219`).
 
 ```sh
-# Configure a correctness-only build, never use these timings for comparisons:
+# A correctness-only build. Never use its timings for comparisons.
 cmake -S benches/index_sort/cpp -B target/index_sort/cache-audit-sanitized \
   -DCMAKE_BUILD_TYPE=Release -DINDEX_SORT_CACHE_BENCHMARK=ON \
   -DGD_ENABLE_SANITIZERS=ON \
@@ -139,51 +87,68 @@ ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 \
   target/index_sort/cache-audit-sanitized/gd_cache_flush_verify --invalid-fraction
 ```
 
-## Separate upstream string-comparison issue
+UBSan reports that NaN is outside the range of `unsigned long`.
 
-The new `variant_view::less(..., tag_same_type{})` in
-[`gd_variant_view.cpp:835`](../../external/gd/source/gd_variant_view.cpp) compares
-the left length, even when the right view is shorter. A valid 32-byte view compared
-to a valid 1-byte view at a guard-page boundary faults on all four hosts. ASan also
-reports the invalid read through `memcmp`. The historical bounded helper passes
-the same prefix comparison.
+### ARM64 range flushing
+
+On ARM64 Linux, `flush_range_s` reports success after `DC CIVAC`, so no fallback walk runs. A
+separate test on an M1 running Linux found that the kernel accepts `DC CIVAC` but measured no
+eviction. That test used our own helper, not the pinned GD function, which has not been measured
+there. [Arm defines DC CIVAC](https://support.arm.com/documentation/ddi0601/2026-09/AArch64-Instructions/DC-CIVAC--Data-or-unified-Cache-line-Clean-and-Invalidate-by-VA-to-PoC?lang=en)
+to the Point of Coherency; it does not promise that a later access reaches DRAM. The
+benchmarks use a range flush on x86 only, and the eviction walk everywhere else.
+
+### Text comparison reads past the shorter value
+
+`variant_view::less(..., tag_same_type{})` compares the left length even when the right value is
+shorter ([`gd_variant_view.cpp`](../../external/gd/source/gd_variant_view.cpp)). A 32-byte value
+compared with a 1-byte value at a guard page faults on all tested hosts:
 
 ```sh
 gd_cache_flush_verify --string-overread
 ```
 
-The comparison should use the minimum length followed by a length tie-break.
-The current benchmark's 8-byte and 45-byte keys have equal lengths; native sort
-tests for that workload pass, including whole-row/metadata integrity, stable ties,
-ascending/descending order, partial ranges, empty tables and metadata larger than
-row data. This does not establish safety for general variable-length keys.
+The benchmark's keys have equal lengths within each column, so they do not trigger it. The
+bounded [comparison helper](../cpp-reference/gd_table_key_sort.h) passes the same test.
 
-ASan-only key-sort verification passes. Strict UBSan of that larger fixture stops
-earlier at a pre-existing unaligned uint16_t metadata store in
-[`gd_table.cpp:63`](../../external/gd/source/gd_table.cpp). That file is unchanged
-between the old and new revisions. A completely UBSan-clean GD table path is not
-claimed; the focused cache `--verify` mode passes with ASan/UBSan enabled.
+ASan-only key-sort verification passes. UBSan stops earlier, at an unaligned `uint16_t` store
+in [`gd_table.cpp:63`](../../external/gd/source/gd_table.cpp), so a GD table path without
+undefined behavior is not claimed. The `--verify` mode passes with ASan and UBSan.
 
-## Larger-working-set eviction check
+## Eviction check
 
-The [C++ diagnostic](../cpp-reference/gd_cache_flush_verify.cpp) checks randomized
-dependent traversals spanning 64 KiB and 1,120,000 bytes, the latter matching the
-10,000-row GD data-plus-metadata byte footprint. It reads one position per 128
-bytes, not every table field. Before each sample the traversal is warmed four
-times; then the selected scratch walk runs outside timing. This is evidence about
-that probe, not a proof of every cache line's state in the sorting workload.
+The [diagnostic](../cpp-reference/gd_cache_flush_verify.cpp) follows randomized dependent
+pointers over 64 KiB and over 1,120,000 bytes, which is the size of the 10,000-row GD table data
+and metadata. It reads one position per 128 bytes. Before each sample, the probe is warmed four
+times and the walk runs outside the timed part. The result is evidence about this probe, not
+about every cache line in a sort. There is no Rust counterpart.
 
-Two independent processes request 100 samples each, with three warmups. C++ is
-Release `-O3 -DNDEBUG`, C++23, no LTO or architecture override. Ryzen, Rock and M1
-use GCC 15.2.0/libstdc++ and CPU 4; M6 uses Apple clang 21.0.0/libc++, foreground
-QoS and no affinity. CMake is 4.2.3 on Linux, 4.4.5 on M6. Host CPU/OS details
-match the [four-target workflow report](RESULTS.md#warmcold-c-and-rust-workflows-on-four-targets-10000-rows).
-There is no Rust counterpart in this diagnostic. Source archives, commands,
-compiler flags, load/thermal snapshots, test logs and per-process CSV data are
-under `target/index_sort/gd-upgrade-review-20261031/{m6,zen,rock,m1}/`.
+```sh
+cmake --build <build-dir> --target gd_cache_flush_verify --parallel 4
+<build-dir>/gd_cache_flush_verify --latency 100
+```
 
-The table below is mean ns per dependent load, pooled over 200 samples. Sanitizers
-were disabled for these observations. It includes amortized timer overhead.
+### Pinned flusher on M3 Max
+
+Scattered reads, the default of the pinned revision. Mean ns per load over two processes with
+100 samples each, measured on 2026-12-26 on an Apple M3 Max (macOS 27.2.1, Apple clang 21.0.0,
+`-O3 -DNDEBUG`, C++23, no LTO, user-interactive QoS, no affinity). The machine was in normal
+desktop use, with a load average of about 4 on 16 cores.
+
+| Probe span | Warm | 2 MiB walk | 64 MiB walk | 128 MiB walk |
+|---|---:|---:|---:|---:|
+| 64 KiB | 1.1 | 1.3 | 38.1 | 36.9 |
+| 1,120,000 B | 5.9 | 5.8 | 36.3 | 35.1 |
+
+### Address-order writes on four hosts
+
+The recorded [warm and cold results](RESULTS.md#warmcold-c-and-rust-workflows-on-four-targets-10000-rows)
+use address-order writes from GD
+[`ba919af`](https://github.com/codemopper/gd/commit/ba919afb0aa3dd20c90aab0c605177ff7c858a19).
+This table measures that walk: mean ns per load over two processes with 100 samples each,
+including timer overhead. The build is Release `-O3 -DNDEBUG`, C++23, without LTO or an
+architecture override. Ryzen, Rock, and M1 use GCC 15.2.0 and CPU 4; M6 uses Apple clang 21.0.0,
+foreground QoS, and no affinity.
 
 | Host | Probe span | Warm | 2 MiB walk | 64 MiB walk | 128 MiB walk |
 |---|---|---:|---:|---:|---:|
@@ -196,19 +161,6 @@ were disabled for these observations. It includes amortized timer overhead.
 | M1 | 64 KiB | 1.9 | 6.0 | 34.3 | 34.8 |
 | M1 | 1,120,000 B | 6.2 | 6.2 | 35.2 | 35.5 |
 
-The checked configuration remains a useful eviction-pressure comparison. Use
-explicit buffer sizes, keep setup and the walk outside timing, make output
-observable, and report the protocol and observed effect. The prior performance
-tables retain their original GD revision; this upgrade did not rerun or replace
-those sort-duration comparisons.
-
-Reproduce after configuring with `INDEX_SORT_CACHE_BENCHMARK=ON`:
-
-```sh
-cmake --build <build-dir> --target gd_cache_flush_verify gd_key_sort_verify \
-  soa_row_iterator_verify cache_workflow_launcher --parallel 4
-ctest --test-dir <build-dir> --output-on-failure
-<build-dir>/cache_workflow_launcher 4 <build-dir>/gd_cache_flush_verify --latency 100
-```
-
-The upstream source files were not edited; the upgrade changes the submodule revision.
+In both tables a 64 MiB walk evicts the probe, and a 2 MiB walk does not evict the larger one.
+Use explicit buffer sizes, keep setup and the walk outside the timed part, make the output
+observable, and report the protocol with the result.

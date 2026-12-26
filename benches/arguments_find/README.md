@@ -3,7 +3,7 @@
 This reproduces the workload in [SweClockers post 21316263](https://www.sweclockers.com/forum/post/21316263):
 50 named values, `key_0` through `key_49`, alternating `int32`, `double` and
 `"some text value"`. Both GD C++ classes are measured as baselines against
-gd-rs linear lookup and its existing `ahash` index.
+gd-rs linear lookup and its `ahash` index.
 
 [Results on all four CPUs](FOUR_CPUS.md), including 3900X and M6, are available
 with [copyable BBCode](FOUR_CPUS.bbcode). The [Intel Broadwell report](BROADWELL.md)
@@ -88,7 +88,7 @@ approximately `850 / (73.48 - 10.91) = 14` lookups. This estimate applies to the
 The index allocates additional storage and borrows the immutable Arguments.
 
 ```rust
-let index = arguments.index(); // existing gd-rs ArgumentIndex using ahash
+let index = arguments.index(); // gd-rs ArgumentIndex using ahash
 let argument = index.get_named("key_49");
 ```
 
@@ -143,11 +143,9 @@ Shared uses 37.3% more buffer bytes than compact, while reserved capacity is
 ## Method and provenance
 
 - gd-rs source revision: `5fd2ef8`, with the new standalone benchmark sources.
-- GD source revision: `092802ac2518064eefe208786c2e5bb0273d75bc`.
-  Its argument headers, implementations and benchmark timing files are identical
-  to upstream `c8897db009cfba0c0aba227f3164a4a3efcbd0bb`, checked on 2026-11-02.
-  These timings retain their measured revision. The repository now points to
-  `c8897db`; only `gd_table.h` differs between these GD revisions.
+- GD source revision: `092802ac2518064eefe208786c2e5bb0273d75bc`. The pinned submodule,
+  `99f5ec6`, has different argument and benchmark-timing sources, so a run from this
+  checkout does not measure the same C++ code.
 - Host: Apple M1, Linux `7.0.0-1002-asahi-arm`, AArch64. One worker pinned to
   CPU 4, a Firestorm performance core (maximum 2.988 GHz); governor `ondemand`.
   A two-second preconditioning loop runs on that CPU before each execution.

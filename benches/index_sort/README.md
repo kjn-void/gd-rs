@@ -24,8 +24,8 @@ outside timing, then measures only GD key sorting. The maintained
 checkout. GD is at `99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`. CMake copies the
 benchmark files into the build directory; their hashes are saved with results.
 See [the cache-flush review](CACHE_FLUSH_REVIEW.md) for validated behavior and
-confirmed upstream limitations. Existing result sections retain their measured
-revisions and archived source snapshots.
+confirmed upstream limitations. Each result section states the GD revision that it
+measured.
 
 The [cell-assignment review](CELL_ASSIGNMENT_REVIEW.md) checks the edit example
 from forum post 21315646. Proxy-to-proxy `operator=` writes and converts the
@@ -33,19 +33,18 @@ source value into destination table storage. The `gd_cell_assignment_verify`
 target verifies all 15 destination cells and the explicit `.get()` form.
 Sort fixtures use direct setters.
 
-The upstream `all_s()` flusher walks a separate buffer twice, with a size twice
-the detected L3 size (32 MiB fallback if detection fails). This already works
-on ARM64. Upstream GD has no cache-size detection on macOS, so the build applies a
-temporary patch to its copy of `gd_benchmark.cpp`: it reads `hw.perflevel0.*`
-(performance cores) with the plain `hw.l*cachesize` keys as fallback. Apple
-Silicon reports no L3, so `all_s()` there still uses the 32 MiB fallback.
+The upstream `all_s()` flusher reads a separate buffer twice in a scattered order. The
+buffer is twice the combined size of the detected cache levels. Apple Silicon reports no
+L3, so its L3 size is GD's 32 MiB fallback. GD reads the L2 size of the efficiency cores
+there ([PLT-6](../../docs/port/cpp-gd-issues.md#plt-6-flushing-l2-has-no-effect-on-apple-silicon));
+the fallback makes the `all_s()` buffer large enough anyway.
 
-The upstream address-range flusher uses x86 `CLFLUSH` and does nothing on ARM64.
+The upstream address-range flusher uses `CLFLUSH` on x86 and `DC CIVAC` on ARM64 Linux.
 [`cache_flush.h`](../cpp-reference/cache_flush.h) is the additional range mode,
 x86 only: `CLFLUSH` per line followed by `MFENCE`. On other architectures the
 range cases are skipped and marked unavailable, while warm/walk cases still run.
-An earlier ARM64 variant (`DC CIVAC` per line, then `DSB ISH`) was removed: macOS
-traps its `CTR_EL0` read, and macOS M3 Max runs `DC CIVAC` without eviction.
+It has no ARM64 variant because `DC CIVAC` ran without a measured eviction on M1 Linux
+and on macOS (M3 Max).
 
 The three sort modes are prepared/warm, the original upstream eviction walk, and
 attempted address-based flushing of the target's row and metadata storage. These
@@ -80,16 +79,17 @@ forum's reference-string column. There is no Rust counterpart in this experiment
 ### All C++ and Rust workflows
 
 [`cache_workflows_benchmark.cpp`](cpp/cache_workflows_benchmark.cpp) and
-[`cache_workflows.rs`](rust/src/bin/cache_workflows.rs) compare GD key sort,
-C++ index sort/materialization, C++ SoA key/gather, standalone Rust key sort,
-gd-rs order view, and gd-rs order view plus materialization. Both languages walk
-the **eviction buffer GD's `all_s()` flusher sizes** from the detected cache,
-twice the L3 size, with two read/modify/write passes and a 64-byte stride. The
-runner reads the size from `cache_workflows_benchmark --eviction-bytes` and passes
-it to the Rust benchmark. Where no L3 size is found, including Apple Silicon and
-the tested ARM Linux hosts, GD's 32 MiB fallback gives 64 MiB. Input preparation and explicit warming happen outside timing;
-the cold case then performs the eviction walk before starting the timer. Each
-language also measures a dependent pointer traversal to check eviction.
+[`cache_workflows.rs`](rust/src/bin/cache_workflows.rs) compare GD key sort, C++ index
+sort/materialization, C++ SoA key/gather, standalone Rust key sort, gd-rs order view, and
+gd-rs order view plus materialization. Both languages walk an **eviction buffer of the size
+that GD's `all_s()` flusher uses**, twice the combined size of the detected cache levels,
+with two read/modify/write passes in address order. C++ steps by the detected line size and
+Rust by 64 bytes. The runner reads the size from `cache_workflows_benchmark
+--eviction-bytes` and passes it to the Rust benchmark. Where no L3 size is found, including
+Apple Silicon and the tested ARM Linux hosts, GD's 32 MiB L3 fallback makes the buffer at
+least 64 MiB. Input preparation and explicit warming happen outside timing; the cold case
+then performs the eviction walk before starting the timer. Each language also measures a
+dependent pointer traversal to check eviction.
 
 The standalone Rust case appends into its target before timing and moves all
 columns into sorted output inside timing. Both gd-rs cases start from the existing
@@ -211,10 +211,10 @@ string comparator has an upstream over-read for unequal lengths, confirmed by a
 guard-page reproducer in [the review](CACHE_FLUSH_REVIEW.md). This benchmark uses
 equal-length 8-byte and 45-byte values. The bounded
 [historical adapter](../cpp-reference/gd_table_key_sort.h) is retained for archived
-results and variable-length verification; it is not used by current timed cases.
+results and variable-length verification; the timed cases do not use it.
 Fixture types remain `string(8)` and `string(50)`; the forum labels C7 `rstring(50)`.
 
-The registered case remains `key`, replacing its previous implementation. CTest's
+The registered case is `key`. CTest's
 `gd_key_sort_verify` checks native fixed-length sorting and the historical bounded
 adapter: stable ties, both directions, partial ranges, complete row/metadata
 integrity, empty and short tables, and metadata larger than row data.

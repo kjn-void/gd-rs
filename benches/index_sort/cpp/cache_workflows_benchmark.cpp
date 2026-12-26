@@ -1,7 +1,7 @@
 // The three published C++ workflows, with preparation outside the timer.
-// All languages walk the eviction buffer GD's all_s() flusher sizes from the
-// detected cache (twice L3), two passes, 64-byte stride. Run with
-// --eviction-bytes to print that size for the Rust benchmark.
+// Both languages evict with two read/modify/write passes, in address order, over
+// a buffer of the size that GD's all_s() flusher derives from the detected caches.
+// Run with --eviction-bytes to print that size for the Rust benchmark.
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -29,8 +29,20 @@ using namespace index_sort_cache_fixture;
 using Soa = soa_rows::Table<std::uint64_t, std::string, double, std::optional<double>,
                             std::optional<std::int32_t>, std::optional<std::uint32_t>, std::string>;
 using Row = Soa::row_type;
-// The buffer GD's flusher walks for all_s(): twice the detected L3 size.
-std::size_t EvictionBytes() { return 2 * gd::benchmark::flusher::cache_size_s(3); }
+// all_s() reads in scattered order by default. The Rust walk writes in address order.
+gd::benchmark::flush_settings EvictionSettings() {
+    auto settings = gd::benchmark::flush_settings::all_s();
+    settings.m_eMode = gd::benchmark::enumFlushMode::write;
+    settings.m_bScatter = false;
+    return settings;
+}
+
+// The bytes that all_s() walks per pass: twice the combined size of all cache levels.
+std::size_t EvictionBytes() {
+    std::size_t levels = 0;
+    for (int level = 1; level <= 3; ++level) levels += gd::benchmark::flusher::cache_size_s(level);
+    return static_cast<std::size_t>(static_cast<double>(levels) * EvictionSettings().m_dOvershoot);
+}
 
 Row Read(const table& source, std::size_t r) {
     return {source.cell_get_variant_view(r, 0u).as_uint64(),
@@ -202,12 +214,12 @@ int main(int argc, char** argv) {
         std::cout << "# workload_qos=user_interactive\n";
 #endif
         std::cout << std::fixed << std::setprecision(3)
-                  << "# rows=10000 eviction_bytes=" << EvictionBytes() << " passes=2 stride=64 warmups=3"
+                  << "# rows=10000 eviction_bytes=" << EvictionBytes() << " passes=2 stride=" << gd::benchmark::flusher::line_size_s() << " warmups=3"
                   << " l1=" << gd::benchmark::flusher::cache_size_s(1)
                   << " l2=" << gd::benchmark::flusher::cache_size_s(2)
                   << " l3=" << gd::benchmark::flusher::cache_size_s(3) << '\n'
                   << "method,column,mode,samples,mean_ns,min_ns,max_ns,sd_ns\n";
-        gd::benchmark::flusher eviction(gd::benchmark::flush_settings::all_s());
+        gd::benchmark::flusher eviction(EvictionSettings());
         eviction.flush();
         Probe(eviction, samples, rotation);
         const auto source = MakeSource();

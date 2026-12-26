@@ -1,12 +1,13 @@
 # Indexes and row ordering
 
 The C++ table index is centered on sorted index structures and binary search.
-`gd-rs` exposes two smaller, borrowing operations with explicit costs:
+`gd-rs` exposes borrowing operations with explicit costs:
 
 - `ColumnIndex` builds a hash index for repeated equality lookup;
+- `CompositeIndex` does the same for keys that span several columns;
 - `RowOrder` builds a stable permutation for ordered traversal.
 
-Both borrow the source `Table`. Rust therefore prevents table mutation while stored
+All three borrow the source `Table`. Rust therefore prevents table mutation while stored
 row positions or borrowed keys are in use.
 
 ## Equality indexes
@@ -176,7 +177,7 @@ right index remain borrowed throughout iteration. `take`, `filter` and other
 ordinary iterator operations can bound or transform output without copying cells.
 No joins implicitly materialize payload columns or choose conflict-name policies.
 
-`left_join_rows_composite` and the existing `left_join_rows` collect owned position
+`left_join_rows_composite` and `left_join_rows` collect owned position
 pairs with those same semantics. These snapshots do not keep either source borrowed
 and become stale after removal/compaction. A many-to-many result can be much larger
 than either input; use lazy iteration when every pair need not be stored.

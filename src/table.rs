@@ -62,7 +62,8 @@ use crate::{Arguments, DataType, Value, ValueRef};
 /// Number of live rows sampled to estimate an index's distinct-key cardinality.
 const INDEX_SAMPLE_ROWS: usize = 4_096;
 
-/// Tables at or below this size reserve their row count as before.
+/// Tables with at most this many live rows reserve index capacity for every live
+/// row instead of sampling.
 const INDEX_SMALL_TABLE_ROWS: usize = 16_384;
 
 /// A table schema, storage, or access error.
@@ -662,6 +663,8 @@ impl Table {
     /// Returns [`TableError::RowWidth`], [`TableError::ConversionFailed`],
     /// [`TableError::TypeMismatch`], [`TableError::NullNotAllowed`], or
     /// [`TableError::StringTooLong`] when the row does not match the schema.
+    /// With the `german-strings` feature, a German-string column can also return
+    /// `TableError::GermanStringTooLong`.
     pub fn push_row<const N: usize>(
         &mut self,
         mut values: [Value; N],
@@ -711,6 +714,8 @@ impl Table {
     /// Returns [`TableError::RowWidth`], [`TableError::ConversionFailed`],
     /// [`TableError::TypeMismatch`], [`TableError::NullNotAllowed`], or
     /// [`TableError::StringTooLong`] when the row does not match the schema.
+    /// With the `german-strings` feature, a German-string column can also return
+    /// `TableError::GermanStringTooLong`.
     pub fn push_row_vec(&mut self, mut values: Vec<Value>) -> Result<usize, TableError> {
         prepare_row(self.schema(), &mut values)?;
         self.push_validated_row(values)

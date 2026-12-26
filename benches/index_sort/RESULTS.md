@@ -1,10 +1,9 @@
 # Index sort results
 
-The current GD checkout is `99f5ec6`; current C++ harnesses use its native key
-sort. The tables below retain the revisions recorded in their environment
-sections and archived source bundles. They have not been relabeled as measurements
-of the upgraded table code. See the [cache-flush review](CACHE_FLUSH_REVIEW.md) for
-the upgrade checks and separate eviction diagnostics.
+Each result section names the GD revision that it measured; none of them measures the
+pinned revision, `99f5ec6`. The C++ harnesses build against the pinned revision and use its
+native key sort. See the [cache-flush review](CACHE_FLUSH_REVIEW.md) for how the pinned
+flusher works and for separate eviction diagnostics.
 
 These are the results of the six cases and the three sort methods described in the
 [README](README.md). The README covers the table formats, the sort algorithms, and how
@@ -21,7 +20,7 @@ The sources of the six-case tables are:
   with [`rust/src/lib.rs`](https://github.com/kjn-void/gd-rs/blob/8754801/benches/index_sort/rust/src/lib.rs),
   [`csharp/`](https://github.com/kjn-void/gd-rs/tree/8754801/benches/index_sort/csharp), and
   [`kotlin/src/main/kotlin/indexsort/`](https://github.com/kjn-void/gd-rs/tree/8754801/benches/index_sort/kotlin/src/main/kotlin/indexsort).
-  The ports no longer run these cases.
+  The ports in this checkout run only the three-sort-method cases.
 
 ## Environment
 
@@ -281,22 +280,21 @@ ctest --test-dir target/index_sort/cpp --output-on-failure
 INDEX_SORT_ROWS=10000 target/index_sort/cpp/sort_methods_benchmark --benchmark_filter='^soa_rows/' --benchmark_repetitions=5 --benchmark_report_aggregates_only=true --benchmark_out=<soa.json> --benchmark_out_format=json
 ```
 
-### Updated GD key sort and materialization
+### GD key sort and materialization
 
 The maintained [GD helper](../cpp-reference/gd_table_key_sort.h) follows
 [post 21315112](https://www.sweclockers.com/forum/post/21315112): raw cached views,
 once-selected numeric comparators, and one uninitialized overwrite buffer shared
-by row and metadata gathers. The pinned submodule is unchanged. It lacks the posted
+by row and metadata gathers. The measured GD revision, `a5b1e3e`, lacks the posted
 same-type overload, so the helper adapts its string fallback; all fixture strings
 have equal lengths within each column. C7 stays the controlled `string(50)` fixture.
 
-The new key cases were measured on the same M6 and flags on 2026-10-31. The table
-uses the pooled mean of two five-repetition processes; legacy tables below use the
-pooled sample standard deviation after replacing their old GD key cells. Other
-legacy cells retain their original measurements. The latest GD key takes about
+The key cases were measured on the same M6 and flags on 2026-10-31. The table
+uses the pooled mean of two five-repetition processes; in the tables below, the GD key
+cells show the pooled sample standard deviation of the same runs. GD key takes about
 440–455 µs on numeric columns, 741 µs on C2, and 925 µs on C7.
 
-The two gd-rs columns now have these exact meanings:
+The two gd-rs columns have these meanings:
 
 - `order_view`: create the stable borrowing order over the existing source.
 - `view_materialize`: create that order, then call `source.copy_rows(order.positions())`
@@ -320,11 +318,11 @@ INDEX_SORT_ROWS=10000 target/index_sort/cpp/sort_methods_benchmark --benchmark_f
 INDEX_SORT_ROWS=10000 cargo bench --manifest-path benches/index_sort/rust/Cargo.toml --bench sort_methods -- '^gd_rs/view_materialize/'
 ```
 
-### General gd-rs improvement
+### How gd-rs orders rows
 
 `Table::row_order` resolves the physical column layout once, caches numeric keys by
 value or borrows other key payloads, separates null positions, and stably sorts
-cached keys. Comparisons no longer repeat storage dispatch or fallible cell access.
+cached keys. Comparisons repeat neither storage dispatch nor fallible cell access.
 It applies to every supported storage family, with no assumptions about this
 fixture's ranges, lengths, or prefixes. Stable ties, independent null placement,
 NaN payload ordering and signed zeros are preserved. The returned position vector
@@ -354,7 +352,7 @@ The general regression tests cover required/nullable columns across every storag
 family, both directions and null placements, stable duplicate keys, empty/all-null
 columns, NaN payloads and signed zero. Full `scripts/ci.sh`, the independent Rust
 benchmark's release tests/Clippy, Rust 1.86 checks, C# verification and Kotlin tests
-passed. No new unsafe code was added.
+passed. The row-order code contains no unsafe blocks.
 
 ### Rust ablation (µs, 95% confidence intervals)
 
@@ -500,13 +498,12 @@ retained in the raw reports. Other cells are point estimates.
 | 5 | uint32, nullable | 2692.0 | 2613.4 | 1119.6 ± 27.9 | 760.9 | 1160.5 | 1065.7 ± 26.5 | 314.4 | 1624.4 |
 | 6 | string(50) | 4368.9 | 4048.1 | 2650.2 ± 47.4 | 2633.7 | 4505.2 | 3637.7 ± 77.1 | 2103.5 | 3455.6 |
 
-The C++ SoA case was remeasured separately in two five-repetition processes after
-changing it to cached-key sorting and direct reusable materialization. Numeric
-means are now 1120–1262 µs, C2 is 2282 µs and C7 is 2650 µs. Numeric cases are
-2.9–3.1× faster than the archived physical-row implementation. Only this column
-changed. Raw new runs and source/command/load evidence are in
+The C++ SoA case uses cached-key sorting and direct reusable materialization, and was
+measured separately in two five-repetition processes. Numeric means are 1120–1262 µs, C2 is
+2282 µs and C7 is 2650 µs. Numeric cases are 2.9–3.1× faster than an archived variant that
+sorts physical rows. Raw new runs and source/command/load evidence are in
 `target/index_sort/rock-comparison-20261031/soa_cpp/`; the original C++ reports retain
-the superseded SoA case alongside the unchanged GD key and `std::sort` index cells.
+the physical-row SoA variant alongside the GD key and `std::sort` index cells.
 
 The C++ source and output still own ordinary strings, so text is copied into output
 buffers. Rust's shared German strings share text and its current policy allocates
@@ -628,16 +625,16 @@ and any eviction or cache maintenance happen before the timer. Its values are
 therefore separate from the append-plus-sort tables above.
 
 Sources: [C++ experiment](cpp/cache_temperature_benchmark.cpp),
-[range-flush helper](../cpp-reference/cache_flush.h) (x86 only now: the ARM64
-`DC CIVAC` variant measured below was removed after this run),
+[range-flush helper](../cpp-reference/cache_flush.h) (x86 only; the ARM64
+`DC CIVAC` rows below come from a variant that is not in this checkout),
 [GD key-sort adapter](../cpp-reference/gd_table_key_sort.h),
 [runner](run_cache_temperature.sh) and
 [summarizer](summarize_cache_temperature.py). Timing, preparation and the original
 flusher use unmodified upstream [gd_benchmark.h](https://github.com/codemopper/gd/blob/ba919afb0aa3dd20c90aab0c605177ff7c858a19/source/gd_benchmark.h)
 and [gd_benchmark.cpp](https://github.com/codemopper/gd/blob/ba919afb0aa3dd20c90aab0c605177ff7c858a19/source/gd_benchmark.cpp),
 fetched at `ba919afb0aa3dd20c90aab0c605177ff7c858a19` with checked SHA-256 hashes.
-The table library remains pinned to GD `a5b1e3e`; the maintained adapter supplies
-the previously tested stable key sort. There is no Rust counterpart in this experiment.
+The table library is GD `a5b1e3e`; the maintained adapter supplies
+the stable key sort. There is no Rust counterpart in this experiment.
 
 All three hosts use GCC 15.2.0/libstdc++, CMake 4.2.3, an optimized Release build
 (`-O3 -DNDEBUG`), no `-march` override or LTO. The upstream benchmark header requires
@@ -796,8 +793,8 @@ Sources: [C++ harness](cpp/cache_workflows_benchmark.cpp),
 [scheduling launcher](cpp/cache_workflow_launcher.cpp),
 [runner](run_cache_workflows.sh) and [summarizer](summarize_cache_workflows.py).
 
-These runs predate the detected eviction size: since then both languages use
-GD's `all_s()` size (64 MiB where no L3 is found, twice the L3 elsewhere).
+These runs use a fixed eviction size. The harness in this checkout derives the size from GD's
+`all_s()` flusher instead: twice the combined size of the detected cache levels.
 
 The common cold preparation uses a **64 MiB buffer on every host**, with two
 read/modify/write passes and a 64-byte stride. C++ uses upstream GD's flusher with
