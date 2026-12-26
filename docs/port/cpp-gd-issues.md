@@ -127,7 +127,6 @@ incorrect parsing still compiles.
 | 102 | [PLT-6](#plt-6-flushing-l2-has-no-effect-on-apple-silicon) | Flushing L2 has no effect on Apple Silicon | Wrong result | ☐ |
 | 103 | [PLT-7](#plt-7-gd_benchmarkcpp-does-not-compile-on-macos) | `gd_benchmark.cpp` does not compile on macOS | Build | ☐ |
 | 104 | [PLT-8](#plt-8-the-cache-flusher-accepts-invalid-settings) | The cache flusher accepts invalid settings | Memory, undefined behavior | ☑ |
-| 105 | [PLT-9](#plt-9-c23-parts-do-not-build-with-gcc-13) | C++23 parts do not build with GCC 13 | Build | ☐ |
 
 ## Running the examples
 
@@ -2151,27 +2150,6 @@ crashes if that memory is not mapped. The
 [flusher review](../../benches/index_sort/CACHE_FLUSH_REVIEW.md) has a reproducer; on an Intel
 Core Ultra 5 225H it ends with SIGSEGV.
 
-### PLT-9: C++23 parts do not build with GCC 13
-
-GCC 13 is the default compiler of Ubuntu 24.04.
-
-```bash
-g++-13 -std=c++23 -fsyntax-only -Iexternal/gd/source external/gd/source/gd_benchmark.cpp
-```
-
-**Result:** `fatal error: print: No such file or directory` (`gd_benchmark.h:8`). GD includes
-`<print>` but uses nothing from it. The file compiles when an empty `print` header is supplied.
-
-```cpp cpp23
-dto::table table(0u, {{"int32", 0, "k"}}, tag_prepare{});
-table.row_add({7});
-std::cout << table[0, "k"].as_string() << std::endl;
-```
-
-**Result:** `no match for call to operator[]`. GCC 13 supports subscripts with two arguments, but
-GD offers this operator only when `__cplusplus >= 202302L` (`gd_compiler.h:59`), and GCC 13
-defines `202100L`. The feature-test macro `__cpp_multidimensional_subscript` is set in GCC 13.
-
 ## Limits that are not bugs
 
 These properties shaped the Rust design but are not defects.
@@ -2193,5 +2171,8 @@ These properties shaped the Rust design but are not defects.
 - **Types are numbers with flags.** Group, width, and ownership are encoded in one integer, so
   inconsistent combinations can be represented. `variant` and `variant_view` also rely on
   having the same memory layout.
+- **C++23 parts need a compiler with full C++23 support.** GCC 13 supports C++23 only
+  experimentally: it has no `<print>` header, which `gd_benchmark.h` includes, and it defines
+  `__cplusplus` as `202100L`, below the value that enables `table[row, column]`.
 - **Tables need external synchronization.** Conflicting access to one table must be
   synchronized by the application, as for standard containers.

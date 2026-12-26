@@ -55,9 +55,10 @@ accesses refill caches. A dependent random pointer traversal checks eviction
 effectiveness independently, including the upstream range function as a control.
 The original eviction walk increases pointer latency on all three tested machines.
 
-With GCC, the C++ project needs version 14 or later. GCC 13
-[cannot build GD's C++23 parts](../../docs/port/cpp-gd-issues.md#plt-9-c23-parts-do-not-build-with-gcc-13),
-which the cache benchmarks and `gd_cell_assignment_verify` use.
+With GCC, the C++ project needs version 14 or later. GCC 13's
+[C++23 support is only experimental](../../docs/port/cpp-gd-issues.md#limits-that-are-not-bugs),
+and it cannot build the C++23 parts of GD that the cache benchmarks and
+`gd_cell_assignment_verify` use.
 
 ```sh
 cmake -S benches/index_sort/cpp -B target/index_sort/cache-cpp \
