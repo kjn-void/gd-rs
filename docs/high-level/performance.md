@@ -14,20 +14,27 @@ The [UTF-8 validation comparison](text-validation-results.md) measures the effec
 of trusting valid stored strings on reads, using paired runs of the same workload.
 
 The C++ reference uses Google Benchmark and the pinned CMake release presets. Rust uses
-Criterion and Cargo's release profile. The M3 Max and Core Ultra performance-core
-results in the sections below were measured on 2026-07-15 with `gd-rs` commit
-`11a876c7ab84a25c6aa01da7620c6f9aae4d82fb`. The Core Ultra E-core results were
-measured on 2026-07-17 with `gd-rs` commit
-`ed5926325d0b85b3d16e972bcea5af1add35878f`. The C++ results use GD commit
-`3d1e112b0806845854e863f9fd8288a2f79ba378`. A section that used other revisions states
-them. Three configurations are shown
-separately so every table compares C++ with Rust under one hardware and ISA policy:
+Criterion and Cargo's release profile. The M3 Max results in the sections below were
+measured on 2026-07-15 with `gd-rs` commit
+`11a876c7ab84a25c6aa01da7620c6f9aae4d82fb` and GD commit
+`3d1e112b0806845854e863f9fd8288a2f79ba378`. The Core Ultra results were measured on
+2026-12-26 with `gd-rs` commit `07ad6940041e3e360b93a5a06fab3771afb248cb` and GD commit
+`99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9`. A section that used other revisions states
+them.
+
+The M3 Max tables do not describe the current code for row ordering and row appends. On
+the same M3 Max with rustc 1.101.0, `07ad694` orders 1,000 rows in 6.5 µs where
+`11a876c` needs 24.4 µs, and appends 10,000 rows with prepared strings in 177 µs where
+`11a876c` needs 121 µs (medians of five alternating runs).
+
+Three configurations are shown separately so every table compares C++ with Rust under
+one hardware and ISA policy:
 
 | Configuration | Host and operating system | C++ toolchain | Rust toolchain | ISA policy |
 |---|---|---|---|---|
 | M3 Max release | Apple M3 Max, 16 cores, macOS 26.5 (`arm64`) | Apple Clang 21.0.0 | rustc 1.97.0 | normal release defaults |
-| Core Ultra P-core | Intel Core Ultra 5 225H, Ubuntu 24.04, Linux 6.17, CPU 0 (Lion Cove) | GCC 13.3.0 | rustc 1.97.0 | normal portable `x86-64` release defaults |
-| Core Ultra E-core | same Core Ultra host, CPU 4 (Skymont) | GCC 13.3.0 | rustc 1.97.0 | normal portable `x86-64` release defaults |
+| Core Ultra P-core | Intel Core Ultra 5 225H, Ubuntu 24.04, Linux 7.0, CPU 0 (Lion Cove) | GCC 13.3.0 | rustc 1.101.0 | normal portable `x86-64` release defaults |
+| Core Ultra E-core | same Core Ultra host, CPU 4 (Skymont) | GCC 13.3.0 | rustc 1.101.0 | normal portable `x86-64` release defaults |
 
 The Core Ultra single-threaded processes were pinned with `taskset`: CPU 0 for the
 P-core results and CPU 4 for the E-core results. `lscpu -e` reports maximum frequencies
@@ -104,13 +111,19 @@ Rust is 0.80 times as fast as C++ for that fixture.
 Rust timings use Criterion's reported mean point estimates. C++ timings are the median
 CPU time from three optimized repetitions. Each matched pair was run sequentially to
 avoid contention. The tables select the checked-in workloads described by each
-section. The E-core Rust run was filtered to those documented workloads; the
-large-table and nightly SIMD benchmarks were not rerun for this document.
+section.
 
-A preliminary E-core pass was discarded because Google Benchmark reported wall time
-at almost twice CPU time, revealing contention on the pinned core. In the accepted
-pass, C++ wall and CPU times converged; representative Rust value, table, and binary
-repeats agreed with their first uncontended measurements within about 1%.
+The Core Ultra tables come from two passes over the workloads
+([raw data](measurements/core-ultra-225h-2026-12-26.json)). Rust values are from the
+second pass. C++ values for dynamic values, arguments, text, expressions, and formatting
+are also from the second pass; the other C++ groups ran only in the first. C++ cases
+measured in both passes agree within 7%, and C++ wall time exceeded CPU time by at most
+1.3%, so there was little contention on the pinned cores.
+
+The E-core held 4.3 GHz with practically no throttling. The P-core averaged 4.6 GHz of
+its 4.9 GHz maximum: the package reached 105 °C with a single busy core, and the core's
+throttle counter rose in nearly every five-second sample. The P-core values therefore
+describe a thermally limited core. Both languages ran under the same limit.
 
 ## Dynamic values
 
@@ -135,25 +148,25 @@ Central point estimates in nanoseconds:
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| construct integer | 0.206 ns | 5.99 ns | ×0.03 |
-| construct 8-byte string | 6.59 ns | 6.33 ns | ×1.04 |
-| construct 64-byte string | 7.18 ns | 5.26 ns | ×1.36 |
-| construct 512-byte string | 7.61 ns | 7.77 ns | ×0.98 |
-| construct 4 KiB string | 46.5 ns | 53.2 ns | ×0.87 |
-| construct 32 KiB string | 420 ns | 598 ns | ×0.70 |
-| borrow string view, all tested sizes | about 0.307 ns | about 6.49 ns | about ×0.05 |
+| construct integer | 0.211 ns | 6.04 ns | ×0.03 |
+| construct 8-byte string | 6.79 ns | 6.42 ns | ×1.06 |
+| construct 64-byte string | 7.50 ns | 6.00 ns | ×1.25 |
+| construct 512-byte string | 8.67 ns | 8.80 ns | ×0.98 |
+| construct 4 KiB string | 34.0 ns | 57.3 ns | ×0.59 |
+| construct 32 KiB string | 542 ns | 511 ns | ×1.06 |
+| borrow string view, all tested sizes | about 0.312 ns | about 6.51 ns | about ×0.05 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| construct integer | 0.236 ns | 7.30 ns | ×0.03 |
-| construct 8-byte string | 7.94 ns | 8.81 ns | ×0.90 |
-| construct 64-byte string | 8.64 ns | 9.19 ns | ×0.94 |
-| construct 512-byte string | 12.3 ns | 13.4 ns | ×0.92 |
-| construct 4 KiB string | 97.3 ns | 109 ns | ×0.89 |
-| construct 32 KiB string | 560 ns | 592 ns | ×0.95 |
-| borrow string view, all tested sizes | about 0.350 ns | about 5.99 ns | about ×0.06 |
+| construct integer | 0.236 ns | 7.32 ns | ×0.03 |
+| construct 8-byte string | 7.96 ns | 8.73 ns | ×0.91 |
+| construct 64-byte string | 8.66 ns | 9.22 ns | ×0.94 |
+| construct 512-byte string | 11.7 ns | 13.3 ns | ×0.88 |
+| construct 4 KiB string | 89.7 ns | 108 ns | ×0.83 |
+| construct 32 KiB string | 562 ns | 591 ns | ×0.95 |
+| borrow string view, all tested sizes | about 0.351 ns | about 6.04 ns | about ×0.06 |
 
 The 8-byte result reflects inline `CompactString` storage. At 64 bytes and above both
 implementations allocate. The 32 KiB measurement has allocator variance and must be
@@ -180,25 +193,30 @@ The fixture contains eleven named string, integer, and Boolean fields.
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| read by name using a linear scan | 174 ns | 87.9 ns | ×1.98 |
-| read positionally: C++ companion / Rust direct iteration | 54.3 ns | 15.9 ns | ×3.41 |
-| read by name using Rust's `AHashMap` index | n/a | 90.4 ns | n/a |
-| build C++ positional companion / Rust name index | 28.8 ns | 131 ns | ×0.22 |
+| read by name using a linear scan | 193 ns | 78.3 ns | ×2.47 |
+| read positionally: C++ companion / Rust direct iteration | 58.8 ns | 16.5 ns | ×3.56 |
+| read by name using Rust's `AHashMap` index | n/a | 112 ns | n/a |
+| build C++ positional companion / Rust name index | 31.2 ns | 141 ns | ×0.22 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| read by name using a linear scan | 204 ns | 96.4 ns | ×2.12 |
-| read positionally: C++ companion / Rust direct iteration | 76.4 ns | 18.0 ns | ×4.24 |
-| read by name using Rust's `AHashMap` index | n/a | 121 ns | n/a |
-| build C++ positional companion / Rust name index | 38.3 ns | 165 ns | ×0.23 |
+| read by name using a linear scan | 201 ns | 106 ns | ×1.90 |
+| read positionally: C++ companion / Rust direct iteration | 77.5 ns | 37.0 ns | ×2.10 |
+| read by name using Rust's `AHashMap` index | n/a | 185 ns | n/a |
+| build C++ positional companion / Rust name index | 38.5 ns | 145 ns | ×0.27 |
 
 The C++ companion structure accelerates positional access but still scans its slots for
 name lookup. Rust already has direct positional vector access; its optional structure is
 an `ahash` name index. These build operations are therefore informative but not
 semantically identical. For eleven fields, the Rust hash index pays for itself only
-across repeated name reads.
+across repeated name reads on the M3 Max. On the Core Ultra, the hash lookup itself is
+slower than the linear scan at this size, so the index does not pay off.
+
+The positional Rust read on the E-core varied between 18 and 37 ns from one process to
+the next, with every tested `gd-rs` revision. The table shows the value of the reported
+pass; it is not a stable estimate.
 
 ## Three-column table
 
@@ -222,25 +240,32 @@ group-name formatting in both fixtures.
 
 | Rows and fixture | C++ construct | Rust construct | Rust/C++ |
 |---|---:|---:|---:|
-| 10 | 0.226 µs | 0.533 µs | ×0.42 |
-| 100 | 1.68 µs | 3.96 µs | ×0.42 |
-| 1,000 | 16.1 µs | 38.1 µs | ×0.42 |
-| 10,000 | 161 µs | 395 µs | ×0.41 |
-| 10,000, group strings prepared | 112 µs | 239 µs | ×0.47 |
+| 10 | 233 ns | 596 ns | ×0.39 |
+| 100 | 1.81 µs | 4.34 µs | ×0.42 |
+| 1,000 | 17.1 µs | 41.6 µs | ×0.41 |
+| 10,000 | 168 µs | 424 µs | ×0.40 |
+| 10,000, group strings prepared | 117 µs | 278 µs | ×0.42 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Rows and fixture | C++ construct | Rust construct | Rust/C++ |
 |---|---:|---:|---:|
-| 10 | 0.252 µs | 0.537 µs | ×0.47 |
-| 100 | 1.88 µs | 4.01 µs | ×0.47 |
-| 1,000 | 17.8 µs | 38.4 µs | ×0.46 |
-| 10,000 | 178 µs | 386 µs | ×0.46 |
-| 10,000, group strings prepared | 119 µs | 196 µs | ×0.61 |
+| 10 | 251 ns | 579 ns | ×0.43 |
+| 100 | 1.86 µs | 4.32 µs | ×0.43 |
+| 1,000 | 17.8 µs | 41.7 µs | ×0.43 |
+| 10,000 | 177 µs | 413 µs | ×0.43 |
+| 10,000, group strings prepared | 120 µs | 226 µs | ×0.53 |
 
 Preparing the 16 group strings removes integer-to-string formatting from the timed
 insertion loop. That changes the M3 result enough for Rust to lead, but not the Core
 Ultra result; construction costs are therefore both fixture- and platform-sensitive.
+
+`push_row` validates each cell and then dispatches on the column type to store it. This
+work costs more in the current code than in the revision behind the M3 Max rows, and the
+difference depends on the row. With rustc 1.101.0 on the Core Ultra P-core, one million
+rows of two `u32` cells take 17.8 ms with `07ad694` and 10.1 ms with `11a876c`; on the
+E-core they take 15.9 ms and 11.6 ms. In the prepared fixture above, the P-core takes
+275 µs and 240 µs.
 
 For a 100,000-row `i64` scan:
 
@@ -255,15 +280,15 @@ For a 100,000-row `i64` scan:
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| C++ cell view by column index / Rust pre-resolved `Column::iter` | 144 µs | 72.6 µs | ×1.99 |
-| resolve the column name for every cell | 730 µs | 950 µs | ×0.77 |
+| C++ cell view by column index / Rust pre-resolved `Column::iter` | 150 µs | 90.9 µs | ×1.65 |
+| resolve the column name for every cell | 787 µs | 1.02 ms | ×0.77 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
 | C++ cell view by column index / Rust pre-resolved `Column::iter` | 234 µs | 117 µs | ×2.00 |
-| resolve the column name for every cell | 834 µs | 1.051 ms | ×0.79 |
+| resolve the column name for every cell | 849 µs | 1.11 ms | ×0.76 |
 
 The Rust column-view scan resolves the column once and traverses its contiguous
 column-major storage, but still yields `ValueRef`; it is not the typed-slice API used
@@ -297,17 +322,17 @@ Construction point estimates:
 
 | Rows | C++ late fields | Rust late fields | Rust/C++ | Rust atomic |
 |---:|---:|---:|---:|---:|
-| 100 | 4.47 µs | 7.72 µs | ×0.58 | 8.52 µs |
-| 1,000 | 43.6 µs | 82.5 µs | ×0.53 | 93.1 µs |
-| 10,000 | 441 µs | 821 µs | ×0.54 | 929 µs |
+| 100 | 4.83 µs | 9.06 µs | ×0.53 | 12.1 µs |
+| 1,000 | 46.9 µs | 93.3 µs | ×0.50 | 128 µs |
+| 10,000 | 506 µs | 951 µs | ×0.53 | 1.28 ms |
 
 **Core Ultra E-core (CPU 4)**
 
 | Rows | C++ late fields | Rust late fields | Rust/C++ | Rust atomic |
 |---:|---:|---:|---:|---:|
-| 100 | 5.93 µs | 7.22 µs | ×0.82 | 8.52 µs |
-| 1,000 | 57.6 µs | 79.2 µs | ×0.73 | 93.0 µs |
-| 10,000 | 581 µs | 793 µs | ×0.73 | 934 µs |
+| 100 | 5.73 µs | 7.86 µs | ×0.73 | 10.8 µs |
+| 1,000 | 56.6 µs | 85.1 µs | ×0.67 | 115 µs |
+| 10,000 | 565 µs | 833 µs | ×0.68 | 1.13 ms |
 
 Lookup reads both extras by name on every row:
 
@@ -324,19 +349,19 @@ Lookup reads both extras by name on every row:
 
 | Rows | C++ lookup | Rust lookup | Rust/C++ |
 |---:|---:|---:|---:|
-| 100 | 1.76 µs | 1.43 µs | ×1.23 |
-| 1,000 | 16.8 µs | 14.1 µs | ×1.19 |
-| 10,000 | 169 µs | 142 µs | ×1.19 |
-| 100,000 | 1.78 ms | 1.51 ms | ×1.17 |
+| 100 | 1.96 µs | 1.53 µs | ×1.28 |
+| 1,000 | 20.1 µs | 16.0 µs | ×1.25 |
+| 10,000 | 201 µs | 156 µs | ×1.28 |
+| 100,000 | 2.02 ms | 1.61 ms | ×1.25 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Rows | C++ lookup | Rust lookup | Rust/C++ |
 |---:|---:|---:|---:|
-| 100 | 2.33 µs | 1.96 µs | ×1.19 |
-| 1,000 | 22.7 µs | 19.4 µs | ×1.17 |
-| 10,000 | 231 µs | 199 µs | ×1.17 |
-| 100,000 | 2.56 ms | 2.27 ms | ×1.13 |
+| 100 | 2.39 µs | 1.99 µs | ×1.20 |
+| 1,000 | 23.7 µs | 20.1 µs | ×1.18 |
+| 10,000 | 238 µs | 198 µs | ×1.20 |
+| 100,000 | 2.71 ms | 2.47 ms | ×1.10 |
 
 The Rust sidecar keeps up to four fields in a compact linear representation, with the
 first two entries inline, and promotes to an `AHashMap` on the fifth unique name. The
@@ -361,19 +386,19 @@ prepare the 1,000 field names before timing.
 
 | Wide open-schema workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| build through replacement-capable named setters | 2.024 s | 75.8 ms | ×26.70 |
-| validated atomic row build (Rust only) | no exact API | 75.3 ms | n/a |
-| C++ append-only / Rust validated atomic (different contracts) | 17.4 ms | 75.3 ms | ×0.23 |
-| look up all one million fields by name | 2.019 s | 24.6 ms | ×81.95 |
+| build through replacement-capable named setters | 2.06 s | 76.4 ms | ×26.92 |
+| validated atomic row build (Rust only) | no exact API | 74.0 ms | n/a |
+| C++ append-only / Rust validated atomic (different contracts) | 18.1 ms | 74.0 ms | ×0.24 |
+| look up all one million fields by name | 2.05 s | 27.2 ms | ×75.31 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Wide open-schema workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| build through replacement-capable named setters | 2.425 s | 99.1 ms | ×24.46 |
-| validated atomic row build (Rust only) | no exact API | 78.2 ms | n/a |
-| C++ append-only / Rust validated atomic (different contracts) | 19.7 ms | 78.2 ms | ×0.25 |
-| look up all one million fields by name | 2.415 s | 37.7 ms | ×64.14 |
+| build through replacement-capable named setters | 2.43 s | 100 ms | ×24.30 |
+| validated atomic row build (Rust only) | no exact API | 79.0 ms | n/a |
+| C++ append-only / Rust validated atomic (different contracts) | 18.9 ms | 79.0 ms | ×0.24 |
+| look up all one million fields by name | 2.42 s | 38.9 ms | ×62.32 |
 
 The replacement-capable C++ setter searches the row's packed argument buffer before
 every insertion, making this construction shape quadratic in fields per row. Named
@@ -422,17 +447,17 @@ in place. Fixture construction is outside both timed regions.
 
 | Rows | C++ selection sort | Rust row order | Rust/C++ |
 |---:|---:|---:|---:|
-| 100 | 12.8 µs | 1.36 µs | ×9.44 |
-| 1,000 | 1.002 ms | 21.8 µs | ×45.91 |
-| 5,000 | 23.65 ms | 141 µs | ×167.81 |
+| 100 | 13.7 µs | 493 ns | ×27.76 |
+| 1,000 | 1.07 ms | 6.39 µs | ×166.91 |
+| 5,000 | 25.4 ms | 44.2 µs | ×574.91 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Rows | C++ selection sort | Rust row order | Rust/C++ |
 |---:|---:|---:|---:|
-| 100 | 18.0 µs | 1.78 µs | ×10.14 |
-| 1,000 | 1.590 ms | 28.2 µs | ×56.30 |
-| 5,000 | 38.54 ms | 182 µs | ×212.17 |
+| 100 | 18.1 µs | 555 ns | ×32.55 |
+| 1,000 | 1.59 ms | 7.68 µs | ×206.55 |
+| 5,000 | 38.7 ms | 48.7 µs | ×795.39 |
 
 Google Benchmark's complexity fit remains quadratic for the C++ workload. The Rust
 path uses the standard stable **O(n log n)** slice sort and stores an **O(n)**
@@ -511,7 +536,40 @@ a one-million-row workflow.
 The row view that `Sum01` passes to its closure resolves cells lazily. A variant that builds
 every cell before each call takes 387.8 µs instead of 167.7 µs (×2.31). Both were built from
 the same Criterion file against gd-rs `46d05a1` with Cargo's default release profile; the
-other workloads did not differ. No Core Ultra results are recorded for this workload.
+other workloads did not differ.
+
+**Core Ultra P-core (CPU 0)**, conditions as in the introduction; C++ values are medians
+of three repetitions, and `-flto` is added as on the M6:
+
+| Variant | GD | GD `-flto` | gd-rs | GD/gd-rs | GD `-flto`/gd-rs |
+|---|---:|---:|---:|---:|---:|
+| `Sum01` row iterator, null check | 124 µs | 48.3 µs | 116 µs | ×1.07 | ×0.42 |
+| `Sum02` indexed, null check | 123 µs | 48.4 µs | 98.6 µs | ×1.25 | ×0.49 |
+| `Sum03` indexed, no null check | 111 µs | 48.2 µs | 256 µs | ×0.43 | ×0.19 |
+| `SumSpecial` `(uint64_t)` cast | 93.8 µs | 36.0 µs | no counterpart | — | — |
+| `Sum04` struct cast / typed nullable columns | 31.5 µs | 17.9 µs | 7.37 µs | ×4.27 | ×2.43 |
+| `Sum05` struct cast, direct write / typed required columns | 8.52 µs | 4.97 µs | 2.71 µs | ×3.14 | ×1.83 |
+
+**Core Ultra E-core (CPU 4)**
+
+| Variant | GD | GD `-flto` | gd-rs | GD/gd-rs | GD `-flto`/gd-rs |
+|---|---:|---:|---:|---:|---:|
+| `Sum01` row iterator, null check | 129 µs | 63.8 µs | 138 µs | ×0.93 | ×0.46 |
+| `Sum02` indexed, null check | 129 µs | 70.3 µs | 110 µs | ×1.17 | ×0.64 |
+| `Sum03` indexed, no null check | 124 µs | 61.7 µs | 248 µs | ×0.50 | ×0.25 |
+| `SumSpecial` `(uint64_t)` cast | 114 µs | 51.9 µs | no counterpart | — | — |
+| `Sum04` struct cast / typed nullable columns | 42.2 µs | 22.7 µs | 7.37 µs | ×5.72 | ×3.08 |
+| `Sum05` struct cast, direct write / typed required columns | 9.38 µs | 4.88 µs | 2.45 µs | ×3.84 | ×2.00 |
+
+Link-time optimization helps GD more here than on the M6: every variant runs 1.7–2.6
+times as fast on the P-core. The typed gd-rs loops stay ahead of it, while the per-cell
+gd-rs variants fall behind.
+
+`Sum03` takes more than twice as long as `Sum02` in gd-rs, although it reads the same
+cells. On the P-core, `perf stat` counted 16.8 loads blocked by an earlier store per 1,000
+instructions in `Sum03`, against 7.2 in `Sum02`. This is consistent with `Table::cell`
+copying the cell into its `Result` before the caller matches on it. Typed column access
+avoids the copy.
 
 ## Binary operations
 
@@ -536,21 +594,21 @@ six-byte string `needle`, appended after a 64 KiB buffer.
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| encode 64 KiB as hex | 52.3 µs | 2.96 µs | ×17.67 |
-| decode 128 KiB of hex | 21.0 µs | 3.00 µs | ×7.00 |
-| write 4,096 big-endian `u64` values | 1.69 µs | 2.33 µs | ×0.73 |
-| read 4,096 big-endian `u64` values | 1.80 µs | 2.36 µs | ×0.77 |
-| find the tail sequence | 62.4 µs | 1.08 µs | ×57.53 |
+| encode 64 KiB as hex | 52.5 µs | 1.79 µs | ×29.28 |
+| decode 128 KiB of hex | 22.0 µs | 3.43 µs | ×6.43 |
+| write 4,096 big-endian `u64` values | 1.73 µs | 2.42 µs | ×0.72 |
+| read 4,096 big-endian `u64` values | 1.93 µs | 2.40 µs | ×0.81 |
+| find the tail sequence | 65.6 µs | 1.14 µs | ×57.78 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| encode 64 KiB as hex | 293 µs | 3.18 µs | ×92.37 |
-| decode 128 KiB of hex | 23.8 µs | 8.11 µs | ×2.93 |
-| write 4,096 big-endian `u64` values | 2.88 µs | 2.88 µs | ×1.00 |
-| read 4,096 big-endian `u64` values | 2.88 µs | 2.52 µs | ×1.14 |
-| find the tail sequence | 122 µs | 1.27 µs | ×96.45 |
+| encode 64 KiB as hex | 293 µs | 3.16 µs | ×92.95 |
+| decode 128 KiB of hex | 23.7 µs | 8.14 µs | ×2.91 |
+| write 4,096 big-endian `u64` values | 2.88 µs | 2.90 µs | ×0.99 |
+| read 4,096 big-endian `u64` values | 2.89 µs | 2.52 µs | ×1.14 |
+| find the tail sequence | 122 µs | 1.22 µs | ×100.02 |
 
 Rust uses the safe APIs of `hex-simd` and `memchr`; its cursor arithmetic remains
 bounds checked. The C++ byte finder is a naive scan, so its time is **O(h n)** in the
@@ -587,27 +645,27 @@ The percent-encoded decoder input is larger than the named source size.
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| JSON string encode, 4 KiB | 6.72 µs | 1.39 µs | ×4.85 |
-| JSON string encode, 64 KiB | 104 µs | 25.8 µs | ×4.04 |
-| URI component encode, 4 KiB | 7.31 µs | 4.74 µs | ×1.54 |
-| URI component encode, 64 KiB | 117 µs | 76.6 µs | ×1.53 |
-| URI component decode, 4 KiB | 3.14 µs | 6.94 µs | ×0.45 |
-| URI component decode, 64 KiB | 50.1 µs | 109 µs | ×0.46 |
-| XML entity escape, 4 KiB | 5.45 µs | 3.58 µs | ×1.52 |
-| XML entity escape, 64 KiB | 85.9 µs | 57.0 µs | ×1.51 |
+| JSON string encode, 4 KiB | 6.70 µs | 1.73 µs | ×3.87 |
+| JSON string encode, 64 KiB | 127 µs | 25.9 µs | ×4.89 |
+| URI component encode, 4 KiB | 7.19 µs | 5.38 µs | ×1.34 |
+| URI component encode, 64 KiB | 181 µs | 86.4 µs | ×2.09 |
+| URI component decode, 4 KiB | 3.29 µs | 7.40 µs | ×0.44 |
+| URI component decode, 64 KiB | 53.3 µs | 116 µs | ×0.46 |
+| XML entity escape, 4 KiB | 5.44 µs | 4.34 µs | ×1.25 |
+| XML entity escape, 64 KiB | 89.6 µs | 69.1 µs | ×1.30 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| JSON string encode, 4 KiB | 7.72 µs | 2.33 µs | ×3.32 |
-| JSON string encode, 64 KiB | 120 µs | 35.3 µs | ×3.41 |
-| URI component encode, 4 KiB | 8.22 µs | 6.16 µs | ×1.33 |
-| URI component encode, 64 KiB | 132 µs | 98.6 µs | ×1.34 |
-| URI component decode, 4 KiB | 4.56 µs | 8.72 µs | ×0.52 |
-| URI component decode, 64 KiB | 70.5 µs | 138 µs | ×0.51 |
-| XML entity escape, 4 KiB | 7.05 µs | 4.45 µs | ×1.59 |
-| XML entity escape, 64 KiB | 108 µs | 70.8 µs | ×1.52 |
+| JSON string encode, 4 KiB | 7.69 µs | 1.24 µs | ×6.22 |
+| JSON string encode, 64 KiB | 139 µs | 19.7 µs | ×7.08 |
+| URI component encode, 4 KiB | 8.69 µs | 6.06 µs | ×1.43 |
+| URI component encode, 64 KiB | 190 µs | 95.7 µs | ×1.99 |
+| URI component decode, 4 KiB | 5.33 µs | 9.17 µs | ×0.58 |
+| URI component decode, 64 KiB | 85.0 µs | 165 µs | ×0.52 |
+| XML entity escape, 4 KiB | 6.91 µs | 4.48 µs | ×1.54 |
+| XML entity escape, 64 KiB | 108 µs | 71.6 µs | ×1.51 |
 
 URI decoding is the one measured text path where the Rust implementation
 takes longer; its timing includes syntax validation and UTF-8 validation that the C++
@@ -690,6 +748,20 @@ The C++ borrowed-buffer result applies to the measured GD `1bba194`. The pinned 
 `99f5ec6` [allocates on the first write](../port/cpp-gd-issues.md#txt-8-string_transport-never-uses-the-buffer-it-borrows)
 and never uses the borrowed buffer.
 
+**Core Ultra**, measured on 2026-12-26 with `gd-rs` commit `e54b3d0`, GD `99f5ec6`, GCC
+13.3.0 with libstdc++ and `-flto`, rustc 1.101.0, and otherwise the same flags. C++
+values are medians of three repetitions, Rust values are Criterion means, and each
+process was pinned:
+
+| Case | P-core C++ | P-core Rust | C++/Rust | E-core C++ | E-core Rust | C++/Rust |
+|---|---:|---:|---:|---:|---:|---:|
+| Borrowed 150-byte stack buffer | no result | 3.39 ns | n/a | no result | 6.57 ns | n/a |
+| Owned storage, exact-size allocation per append | 67.0 ns | 158 ns | ×0.42 | 66.5 ns | 164 ns | ×0.40 |
+| Standard library string (`std::string` / `String`) | 32.1 ns | 69.5 ns | ×0.46 | 32.1 ns | 70.9 ns | ×0.45 |
+
+The C++ borrowed case has no result because the benchmark checks that the text is in the
+borrowed buffer and stops when GD has moved it to the heap.
+
 ## Compiled expressions
 
 Benchmark sources: [Rust compile and evaluate benchmarks](../../benches/expression.rs#L14-L50) ·
@@ -712,17 +784,17 @@ result into `Value`.
 
 | Formula | C++ compile | Rust compile | Rust/C++ compile | C++ evaluate | Rust evaluate | Rust/C++ evaluate |
 |---|---:|---:|---:|---:|---:|---:|
-| `x + y * 2` | 109 ns | 661 ns | ×0.17 | 85.1 ns | 151 ns | ×0.56 |
-| `abs(x - y) + max(x, y)` | 152 ns | 1.19 µs | ×0.13 | 188 ns | 332 ns | ×0.57 |
-| `x > y && x < 100` | 121 ns | 848 ns | ×0.14 | 114 ns | 124 ns | ×0.92 |
+| `x + y * 2` | 109 ns | 674 ns | ×0.16 | 72.1 ns | 151 ns | ×0.48 |
+| `abs(x - y) + max(x, y)` | 161 ns | 1.21 µs | ×0.13 | 188 ns | 351 ns | ×0.54 |
+| `x > y && x < 100` | 124 ns | 850 ns | ×0.15 | 105 ns | 125 ns | ×0.84 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Formula | C++ compile | Rust compile | Rust/C++ compile | C++ evaluate | Rust evaluate | Rust/C++ evaluate |
 |---|---:|---:|---:|---:|---:|---:|
-| `x + y * 2` | 137 ns | 743 ns | ×0.18 | 99.5 ns | 143 ns | ×0.69 |
-| `abs(x - y) + max(x, y)` | 189 ns | 1.41 µs | ×0.13 | 211 ns | 348 ns | ×0.61 |
-| `x > y && x < 100` | 156 ns | 975 ns | ×0.16 | 130 ns | 115 ns | ×1.13 |
+| `x + y * 2` | 120 ns | 732 ns | ×0.16 | 83.6 ns | 142 ns | ×0.59 |
+| `abs(x - y) + max(x, y)` | 174 ns | 1.36 µs | ×0.13 | 200 ns | 348 ns | ×0.57 |
+| `x > y && x < 100` | 136 ns | 955 ns | ×0.14 | 111 ns | 114 ns | ×0.97 |
 
 The C++ compiled form is a postfix token vector; Rust uses a Rhai AST. Parsing and
 compilation are **O(source bytes)** for these straight-line formulas. Evaluation is
@@ -755,17 +827,17 @@ regions begin with an already constructed table.
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| table JSON, 10,000 rows | 460 µs | 766 µs | ×0.60 |
-| table CSV, 10,000 rows | 525 µs | 286 µs | ×1.83 |
-| URI and JSON for 11 arguments | 0.969 µs | 0.521 µs | ×1.86 |
+| table JSON, 10,000 rows | 623 µs | 536 µs | ×1.16 |
+| table CSV, 10,000 rows | 562 µs | 304 µs | ×1.85 |
+| URI and JSON for 11 arguments | 1.03 µs | 565 ns | ×1.82 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Workload | C++ | Rust | Rust/C++ |
 |---|---:|---:|---:|
-| table JSON, 10,000 rows | 550 µs | 629 µs | ×0.88 |
-| table CSV, 10,000 rows | 495 µs | 369 µs | ×1.34 |
-| URI and JSON for 11 arguments | 1.032 µs | 0.649 µs | ×1.59 |
+| table JSON, 10,000 rows | 560 µs | 472 µs | ×1.19 |
+| table CSV, 10,000 rows | 516 µs | 333 µs | ×1.55 |
+| URI and JSON for 11 arguments | 1.07 µs | 610 ns | ×1.76 |
 
 The Rust table writers stream into one output buffer. JSON uses `serde_json` for
 scalar escaping; CSV uses the `csv` state machine and stack-backed `itoa`/`ryu`
@@ -778,12 +850,13 @@ them. All three workloads are **O(values + output bytes)**.
 Benchmark sources: [Rust `query`](../../benches/sqlite.rs#L41-L70) ·
 [C++ `QueryTableSchema`](../../benches/cpp-reference/sqlite_benchmark.cpp#L109-L119)
 
-In the measured revisions, the C++ fixture used bundled SQLite 3.53.2 and Rust used SQLite
-3.51.3 from `libsqlite3-sys` 0.37. The current lockfile bundles SQLite 3.53.2 through
-`libsqlite3-sys` 0.38.2. Both fixtures use the same in-memory table with columns
-`id INTEGER`, `group_name TEXT`, and `value INTEGER`. Setup and inserts occur outside
-the timed region. Timing includes statement preparation, row stepping, SQLite storage-
-class validation, owned text copies, and materialization into typed column vectors.
+The C++ fixture uses bundled SQLite 3.53.2. The Core Ultra Rust results use the same
+version through `libsqlite3-sys` 0.38.2, as in the current lockfile; the M3 Max Rust
+results used SQLite 3.51.3 from `libsqlite3-sys` 0.37. Both fixtures use the same
+in-memory table with columns `id INTEGER`, `group_name TEXT`, and `value INTEGER`. Setup
+and inserts occur outside the timed region. Timing includes statement preparation, row
+stepping, SQLite storage- class validation, owned text copies, and materialization into
+typed column vectors.
 
 GD's SQLite record wrapper is not a valid comparison target because of its
 [ownership, lifetime, deletion, and `BLOB` classification defects](../port/cpp-gd-issues.md#sqlite).
@@ -807,17 +880,17 @@ Central estimates:
 
 | Rows | C++ | Rust | Rust/C++ |
 |---:|---:|---:|---:|
-| 100 | 7.69 µs | 10.3 µs | ×0.75 |
-| 1,000 | 67.8 µs | 86.8 µs | ×0.78 |
-| 10,000 | 667 µs | 857 µs | ×0.78 |
+| 100 | 8.12 µs | 9.69 µs | ×0.84 |
+| 1,000 | 72.5 µs | 82.7 µs | ×0.88 |
+| 10,000 | 715 µs | 808 µs | ×0.89 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Rows | C++ | Rust | Rust/C++ |
 |---:|---:|---:|---:|
-| 100 | 9.56 µs | 12.4 µs | ×0.77 |
-| 1,000 | 84.5 µs | 102 µs | ×0.83 |
-| 10,000 | 838 µs | 986 µs | ×0.85 |
+| 100 | 9.68 µs | 11.5 µs | ×0.84 |
+| 1,000 | 86.5 µs | 90.9 µs | ×0.95 |
+| 10,000 | 834 µs | 887 µs | ×0.94 |
 
 Both implementations are **O(rows + copied text bytes)** time and retain
 **O(rows + copied text bytes)** result space. The C++ figures are medians from three

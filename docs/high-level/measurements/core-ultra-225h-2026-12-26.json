@@ -1,0 +1,3140 @@
+{
+ "date": "2026-12-26",
+ "host": {
+  "cpu": "Intel Core Ultra 5 225H, 14 CPUs",
+  "os": "Ubuntu 24.04.5, Linux 7.0.0-42",
+  "governor": "powersave, balance_performance, turbo on",
+  "cpp": "GCC 13.3.0",
+  "rust": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "rust_nightly": "rustc 1.103.0-nightly (6f5af70d5 2026-12-25)"
+ },
+ "gd": "99f5ec6",
+ "harness": "C++: Google Benchmark, min_time 1 s, 3 repetitions, median CPU time. Rust: Criterion mean [estimate, 95% lower, 95% upper]. Pinned with taskset; parallel cases unpinned.",
+ "conditions": {
+  "cpu0": "mean 4.62 GHz of 4.9; package 99-100 C mean, 105 C max; core throttle count rose in 304 of 311 and 227 of 245 five-second samples",
+  "cpu4": "mean 4.29-4.30 GHz of 4.4; throttle count rose in 1 of 345 and 0 of 252 samples",
+  "cpp_wall_over_cpu_max": 1.013,
+  "other_load": "short-lived unrelated system processes"
+ },
+ "run1": {
+  "gd_rs": "e54b3d0",
+  "results": {
+   "cpu0": {
+    "cpp_median_cpu_ns": {
+     "AppendRows/10": 233.48,
+     "AppendRows/100": 1807.5,
+     "AppendRows/1000": 17082.0,
+     "AppendRows/10000": 167950.0,
+     "AppendRowsPrepared": 116560.0,
+     "BorrowString/32768": 0.30811,
+     "BorrowString/4096": 0.30921,
+     "BorrowString/512": 0.30861,
+     "BorrowString/64": 0.31348,
+     "BorrowString/8": 0.31444,
+     "BuildUriIndex": 31.021,
+     "ColumnScan": 149680.0,
+     "CompileFunction": 165.62,
+     "CompileLogical": 124.03,
+     "CompileShort": 110.51,
+     "ConstructInteger": 0.21439,
+     "ConstructString/32768": 527.68,
+     "ConstructString/4096": 33.966,
+     "ConstructString/512": 8.8975,
+     "ConstructString/64": 8.0226,
+     "ConstructString/8": 6.9104,
+     "EvaluateFunction": 193.33,
+     "EvaluateLogical": 105.82,
+     "EvaluateShort": 74.309,
+     "FindLast": 65599.0,
+     "FormatCsv/10000": 555460.0,
+     "FormatJson/10000": 631510.0,
+     "FormatUriJson": 1018.2,
+     "HexDecode/65536": 22044.0,
+     "HexEncode/65536": 52490.0,
+     "JsonEncode/4096": 6949.0,
+     "JsonEncode/65536": 130820.0,
+     "MixedNumeric/Average/f32": 40137000.0,
+     "MixedNumeric/Average/f64": 40957000.0,
+     "MixedNumeric/Average/i32": 13548000.0,
+     "MixedNumeric/Average/u16": 14114000.0,
+     "MixedNumeric/Average/u64": 14160000.0,
+     "MixedNumeric/Average/u8": 14117000.0,
+     "MixedNumeric/HarvestCost/u8": 17405000.0,
+     "MixedNumeric/Maximum/f32": 31873000.0,
+     "MixedNumeric/Maximum/f64": 31250000.0,
+     "MixedNumeric/Maximum/i32": 14257000.0,
+     "MixedNumeric/Maximum/u16": 14135000.0,
+     "MixedNumeric/Maximum/u64": 14118000.0,
+     "MixedNumeric/Maximum/u8": 14108000.0,
+     "MixedNumeric/MaximumReusedHarvest/u8": 211920.0,
+     "MixedNumeric/Median/f32": 46939000.0,
+     "MixedNumeric/Median/f64": 60751000.0,
+     "MixedNumeric/Median/i32": 43807000.0,
+     "MixedNumeric/Median/u16": 47312000.0,
+     "MixedNumeric/Median/u64": 59698000.0,
+     "MixedNumeric/Median/u8": 41057000.0,
+     "MixedNumeric/MedianReusedHarvest/u8": 26110000.0,
+     "MixedNumericBuild10M": 305290000.0,
+     "NamedCellScan": 786610.0,
+     "OpenSchemaAppendTwoFields/100": 4826.2,
+     "OpenSchemaAppendTwoFields/1000": 46944.0,
+     "OpenSchemaAppendTwoFields/10000": 505700.0,
+     "OpenSchemaLookupTwoFields/100": 1959.6,
+     "OpenSchemaLookupTwoFields/1000": 20057.0,
+     "OpenSchemaLookupTwoFields/10000": 200690.0,
+     "OpenSchemaLookupTwoFields/100000": 2024900.0,
+     "OpenSchemaWideBuildAdd": 18060000.0,
+     "OpenSchemaWideBuildSet": 2056500000.0,
+     "OpenSchemaWideLookupAll": 2045800000.0,
+     "PriceTotal/10000000/AoSCompiler": 14714000.0,
+     "PriceTotal/10000000/AoSUnrolled16": 12703000.0,
+     "ReadU64BE": 1928.1,
+     "ReadUriByIndex": 58.088,
+     "ReadUriByName": 195.43,
+     "RowSortSelection/100": 13695.0,
+     "RowSortSelection/1000": 1066600.0,
+     "RowSortSelection/5000": 25433000.0,
+     "SQLite/QueryTable/schema/100": 8117.6,
+     "SQLite/QueryTable/schema/1000": 72508.0,
+     "SQLite/QueryTable/schema/10000": 715410.0,
+     "StringTransport/NoBuffer": 67.017,
+     "StringTransport/StdString": 32.085,
+     "TableDto/Sum01_RowIterator": 124460.0,
+     "TableDto/Sum02_IndexedNullCheck": 122990.0,
+     "TableDto/Sum03_IndexedNoNullCheck": 110930.0,
+     "TableDto/Sum04_StructThreeValues": 31463.0,
+     "TableDto/Sum05_StructFourValues": 8521.7,
+     "TableDto/SumSpecial_CastNoNullCheck": 93824.0,
+     "UriDecode/4096": 3310.7,
+     "UriDecode/65536": 53747.0,
+     "UriEncode/4096": 7592.0,
+     "UriEncode/65536": 184180.0,
+     "WriteU64BE": 1734.0,
+     "XmlEscape/4096": 5400.5,
+     "XmlEscape/65536": 88793.0,
+     "LTO/TableDto/Sum01_RowIterator": 48296.0,
+     "LTO/TableDto/Sum02_IndexedNullCheck": 48389.0,
+     "LTO/TableDto/Sum03_IndexedNoNullCheck": 48197.0,
+     "LTO/TableDto/Sum04_StructThreeValues": 17913.0,
+     "LTO/TableDto/Sum05_StructFourValues": 4966.5,
+     "LTO/TableDto/SumSpecial_CastNoNullCheck": 35989.0
+    },
+    "rust_mean_ns": {
+     "Arguments/BuildUriAHashIndex": [
+      140.76,
+      140.05,
+      141.83
+     ],
+     "Arguments/ReadUriByAHash": [
+      111.44,
+      110.92,
+      112.03
+     ],
+     "Arguments/ReadUriByName": [
+      79.374,
+      78.556,
+      80.268
+     ],
+     "Arguments/ReadUriByPosition": [
+      16.109,
+      15.96,
+      16.28
+     ],
+     "Binary/FindLast/65542": [
+      1137.7,
+      1130.9,
+      1145.6
+     ],
+     "Binary/Hex/decode/65536": [
+      3535.0,
+      3494.7,
+      3581.5
+     ],
+     "Binary/Hex/encode/65536": [
+      1994.0,
+      1985.7,
+      2004.1
+     ],
+     "Binary/ReadU64BE/4096": [
+      2431.0,
+      2401.3,
+      2481.3
+     ],
+     "Binary/WriteU64BE/4096": [
+      2454.1,
+      2445.8,
+      2464.2
+     ],
+     "ConstructInteger": [
+      6.0405,
+      6.0169,
+      6.0662
+     ],
+     "Expression/Compile/function": [
+      1227.6,
+      1218.1,
+      1239.6
+     ],
+     "Expression/Compile/logical": [
+      895.15,
+      886.82,
+      904.86
+     ],
+     "Expression/Compile/short": [
+      679.27,
+      674.48,
+      685.19
+     ],
+     "Expression/Evaluate/function": [
+      352.64,
+      347.36,
+      359.13
+     ],
+     "Expression/Evaluate/logical": [
+      124.48,
+      124.01,
+      125.05
+     ],
+     "Expression/Evaluate/short": [
+      153.86,
+      153.31,
+      154.47
+     ],
+     "Format/Arguments/UriJson": [
+      543.5,
+      539.82,
+      548.52
+     ],
+     "Format/Table/Csv/10000": [
+      687480.0,
+      685570.0,
+      689700.0
+     ],
+     "Format/Table/Json/10000": [
+      531910.0,
+      530020.0,
+      534360.0
+     ],
+     "SQLite/QueryTable/schema/100": [
+      10457.0,
+      10303.0,
+      10691.0
+     ],
+     "SQLite/QueryTable/schema/1000": [
+      86965.0,
+      86000.0,
+      88107.0
+     ],
+     "SQLite/QueryTable/schema/10000": [
+      854170.0,
+      848720.0,
+      860300.0
+     ],
+     "StringTransport/Buffer": [
+      3.3923,
+      3.3611,
+      3.4264
+     ],
+     "StringTransport/NoBuffer": [
+      158.26,
+      157.79,
+      158.8
+     ],
+     "StringTransport/String": [
+      69.506,
+      69.176,
+      69.916
+     ],
+     "Table/AppendRows/10": [
+      612.35,
+      608.07,
+      617.33
+     ],
+     "Table/AppendRows/100": [
+      4533.8,
+      4484.8,
+      4589.2
+     ],
+     "Table/AppendRows/1000": [
+      43287.0,
+      42942.0,
+      43695.0
+     ],
+     "Table/AppendRows/10000": [
+      443200.0,
+      439950.0,
+      447050.0
+     ],
+     "Table/AppendRowsPrepared/10000": [
+      280520.0,
+      278840.0,
+      282610.0
+     ],
+     "Table/ColumnScan/100000": [
+      91263.0,
+      90754.0,
+      91821.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/f32": [
+      5337000.0,
+      5231400.0,
+      5455900.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/f64": [
+      4756700.0,
+      4734300.0,
+      4777500.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/i32": [
+      1735300.0,
+      1730600.0,
+      1741200.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u16": [
+      1920300.0,
+      1857500.0,
+      1981300.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u64": [
+      2903400.0,
+      2894100.0,
+      2913300.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u8": [
+      1077000.0,
+      1074100.0,
+      1079900.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/f32": [
+      5419900.0,
+      5322800.0,
+      5531100.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/f64": [
+      4892400.0,
+      4855600.0,
+      4933200.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/i32": [
+      1668300.0,
+      1658800.0,
+      1680300.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u16": [
+      1578900.0,
+      1552500.0,
+      1604900.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u64": [
+      2896500.0,
+      2884000.0,
+      2909700.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u8": [
+      1078100.0,
+      1075300.0,
+      1081400.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/f32": [
+      21213000.0,
+      21182000.0,
+      21243000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/f64": [
+      23196000.0,
+      22853000.0,
+      23578000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/i32": [
+      10036000.0,
+      9807000.0,
+      10262000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u16": [
+      9545400.0,
+      9436700.0,
+      9667700.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u64": [
+      12222000.0,
+      11742000.0,
+      12627000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u8": [
+      9188200.0,
+      9104800.0,
+      9287800.0
+     ],
+     "Table/MixedNumeric/10000000/Build/Table": [
+      460320000.0,
+      457560000.0,
+      463000000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/f32": [
+      8536400.0,
+      8501200.0,
+      8572200.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/f64": [
+      8780400.0,
+      8644300.0,
+      8947900.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/i32": [
+      1553600.0,
+      1541900.0,
+      1569600.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u16": [
+      1054000.0,
+      1043400.0,
+      1064400.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u64": [
+      3206900.0,
+      3166900.0,
+      3271400.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u8": [
+      211790.0,
+      210980.0,
+      212820.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/f32": [
+      1509200.0,
+      1506200.0,
+      1512000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/f64": [
+      3098600.0,
+      3065500.0,
+      3138400.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/i32": [
+      1467200.0,
+      1465700.0,
+      1468800.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/u16": [
+      1045900.0,
+      1042000.0,
+      1050200.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/u64": [
+      6487300.0,
+      6457500.0,
+      6538200.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/u8": [
+      215520.0,
+      215230.0,
+      215890.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/f32": [
+      8513600.0,
+      8494800.0,
+      8532100.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/f64": [
+      8723000.0,
+      8679700.0,
+      8764200.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/i32": [
+      1558200.0,
+      1552500.0,
+      1564100.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u16": [
+      1050900.0,
+      1035300.0,
+      1072400.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u64": [
+      3179600.0,
+      3168000.0,
+      3190400.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u8": [
+      214600.0,
+      213900.0,
+      215350.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/f32": [
+      23278000.0,
+      23180000.0,
+      23381000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/f64": [
+      25016000.0,
+      24717000.0,
+      25307000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/i32": [
+      9979500.0,
+      9835700.0,
+      10156000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u16": [
+      10327000.0,
+      10268000.0,
+      10389000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u64": [
+      13310000.0,
+      12807000.0,
+      13668000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u8": [
+      10423000.0,
+      10356000.0,
+      10492000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/f32": [
+      33270000.0,
+      33192000.0,
+      33349000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/f64": [
+      49561000.0,
+      48993000.0,
+      50236000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/i32": [
+      28909000.0,
+      28726000.0,
+      29091000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u16": [
+      16232000.0,
+      16205000.0,
+      16264000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u64": [
+      44260000.0,
+      44064000.0,
+      44502000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u8": [
+      28056000.0,
+      28035000.0,
+      28076000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/f32": [
+      28373000.0,
+      28021000.0,
+      28823000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/f64": [
+      45062000.0,
+      44920000.0,
+      45226000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/i32": [
+      26389000.0,
+      26238000.0,
+      26624000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u16": [
+      11743000.0,
+      11666000.0,
+      11820000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u64": [
+      44485000.0,
+      44318000.0,
+      44650000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u8": [
+      23675000.0,
+      23664000.0,
+      23686000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/f32": [
+      34085000.0,
+      33835000.0,
+      34433000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/f64": [
+      47665000.0,
+      47371000.0,
+      47986000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/i32": [
+      31860000.0,
+      31563000.0,
+      32315000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u16": [
+      20503000.0,
+      20377000.0,
+      20646000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u64": [
+      46530000.0,
+      46259000.0,
+      46873000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u8": [
+      32151000.0,
+      32025000.0,
+      32278000.0
+     ],
+     "Table/NamedCellScan/100000": [
+      1024900.0,
+      1017000.0,
+      1034100.0
+     ],
+     "Table/NullableU32/10000000/Maximum/Stable/nullable-Vec-Option-u32": [
+      3824300.0,
+      3818000.0,
+      3832300.0
+     ],
+     "Table/NullableU32/10000000/Maximum/Stable/required-Vec-u32": [
+      1747100.0,
+      1742600.0,
+      1752100.0
+     ],
+     "Table/NullableU32/10000000/Maximum/StdSimd/nullable-Vec-Option-u32": [
+      4999100.0,
+      4986700.0,
+      5012300.0
+     ],
+     "Table/NullableU32/10000000/Maximum/StdSimd/required-Vec-u32": [
+      1582900.0,
+      1580100.0,
+      1586100.0
+     ],
+     "Table/OpenSchema/AppendTwoFields/100": [
+      8871.0,
+      8832.2,
+      8913.5
+     ],
+     "Table/OpenSchema/AppendTwoFields/1000": [
+      95222.0,
+      94812.0,
+      95659.0
+     ],
+     "Table/OpenSchema/AppendTwoFields/10000": [
+      957570.0,
+      951710.0,
+      965610.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/100": [
+      12098.0,
+      12020.0,
+      12195.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/1000": [
+      128730.0,
+      128130.0,
+      129370.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/10000": [
+      1311200.0,
+      1298900.0,
+      1327700.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/100": [
+      1549.5,
+      1542.6,
+      1558.1
+     ],
+     "Table/OpenSchema/LookupTwoFields/1000": [
+      15670.0,
+      15504.0,
+      15873.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/10000": [
+      160630.0,
+      159550.0,
+      161760.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/100000": [
+      1674500.0,
+      1658500.0,
+      1692600.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/BuildAtomic": [
+      73710000.0,
+      73219000.0,
+      74507000.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/BuildLate": [
+      76469000.0,
+      76215000.0,
+      76726000.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/LookupAll": [
+      26461000.0,
+      26380000.0,
+      26549000.0
+     ],
+     "Table/PriceTotal/10000000/TypedSoA": [
+      9247300.0,
+      9237300.0,
+      9255800.0
+     ],
+     "Table/RowOrder/100": [
+      500.15,
+      497.47,
+      503.16
+     ],
+     "Table/RowOrder/1000": [
+      7670.9,
+      7633.0,
+      7724.7
+     ],
+     "Table/RowOrder/5000": [
+      45027.0,
+      44757.0,
+      45338.0
+     ],
+     "TableDto/Sum01_RowIterator": [
+      121580.0,
+      119810.0,
+      123690.0
+     ],
+     "TableDto/Sum02_IndexedNullCheck": [
+      102110.0,
+      100080.0,
+      105110.0
+     ],
+     "TableDto/Sum03_IndexedNoNullCheck": [
+      257410.0,
+      256490.0,
+      258410.0
+     ],
+     "TableDto/Sum04_TypedNullableColumns": [
+      7382.6,
+      7345.7,
+      7441.6
+     ],
+     "TableDto/Sum05_TypedRequiredColumns": [
+      2852.5,
+      2832.7,
+      2875.7
+     ],
+     "Text/JsonEncode/4096": [
+      1647.3,
+      1642.2,
+      1654.2
+     ],
+     "Text/JsonEncode/65536": [
+      26576.0,
+      26465.0,
+      26701.0
+     ],
+     "Text/UriDecode/4096": [
+      7377.9,
+      7359.5,
+      7397.8
+     ],
+     "Text/UriDecode/65536": [
+      117750.0,
+      117140.0,
+      118540.0
+     ],
+     "Text/UriEncode/4096": [
+      5244.6,
+      5209.0,
+      5305.9
+     ],
+     "Text/UriEncode/65536": [
+      83668.0,
+      82674.0,
+      84854.0
+     ],
+     "Text/XmlEscape/4096": [
+      4291.4,
+      4275.2,
+      4309.7
+     ],
+     "Text/XmlEscape/65536": [
+      69031.0,
+      68674.0,
+      69463.0
+     ],
+     "ValueString/BorrowString/32768": [
+      6.4653,
+      6.4284,
+      6.5059
+     ],
+     "ValueString/BorrowString/4096": [
+      6.5028,
+      6.4682,
+      6.5407
+     ],
+     "ValueString/BorrowString/512": [
+      6.5105,
+      6.4766,
+      6.5465
+     ],
+     "ValueString/BorrowString/64": [
+      6.5056,
+      6.4733,
+      6.54
+     ],
+     "ValueString/BorrowString/8": [
+      6.4993,
+      6.4625,
+      6.5423
+     ],
+     "ValueString/ConstructString/32768": [
+      563.48,
+      562.73,
+      564.57
+     ],
+     "ValueString/ConstructString/4096": [
+      62.023,
+      61.748,
+      62.352
+     ],
+     "ValueString/ConstructString/512": [
+      9.0211,
+      8.9171,
+      9.1458
+     ],
+     "ValueString/ConstructString/64": [
+      6.1774,
+      6.0908,
+      6.2808
+     ],
+     "ValueString/ConstructString/8": [
+      6.4367,
+      6.3973,
+      6.4787
+     ]
+    }
+   },
+   "cpu4": {
+    "cpp_median_cpu_ns": {
+     "AppendRows/10": 251.35,
+     "AppendRows/100": 1862.2,
+     "AppendRows/1000": 17775.0,
+     "AppendRows/10000": 176720.0,
+     "AppendRowsPrepared": 119760.0,
+     "BorrowString/32768": 0.35067,
+     "BorrowString/4096": 0.35076,
+     "BorrowString/512": 0.35048,
+     "BorrowString/64": 0.35061,
+     "BorrowString/8": 0.35081,
+     "BuildUriIndex": 38.709,
+     "ColumnScan": 234290.0,
+     "CompileFunction": 173.38,
+     "CompileLogical": 135.97,
+     "CompileShort": 119.89,
+     "ConstructInteger": 0.23566,
+     "ConstructString/32768": 560.31,
+     "ConstructString/4096": 90.273,
+     "ConstructString/512": 11.612,
+     "ConstructString/64": 8.6453,
+     "ConstructString/8": 7.9552,
+     "EvaluateFunction": 195.84,
+     "EvaluateLogical": 112.35,
+     "EvaluateShort": 83.048,
+     "FindLast": 122430.0,
+     "FormatCsv/10000": 493270.0,
+     "FormatJson/10000": 551060.0,
+     "FormatUriJson": 1100.8,
+     "HexDecode/65536": 23692.0,
+     "HexEncode/65536": 293390.0,
+     "JsonEncode/4096": 7713.1,
+     "JsonEncode/65536": 141260.0,
+     "MixedNumeric/Average/f32": 28229000.0,
+     "MixedNumeric/Average/f64": 28263000.0,
+     "MixedNumeric/Average/i32": 12009000.0,
+     "MixedNumeric/Average/u16": 12168000.0,
+     "MixedNumeric/Average/u64": 11965000.0,
+     "MixedNumeric/Average/u8": 12127000.0,
+     "MixedNumeric/HarvestCost/u8": 18439000.0,
+     "MixedNumeric/Maximum/f32": 23555000.0,
+     "MixedNumeric/Maximum/f64": 23553000.0,
+     "MixedNumeric/Maximum/i32": 12002000.0,
+     "MixedNumeric/Maximum/u16": 12147000.0,
+     "MixedNumeric/Maximum/u64": 12054000.0,
+     "MixedNumeric/Maximum/u8": 12167000.0,
+     "MixedNumeric/MaximumReusedHarvest/u8": 178870.0,
+     "MixedNumeric/Median/f32": 36719000.0,
+     "MixedNumeric/Median/f64": 51904000.0,
+     "MixedNumeric/Median/i32": 35012000.0,
+     "MixedNumeric/Median/u16": 53473000.0,
+     "MixedNumeric/Median/u64": 52720000.0,
+     "MixedNumeric/Median/u8": 43161000.0,
+     "MixedNumeric/MedianReusedHarvest/u8": 29730000.0,
+     "MixedNumericBuild10M": 349670000.0,
+     "NamedCellScan": 848930.0,
+     "OpenSchemaAppendTwoFields/100": 5734.8,
+     "OpenSchemaAppendTwoFields/1000": 56621.0,
+     "OpenSchemaAppendTwoFields/10000": 565450.0,
+     "OpenSchemaLookupTwoFields/100": 2389.8,
+     "OpenSchemaLookupTwoFields/1000": 23736.0,
+     "OpenSchemaLookupTwoFields/10000": 237630.0,
+     "OpenSchemaLookupTwoFields/100000": 2714600.0,
+     "OpenSchemaWideBuildAdd": 18854000.0,
+     "OpenSchemaWideBuildSet": 2434600000.0,
+     "OpenSchemaWideLookupAll": 2421900000.0,
+     "PriceTotal/10000000/AoSCompiler": 12383000.0,
+     "PriceTotal/10000000/AoSUnrolled16": 12646000.0,
+     "ReadU64BE": 2886.3,
+     "ReadUriByIndex": 77.322,
+     "ReadUriByName": 202.88,
+     "RowSortSelection/100": 18070.0,
+     "RowSortSelection/1000": 1586700.0,
+     "RowSortSelection/5000": 38713000.0,
+     "SQLite/QueryTable/schema/100": 9681.7,
+     "SQLite/QueryTable/schema/1000": 86463.0,
+     "SQLite/QueryTable/schema/10000": 833820.0,
+     "StringTransport/NoBuffer": 66.497,
+     "StringTransport/StdString": 32.146,
+     "TableDto/Sum01_RowIterator": 128570.0,
+     "TableDto/Sum02_IndexedNullCheck": 128660.0,
+     "TableDto/Sum03_IndexedNoNullCheck": 124220.0,
+     "TableDto/Sum04_StructThreeValues": 42160.0,
+     "TableDto/Sum05_StructFourValues": 9382.8,
+     "TableDto/SumSpecial_CastNoNullCheck": 114260.0,
+     "UriDecode/4096": 5317.2,
+     "UriDecode/65536": 84664.0,
+     "UriEncode/4096": 8672.3,
+     "UriEncode/65536": 188540.0,
+     "WriteU64BE": 2881.9,
+     "XmlEscape/4096": 6915.0,
+     "XmlEscape/65536": 108050.0,
+     "LTO/TableDto/Sum01_RowIterator": 63770.0,
+     "LTO/TableDto/Sum02_IndexedNullCheck": 70296.0,
+     "LTO/TableDto/Sum03_IndexedNoNullCheck": 61652.0,
+     "LTO/TableDto/Sum04_StructThreeValues": 22736.0,
+     "LTO/TableDto/Sum05_StructFourValues": 4882.0,
+     "LTO/TableDto/SumSpecial_CastNoNullCheck": 51921.0
+    },
+    "rust_mean_ns": {
+     "Arguments/BuildUriAHashIndex": [
+      161.21,
+      161.12,
+      161.3
+     ],
+     "Arguments/ReadUriByAHash": [
+      199.8,
+      190.65,
+      209.17
+     ],
+     "Arguments/ReadUriByName": [
+      101.85,
+      100.12,
+      103.77
+     ],
+     "Arguments/ReadUriByPosition": [
+      36.11,
+      31.093,
+      41.435
+     ],
+     "Binary/FindLast/65542": [
+      1218.3,
+      1216.8,
+      1220.7
+     ],
+     "Binary/Hex/decode/65536": [
+      8145.7,
+      8130.3,
+      8173.1
+     ],
+     "Binary/Hex/encode/65536": [
+      3156.7,
+      3153.6,
+      3161.7
+     ],
+     "Binary/ReadU64BE/4096": [
+      2527.0,
+      2524.3,
+      2531.1
+     ],
+     "Binary/WriteU64BE/4096": [
+      2887.8,
+      2885.1,
+      2891.1
+     ],
+     "ConstructInteger": [
+      7.3255,
+      7.3199,
+      7.3342
+     ],
+     "Expression/Compile/function": [
+      1387.1,
+      1382.4,
+      1392.0
+     ],
+     "Expression/Compile/logical": [
+      953.93,
+      952.12,
+      955.7
+     ],
+     "Expression/Compile/short": [
+      724.14,
+      722.78,
+      725.59
+     ],
+     "Expression/Evaluate/function": [
+      342.11,
+      341.81,
+      342.43
+     ],
+     "Expression/Evaluate/logical": [
+      114.08,
+      113.91,
+      114.28
+     ],
+     "Expression/Evaluate/short": [
+      142.21,
+      142.05,
+      142.38
+     ],
+     "Format/Arguments/UriJson": [
+      622.92,
+      621.64,
+      624.32
+     ],
+     "Format/Table/Csv/10000": [
+      627650.0,
+      626120.0,
+      629190.0
+     ],
+     "Format/Table/Json/10000": [
+      470770.0,
+      469050.0,
+      472660.0
+     ],
+     "SQLite/QueryTable/schema/100": [
+      12156.0,
+      12138.0,
+      12177.0
+     ],
+     "SQLite/QueryTable/schema/1000": [
+      98242.0,
+      98097.0,
+      98405.0
+     ],
+     "SQLite/QueryTable/schema/10000": [
+      942490.0,
+      940400.0,
+      945560.0
+     ],
+     "StringTransport/Buffer": [
+      6.5687,
+      6.1042,
+      7.0054
+     ],
+     "StringTransport/NoBuffer": [
+      164.21,
+      163.71,
+      164.78
+     ],
+     "StringTransport/String": [
+      70.919,
+      70.785,
+      71.062
+     ],
+     "Table/AppendRows/10": [
+      622.99,
+      622.39,
+      623.6
+     ],
+     "Table/AppendRows/100": [
+      4764.7,
+      4759.7,
+      4770.3
+     ],
+     "Table/AppendRows/1000": [
+      46046.0,
+      46001.0,
+      46093.0
+     ],
+     "Table/AppendRows/10000": [
+      459740.0,
+      459340.0,
+      460160.0
+     ],
+     "Table/AppendRowsPrepared/10000": [
+      242250.0,
+      240950.0,
+      243550.0
+     ],
+     "Table/ColumnScan/100000": [
+      140630.0,
+      140520.0,
+      140740.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/f32": [
+      4780000.0,
+      4731300.0,
+      4866000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/f64": [
+      4753500.0,
+      4708700.0,
+      4833200.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/i32": [
+      2311600.0,
+      2218500.0,
+      2412200.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u16": [
+      2017500.0,
+      2004900.0,
+      2030100.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u64": [
+      2540300.0,
+      2536700.0,
+      2543400.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u8": [
+      1191400.0,
+      1189900.0,
+      1192900.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/f32": [
+      4742400.0,
+      4730700.0,
+      4756800.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/f64": [
+      4712000.0,
+      4709100.0,
+      4715200.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/i32": [
+      2453800.0,
+      2359900.0,
+      2543800.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u16": [
+      1921500.0,
+      1904600.0,
+      1938200.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u64": [
+      2538400.0,
+      2532100.0,
+      2544400.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u8": [
+      1197600.0,
+      1191400.0,
+      1207900.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/f32": [
+      23437000.0,
+      23412000.0,
+      23467000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/f64": [
+      24344000.0,
+      24322000.0,
+      24376000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/i32": [
+      14078000.0,
+      14066000.0,
+      14092000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u16": [
+      14077000.0,
+      14072000.0,
+      14082000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u64": [
+      14119000.0,
+      14110000.0,
+      14130000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u8": [
+      14072000.0,
+      14037000.0,
+      14135000.0
+     ],
+     "Table/MixedNumeric/10000000/Build/Table": [
+      477380000.0,
+      474110000.0,
+      480270000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/f32": [
+      4725600.0,
+      4717000.0,
+      4733900.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/f64": [
+      4753000.0,
+      4711700.0,
+      4831900.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/i32": [
+      2329100.0,
+      2242100.0,
+      2411600.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u16": [
+      1232200.0,
+      1219400.0,
+      1251700.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u64": [
+      2561800.0,
+      2548900.0,
+      2575500.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u8": [
+      178810.0,
+      178500.0,
+      179170.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/f32": [
+      2576900.0,
+      2467200.0,
+      2673900.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/f64": [
+      3062300.0,
+      3057100.0,
+      3067300.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/i32": [
+      1904500.0,
+      1824900.0,
+      1995100.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/u16": [
+      1180800.0,
+      1175400.0,
+      1186100.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/u64": [
+      4435100.0,
+      4428700.0,
+      4442000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/StdSimd/u8": [
+      155710.0,
+      155450.0,
+      156030.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/f32": [
+      4735600.0,
+      4721800.0,
+      4751100.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/f64": [
+      4711000.0,
+      4708500.0,
+      4713400.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/i32": [
+      2335100.0,
+      2234500.0,
+      2434300.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u16": [
+      1226600.0,
+      1222700.0,
+      1230100.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u64": [
+      2566200.0,
+      2551500.0,
+      2581500.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u8": [
+      177830.0,
+      177680.0,
+      177990.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/f32": [
+      23420000.0,
+      23412000.0,
+      23430000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/f64": [
+      23432000.0,
+      23427000.0,
+      23439000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/i32": [
+      14106000.0,
+      14089000.0,
+      14129000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u16": [
+      14074000.0,
+      14056000.0,
+      14093000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u64": [
+      14089000.0,
+      14064000.0,
+      14117000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u8": [
+      14058000.0,
+      14046000.0,
+      14071000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/f32": [
+      38945000.0,
+      38878000.0,
+      39026000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/f64": [
+      54574000.0,
+      54279000.0,
+      54886000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/i32": [
+      36765000.0,
+      36667000.0,
+      36868000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u16": [
+      22855000.0,
+      22609000.0,
+      23048000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u64": [
+      51658000.0,
+      51470000.0,
+      51888000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u8": [
+      24812000.0,
+      24703000.0,
+      24926000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/f32": [
+      26264000.0,
+      26161000.0,
+      26366000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/f64": [
+      45952000.0,
+      45756000.0,
+      46172000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/i32": [
+      24519000.0,
+      24475000.0,
+      24568000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u16": [
+      9431300.0,
+      9340900.0,
+      9594400.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u64": [
+      43842000.0,
+      43654000.0,
+      44044000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u8": [
+      11112000.0,
+      11078000.0,
+      11143000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/f32": [
+      37521000.0,
+      37451000.0,
+      37586000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/f64": [
+      52906000.0,
+      52744000.0,
+      53052000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/i32": [
+      35978000.0,
+      35924000.0,
+      36030000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u16": [
+      22821000.0,
+      22734000.0,
+      22909000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u64": [
+      51390000.0,
+      51187000.0,
+      51633000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u8": [
+      24517000.0,
+      24501000.0,
+      24532000.0
+     ],
+     "Table/NamedCellScan/100000": [
+      1119500.0,
+      1118500.0,
+      1121000.0
+     ],
+     "Table/NullableU32/10000000/Maximum/Stable/nullable-Vec-Option-u32": [
+      3146000.0,
+      3136100.0,
+      3154600.0
+     ],
+     "Table/NullableU32/10000000/Maximum/Stable/required-Vec-u32": [
+      2103000.0,
+      2080000.0,
+      2123200.0
+     ],
+     "Table/NullableU32/10000000/Maximum/StdSimd/nullable-Vec-Option-u32": [
+      3255000.0,
+      3247900.0,
+      3265100.0
+     ],
+     "Table/NullableU32/10000000/Maximum/StdSimd/required-Vec-u32": [
+      2421200.0,
+      2365200.0,
+      2475900.0
+     ],
+     "Table/OpenSchema/AppendTwoFields/100": [
+      7950.9,
+      7931.3,
+      7973.3
+     ],
+     "Table/OpenSchema/AppendTwoFields/1000": [
+      85368.0,
+      85181.0,
+      85567.0
+     ],
+     "Table/OpenSchema/AppendTwoFields/10000": [
+      835140.0,
+      833460.0,
+      836900.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/100": [
+      10865.0,
+      10839.0,
+      10896.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/1000": [
+      115580.0,
+      115000.0,
+      116480.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/10000": [
+      1136900.0,
+      1135500.0,
+      1138300.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/100": [
+      2037.1,
+      2035.5,
+      2038.9
+     ],
+     "Table/OpenSchema/LookupTwoFields/1000": [
+      19835.0,
+      19804.0,
+      19868.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/10000": [
+      201650.0,
+      201260.0,
+      202160.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/100000": [
+      2524900.0,
+      2495600.0,
+      2554800.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/BuildAtomic": [
+      78798000.0,
+      78168000.0,
+      79538000.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/BuildLate": [
+      98877000.0,
+      97872000.0,
+      99952000.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/LookupAll": [
+      38508000.0,
+      37893000.0,
+      39258000.0
+     ],
+     "Table/PriceTotal/10000000/TypedSoA": [
+      9918000.0,
+      9904700.0,
+      9934900.0
+     ],
+     "Table/RowOrder/100": [
+      560.38,
+      559.84,
+      560.95
+     ],
+     "Table/RowOrder/1000": [
+      7731.9,
+      7706.7,
+      7774.7
+     ],
+     "Table/RowOrder/5000": [
+      48601.0,
+      48569.0,
+      48636.0
+     ],
+     "TableDto/Sum01_RowIterator": [
+      138440.0,
+      138250.0,
+      138760.0
+     ],
+     "TableDto/Sum02_IndexedNullCheck": [
+      110630.0,
+      110280.0,
+      111260.0
+     ],
+     "TableDto/Sum03_IndexedNoNullCheck": [
+      245860.0,
+      242880.0,
+      249140.0
+     ],
+     "TableDto/Sum04_TypedNullableColumns": [
+      7305.6,
+      7299.1,
+      7316.7
+     ],
+     "TableDto/Sum05_TypedRequiredColumns": [
+      2438.1,
+      2436.9,
+      2439.5
+     ],
+     "Text/JsonEncode/4096": [
+      1234.6,
+      1234.1,
+      1235.2
+     ],
+     "Text/JsonEncode/65536": [
+      20094.0,
+      20035.0,
+      20185.0
+     ],
+     "Text/UriDecode/4096": [
+      9050.2,
+      8984.7,
+      9128.8
+     ],
+     "Text/UriDecode/65536": [
+      145740.0,
+      144350.0,
+      147360.0
+     ],
+     "Text/UriEncode/4096": [
+      6062.5,
+      6051.7,
+      6076.5
+     ],
+     "Text/UriEncode/65536": [
+      97027.0,
+      96938.0,
+      97151.0
+     ],
+     "Text/XmlEscape/4096": [
+      4488.0,
+      4482.4,
+      4493.8
+     ],
+     "Text/XmlEscape/65536": [
+      72220.0,
+      72154.0,
+      72310.0
+     ],
+     "ValueString/BorrowString/32768": [
+      6.038,
+      6.0167,
+      6.0602
+     ],
+     "ValueString/BorrowString/4096": [
+      6.04,
+      6.0175,
+      6.0636
+     ],
+     "ValueString/BorrowString/512": [
+      6.0405,
+      6.0178,
+      6.0644
+     ],
+     "ValueString/BorrowString/64": [
+      6.0423,
+      6.0209,
+      6.0645
+     ],
+     "ValueString/BorrowString/8": [
+      6.0396,
+      6.0185,
+      6.0614
+     ],
+     "ValueString/ConstructString/32768": [
+      593.75,
+      593.14,
+      594.83
+     ],
+     "ValueString/ConstructString/4096": [
+      108.7,
+      108.65,
+      108.75
+     ],
+     "ValueString/ConstructString/512": [
+      13.361,
+      13.346,
+      13.383
+     ],
+     "ValueString/ConstructString/64": [
+      9.2436,
+      9.2122,
+      9.2869
+     ],
+     "ValueString/ConstructString/8": [
+      8.732,
+      8.689,
+      8.7767
+     ]
+    }
+   }
+  },
+  "parallel_seconds": {
+   "fib-1-cpp": {
+    "build_seconds": 0.941962,
+    "transform_seconds_per_pass": 60.2123183
+   },
+   "fib-2-rust": {
+    "build_seconds": 2.313952,
+    "transform_seconds_per_pass": 66.524485534
+   },
+   "fib-3-rust": {
+    "build_seconds": 2.876802,
+    "transform_seconds_per_pass": 66.957571315
+   },
+   "fib-4-cpp": {
+    "build_seconds": 1.366517,
+    "transform_seconds_per_pass": 63.581614686
+   },
+   "square-first-cpp-1": {
+    "build_seconds": 0.009709,
+    "transform_seconds_per_pass": 0.000488217
+   },
+   "square-first-cpp-2": {
+    "build_seconds": 0.010946,
+    "transform_seconds_per_pass": 0.000869338
+   },
+   "square-first-cpp-3": {
+    "build_seconds": 0.010045,
+    "transform_seconds_per_pass": 0.000499831
+   },
+   "square-first-cpp-4": {
+    "build_seconds": 0.009792,
+    "transform_seconds_per_pass": 0.000570809
+   },
+   "square-first-cpp-5": {
+    "build_seconds": 0.009861,
+    "transform_seconds_per_pass": 0.000502103
+   },
+   "square-first-rust-1": {
+    "build_seconds": 0.016638,
+    "transform_seconds_per_pass": 0.000799116
+   },
+   "square-first-rust-2": {
+    "build_seconds": 0.017302,
+    "transform_seconds_per_pass": 0.000647128
+   },
+   "square-first-rust-3": {
+    "build_seconds": 0.017036,
+    "transform_seconds_per_pass": 0.000655566
+   },
+   "square-first-rust-4": {
+    "build_seconds": 0.017081,
+    "transform_seconds_per_pass": 0.000590566
+   },
+   "square-first-rust-5": {
+    "build_seconds": 0.01746,
+    "transform_seconds_per_pass": 0.000838603
+   },
+   "square-warm-cpp-1": {
+    "build_seconds": 0.009911,
+    "transform_seconds_per_pass": 0.000187269
+   },
+   "square-warm-cpp-2": {
+    "build_seconds": 0.009924,
+    "transform_seconds_per_pass": 0.000198265
+   },
+   "square-warm-cpp-3": {
+    "build_seconds": 0.009814,
+    "transform_seconds_per_pass": 0.000176944
+   },
+   "square-warm-cpp-4": {
+    "build_seconds": 0.009911,
+    "transform_seconds_per_pass": 0.000188174
+   },
+   "square-warm-cpp-5": {
+    "build_seconds": 0.010221,
+    "transform_seconds_per_pass": 0.000178776
+   },
+   "square-warm-rust-1": {
+    "build_seconds": 0.016598,
+    "transform_seconds_per_pass": 0.000106997
+   },
+   "square-warm-rust-2": {
+    "build_seconds": 0.017085,
+    "transform_seconds_per_pass": 0.000116367
+   },
+   "square-warm-rust-3": {
+    "build_seconds": 0.016901,
+    "transform_seconds_per_pass": 0.000109301
+   },
+   "square-warm-rust-4": {
+    "build_seconds": 0.017444,
+    "transform_seconds_per_pass": 0.000117723
+   },
+   "square-warm-rust-5": {
+    "build_seconds": 0.020349,
+    "transform_seconds_per_pass": 0.000121995
+   }
+  }
+ },
+ "run2": {
+  "gd_rs": "07ad694",
+  "note": "all Rust groups except string_transport and nightly std::simd; C++ value, arguments, text, format, expression, and price groups repeated",
+  "results": {
+   "cpu0": {
+    "cpp_median_cpu_ns": {
+     "BorrowString/32768": 0.30719,
+     "BorrowString/4096": 0.30749,
+     "BorrowString/512": 0.30723,
+     "BorrowString/64": 0.30867,
+     "BorrowString/8": 0.31227,
+     "BuildUriIndex": 31.206,
+     "CompileFunction": 161.01,
+     "CompileLogical": 124.28,
+     "CompileShort": 109.29,
+     "ConstructInteger": 0.21058,
+     "ConstructString/32768": 541.66,
+     "ConstructString/4096": 33.974,
+     "ConstructString/512": 8.6687,
+     "ConstructString/64": 7.5014,
+     "ConstructString/8": 6.7922,
+     "EvaluateFunction": 188.02,
+     "EvaluateLogical": 104.82,
+     "EvaluateShort": 72.064,
+     "FormatCsv/10000": 561560.0,
+     "FormatJson/10000": 622960.0,
+     "FormatUriJson": 1027.4,
+     "JsonEncode/4096": 6700.7,
+     "JsonEncode/65536": 126540.0,
+     "PriceTotal/10000000/AoSCompiler": 14718000.0,
+     "PriceTotal/10000000/AoSUnrolled16": 12739000.0,
+     "ReadUriByIndex": 58.845,
+     "ReadUriByName": 193.22,
+     "UriDecode/4096": 3286.3,
+     "UriDecode/65536": 53305.0,
+     "UriEncode/4096": 7194.6,
+     "UriEncode/65536": 180580.0,
+     "XmlEscape/4096": 5443.1,
+     "XmlEscape/65536": 89587.0
+    },
+    "rust_mean_ns": {
+     "Arguments/BuildUriAHashIndex": [
+      141.02,
+      140.4,
+      141.66
+     ],
+     "Arguments/ReadUriByAHash": [
+      111.53,
+      110.71,
+      112.61
+     ],
+     "Arguments/ReadUriByName": [
+      78.299,
+      77.648,
+      79.05
+     ],
+     "Arguments/ReadUriByPosition": [
+      16.53,
+      16.402,
+      16.677
+     ],
+     "Binary/FindLast/65542": [
+      1135.3,
+      1129.2,
+      1142.9
+     ],
+     "Binary/Hex/decode/65536": [
+      3426.3,
+      3401.2,
+      3454.8
+     ],
+     "Binary/Hex/encode/65536": [
+      1792.4,
+      1779.8,
+      1806.5
+     ],
+     "Binary/ReadU64BE/4096": [
+      2395.2,
+      2390.2,
+      2400.4
+     ],
+     "Binary/WriteU64BE/4096": [
+      2417.3,
+      2404.1,
+      2436.8
+     ],
+     "ConstructInteger": [
+      6.0357,
+      6.0105,
+      6.0645
+     ],
+     "Expression/Compile/function": [
+      1213.3,
+      1204.7,
+      1223.8
+     ],
+     "Expression/Compile/logical": [
+      850.08,
+      846.15,
+      856.25
+     ],
+     "Expression/Compile/short": [
+      674.32,
+      669.57,
+      679.94
+     ],
+     "Expression/Evaluate/function": [
+      351.12,
+      349.09,
+      353.45
+     ],
+     "Expression/Evaluate/logical": [
+      124.79,
+      124.27,
+      125.35
+     ],
+     "Expression/Evaluate/short": [
+      151.43,
+      151.05,
+      151.88
+     ],
+     "Format/Arguments/UriJson": [
+      565.39,
+      561.84,
+      569.48
+     ],
+     "Format/Table/Csv/10000": [
+      304270.0,
+      302090.0,
+      307030.0
+     ],
+     "Format/Table/Json/10000": [
+      536140.0,
+      533610.0,
+      539780.0
+     ],
+     "SQLite/QueryTable/schema/100": [
+      9685.2,
+      9609.6,
+      9774.3
+     ],
+     "SQLite/QueryTable/schema/1000": [
+      82683.0,
+      81861.0,
+      83622.0
+     ],
+     "SQLite/QueryTable/schema/10000": [
+      807990.0,
+      803820.0,
+      812460.0
+     ],
+     "Table/AppendRows/10": [
+      595.8,
+      591.31,
+      601.05
+     ],
+     "Table/AppendRows/100": [
+      4343.6,
+      4310.7,
+      4382.2
+     ],
+     "Table/AppendRows/1000": [
+      41629.0,
+      41267.0,
+      42104.0
+     ],
+     "Table/AppendRows/10000": [
+      423560.0,
+      422180.0,
+      425220.0
+     ],
+     "Table/AppendRowsPrepared/10000": [
+      277790.0,
+      276230.0,
+      279940.0
+     ],
+     "Table/ColumnScan/100000": [
+      90908.0,
+      90382.0,
+      91507.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/f32": [
+      5276200.0,
+      5229000.0,
+      5331400.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/f64": [
+      4714300.0,
+      4700900.0,
+      4728500.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/i32": [
+      1726300.0,
+      1721400.0,
+      1731100.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u16": [
+      1896900.0,
+      1857400.0,
+      1937900.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u64": [
+      2896500.0,
+      2887600.0,
+      2905900.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u8": [
+      1071700.0,
+      1069200.0,
+      1075000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/f32": [
+      5284900.0,
+      5232100.0,
+      5341400.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/f64": [
+      4769200.0,
+      4718900.0,
+      4857400.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/i32": [
+      1638800.0,
+      1627300.0,
+      1652900.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u16": [
+      1567400.0,
+      1547500.0,
+      1587900.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u64": [
+      2901500.0,
+      2890300.0,
+      2911500.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u8": [
+      1070300.0,
+      1068400.0,
+      1072300.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/f32": [
+      21350000.0,
+      21262000.0,
+      21454000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/f64": [
+      21778000.0,
+      21728000.0,
+      21827000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/i32": [
+      10059000.0,
+      9960300.0,
+      10173000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u16": [
+      9316700.0,
+      9203700.0,
+      9452200.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u64": [
+      11042000.0,
+      10899000.0,
+      11197000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u8": [
+      8847000.0,
+      8766500.0,
+      8988800.0
+     ],
+     "Table/MixedNumeric/10000000/Build/Table": [
+      405040000.0,
+      400810000.0,
+      411930000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/f32": [
+      8511500.0,
+      8490000.0,
+      8534500.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/f64": [
+      8790200.0,
+      8753300.0,
+      8827200.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/i32": [
+      1537100.0,
+      1532100.0,
+      1542200.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u16": [
+      1049200.0,
+      1036500.0,
+      1062900.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u64": [
+      3219300.0,
+      3215600.0,
+      3222800.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u8": [
+      215460.0,
+      213790.0,
+      217430.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/f32": [
+      8525100.0,
+      8503500.0,
+      8546800.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/f64": [
+      8788700.0,
+      8728800.0,
+      8842800.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/i32": [
+      1521800.0,
+      1517800.0,
+      1525500.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u16": [
+      1081400.0,
+      1078600.0,
+      1084100.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u64": [
+      3203300.0,
+      3183900.0,
+      3218100.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u8": [
+      214870.0,
+      213860.0,
+      215900.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/f32": [
+      23187000.0,
+      23109000.0,
+      23284000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/f64": [
+      25025000.0,
+      24688000.0,
+      25346000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/i32": [
+      9984200.0,
+      9810900.0,
+      10175000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u16": [
+      10090000.0,
+      10060000.0,
+      10119000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u64": [
+      12304000.0,
+      12259000.0,
+      12357000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u8": [
+      10159000.0,
+      10102000.0,
+      10212000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/f32": [
+      32605000.0,
+      32516000.0,
+      32695000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/f64": [
+      49606000.0,
+      49479000.0,
+      49753000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/i32": [
+      28659000.0,
+      28601000.0,
+      28724000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u16": [
+      16896000.0,
+      16687000.0,
+      17210000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u64": [
+      43711000.0,
+      43508000.0,
+      43938000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u8": [
+      28540000.0,
+      28464000.0,
+      28623000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/f32": [
+      27953000.0,
+      27888000.0,
+      28025000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/f64": [
+      44896000.0,
+      44726000.0,
+      45074000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/i32": [
+      26187000.0,
+      26097000.0,
+      26273000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u16": [
+      11748000.0,
+      11711000.0,
+      11791000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u64": [
+      44069000.0,
+      43578000.0,
+      44849000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u8": [
+      24011000.0,
+      23965000.0,
+      24063000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/f32": [
+      33729000.0,
+      33570000.0,
+      33908000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/f64": [
+      48322000.0,
+      48207000.0,
+      48447000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/i32": [
+      31593000.0,
+      31524000.0,
+      31671000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u16": [
+      20803000.0,
+      20615000.0,
+      21041000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u64": [
+      46331000.0,
+      46180000.0,
+      46497000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u8": [
+      32321000.0,
+      32200000.0,
+      32456000.0
+     ],
+     "Table/NamedCellScan/100000": [
+      1018300.0,
+      1011800.0,
+      1026200.0
+     ],
+     "Table/NullableU32/10000000/Maximum/Stable/nullable-Vec-Option-u32": [
+      3863400.0,
+      3844300.0,
+      3893400.0
+     ],
+     "Table/NullableU32/10000000/Maximum/Stable/required-Vec-u32": [
+      1704000.0,
+      1699600.0,
+      1709200.0
+     ],
+     "Table/OpenSchema/AppendTwoFields/100": [
+      9058.6,
+      8801.1,
+      9542.8
+     ],
+     "Table/OpenSchema/AppendTwoFields/1000": [
+      93340.0,
+      92790.0,
+      94121.0
+     ],
+     "Table/OpenSchema/AppendTwoFields/10000": [
+      951400.0,
+      947520.0,
+      955550.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/100": [
+      12062.0,
+      12030.0,
+      12097.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/1000": [
+      128380.0,
+      127550.0,
+      129760.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/10000": [
+      1277900.0,
+      1272900.0,
+      1285600.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/100": [
+      1531.6,
+      1523.9,
+      1540.4
+     ],
+     "Table/OpenSchema/LookupTwoFields/1000": [
+      15994.0,
+      15840.0,
+      16162.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/10000": [
+      156300.0,
+      155080.0,
+      157820.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/100000": [
+      1614600.0,
+      1604200.0,
+      1626400.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/BuildAtomic": [
+      73994000.0,
+      73644000.0,
+      74401000.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/BuildLate": [
+      76403000.0,
+      75549000.0,
+      77346000.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/LookupAll": [
+      27166000.0,
+      26697000.0,
+      27701000.0
+     ],
+     "Table/PriceTotal/10000000/TypedSoA": [
+      9230300.0,
+      9214500.0,
+      9244800.0
+     ],
+     "Table/RowOrder/100": [
+      493.32,
+      490.84,
+      496.58
+     ],
+     "Table/RowOrder/1000": [
+      6390.3,
+      6325.2,
+      6479.5
+     ],
+     "Table/RowOrder/5000": [
+      44238.0,
+      43967.0,
+      44555.0
+     ],
+     "TableDto/Sum01_RowIterator": [
+      116040.0,
+      115510.0,
+      116680.0
+     ],
+     "TableDto/Sum02_IndexedNullCheck": [
+      98610.0,
+      97640.0,
+      99970.0
+     ],
+     "TableDto/Sum03_IndexedNoNullCheck": [
+      255740.0,
+      254370.0,
+      257880.0
+     ],
+     "TableDto/Sum04_TypedNullableColumns": [
+      7371.6,
+      7344.7,
+      7404.5
+     ],
+     "TableDto/Sum05_TypedRequiredColumns": [
+      2712.9,
+      2689.5,
+      2739.4
+     ],
+     "Text/JsonEncode/4096": [
+      1729.5,
+      1718.9,
+      1742.3
+     ],
+     "Text/JsonEncode/65536": [
+      25893.0,
+      25793.0,
+      26008.0
+     ],
+     "Text/UriDecode/4096": [
+      7402.4,
+      7358.6,
+      7460.8
+     ],
+     "Text/UriDecode/65536": [
+      116070.0,
+      115720.0,
+      116630.0
+     ],
+     "Text/UriEncode/4096": [
+      5380.7,
+      5352.1,
+      5412.6
+     ],
+     "Text/UriEncode/65536": [
+      86379.0,
+      85543.0,
+      87362.0
+     ],
+     "Text/XmlEscape/4096": [
+      4344.3,
+      4307.3,
+      4391.3
+     ],
+     "Text/XmlEscape/65536": [
+      69097.0,
+      68587.0,
+      69799.0
+     ],
+     "ValueString/BorrowString/32768": [
+      6.4297,
+      6.3997,
+      6.4624
+     ],
+     "ValueString/BorrowString/4096": [
+      6.5044,
+      6.4696,
+      6.5412
+     ],
+     "ValueString/BorrowString/512": [
+      6.5045,
+      6.4686,
+      6.5428
+     ],
+     "ValueString/BorrowString/64": [
+      6.5165,
+      6.4763,
+      6.5621
+     ],
+     "ValueString/BorrowString/8": [
+      6.5135,
+      6.4788,
+      6.5503
+     ],
+     "ValueString/ConstructString/32768": [
+      510.82,
+      509.94,
+      512.3
+     ],
+     "ValueString/ConstructString/4096": [
+      57.256,
+      56.962,
+      57.633
+     ],
+     "ValueString/ConstructString/512": [
+      8.8028,
+      8.7027,
+      8.9168
+     ],
+     "ValueString/ConstructString/64": [
+      5.9958,
+      5.9522,
+      6.0451
+     ],
+     "ValueString/ConstructString/8": [
+      6.4153,
+      6.371,
+      6.4623
+     ]
+    }
+   },
+   "cpu4": {
+    "cpp_median_cpu_ns": {
+     "BorrowString/32768": 0.35054,
+     "BorrowString/4096": 0.35036,
+     "BorrowString/512": 0.35035,
+     "BorrowString/64": 0.35038,
+     "BorrowString/8": 0.35057,
+     "BuildUriIndex": 38.458,
+     "CompileFunction": 173.59,
+     "CompileLogical": 135.52,
+     "CompileShort": 119.87,
+     "ConstructInteger": 0.23583,
+     "ConstructString/32768": 561.88,
+     "ConstructString/4096": 89.713,
+     "ConstructString/512": 11.689,
+     "ConstructString/64": 8.6552,
+     "ConstructString/8": 7.9609,
+     "EvaluateFunction": 199.61,
+     "EvaluateLogical": 111.28,
+     "EvaluateShort": 83.629,
+     "FormatCsv/10000": 515740.0,
+     "FormatJson/10000": 560310.0,
+     "FormatUriJson": 1074.1,
+     "JsonEncode/4096": 7689.5,
+     "JsonEncode/65536": 139490.0,
+     "PriceTotal/10000000/AoSCompiler": 12554000.0,
+     "PriceTotal/10000000/AoSUnrolled16": 12693000.0,
+     "ReadUriByIndex": 77.546,
+     "ReadUriByName": 201.26,
+     "UriDecode/4096": 5326.3,
+     "UriDecode/65536": 85038.0,
+     "UriEncode/4096": 8690.3,
+     "UriEncode/65536": 190180.0,
+     "XmlEscape/4096": 6908.9,
+     "XmlEscape/65536": 108110.0
+    },
+    "rust_mean_ns": {
+     "Arguments/BuildUriAHashIndex": [
+      144.95,
+      144.8,
+      145.1
+     ],
+     "Arguments/ReadUriByAHash": [
+      184.73,
+      177.54,
+      192.73
+     ],
+     "Arguments/ReadUriByName": [
+      105.79,
+      103.62,
+      108.04
+     ],
+     "Arguments/ReadUriByPosition": [
+      36.959,
+      31.724,
+      42.542
+     ],
+     "Binary/FindLast/65542": [
+      1224.1,
+      1222.0,
+      1227.2
+     ],
+     "Binary/Hex/decode/65536": [
+      8140.9,
+      8130.4,
+      8155.3
+     ],
+     "Binary/Hex/encode/65536": [
+      3156.4,
+      3154.0,
+      3159.4
+     ],
+     "Binary/ReadU64BE/4096": [
+      2520.9,
+      2519.4,
+      2522.8
+     ],
+     "Binary/WriteU64BE/4096": [
+      2897.2,
+      2889.0,
+      2907.7
+     ],
+     "ConstructInteger": [
+      7.3214,
+      7.3157,
+      7.3304
+     ],
+     "Expression/Compile/function": [
+      1362.1,
+      1359.8,
+      1364.6
+     ],
+     "Expression/Compile/logical": [
+      954.86,
+      952.14,
+      957.95
+     ],
+     "Expression/Compile/short": [
+      731.69,
+      730.01,
+      733.4
+     ],
+     "Expression/Evaluate/function": [
+      348.44,
+      347.39,
+      349.53
+     ],
+     "Expression/Evaluate/logical": [
+      114.17,
+      113.97,
+      114.4
+     ],
+     "Expression/Evaluate/short": [
+      142.46,
+      142.3,
+      142.64
+     ],
+     "Format/Arguments/UriJson": [
+      610.41,
+      609.37,
+      611.51
+     ],
+     "Format/Table/Csv/10000": [
+      332930.0,
+      332570.0,
+      333350.0
+     ],
+     "Format/Table/Json/10000": [
+      472470.0,
+      470960.0,
+      474030.0
+     ],
+     "SQLite/QueryTable/schema/100": [
+      11487.0,
+      11477.0,
+      11496.0
+     ],
+     "SQLite/QueryTable/schema/1000": [
+      90940.0,
+      90829.0,
+      91074.0
+     ],
+     "SQLite/QueryTable/schema/10000": [
+      886610.0,
+      883540.0,
+      889840.0
+     ],
+     "Table/AppendRows/10": [
+      579.47,
+      578.35,
+      580.64
+     ],
+     "Table/AppendRows/100": [
+      4318.7,
+      4304.3,
+      4333.4
+     ],
+     "Table/AppendRows/1000": [
+      41724.0,
+      41578.0,
+      41871.0
+     ],
+     "Table/AppendRows/10000": [
+      413130.0,
+      411910.0,
+      414450.0
+     ],
+     "Table/AppendRowsPrepared/10000": [
+      225980.0,
+      224800.0,
+      227180.0
+     ],
+     "Table/ColumnScan/100000": [
+      117380.0,
+      117150.0,
+      117780.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/f32": [
+      4740200.0,
+      4724800.0,
+      4755200.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/f64": [
+      4715200.0,
+      4708200.0,
+      4723600.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/i32": [
+      2309200.0,
+      2245500.0,
+      2367000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u16": [
+      1981800.0,
+      1962500.0,
+      2000700.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u64": [
+      2560600.0,
+      2557300.0,
+      2565500.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ForEachValue/u8": [
+      1189300.0,
+      1185800.0,
+      1194600.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/f32": [
+      4741800.0,
+      4729100.0,
+      4754400.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/f64": [
+      4711800.0,
+      4708600.0,
+      4714800.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/i32": [
+      2395900.0,
+      2272700.0,
+      2517000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u16": [
+      2032100.0,
+      2012800.0,
+      2063400.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u64": [
+      2528600.0,
+      2514800.0,
+      2541000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/TypedSlice/u8": [
+      1187700.0,
+      1185300.0,
+      1190500.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/f32": [
+      23448000.0,
+      23416000.0,
+      23489000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/f64": [
+      24316000.0,
+      24300000.0,
+      24333000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/i32": [
+      12525000.0,
+      12515000.0,
+      12535000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u16": [
+      12538000.0,
+      12523000.0,
+      12556000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u64": [
+      11748000.0,
+      11740000.0,
+      11757000.0
+     ],
+     "Table/MixedNumeric/10000000/Average/ValueRef/u8": [
+      12498000.0,
+      12490000.0,
+      12506000.0
+     ],
+     "Table/MixedNumeric/10000000/Build/Table": [
+      418010000.0,
+      415170000.0,
+      420020000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/f32": [
+      4701500.0,
+      4690700.0,
+      4714000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/f64": [
+      4711600.0,
+      4709700.0,
+      4713600.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/i32": [
+      2315500.0,
+      2198100.0,
+      2427500.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u16": [
+      1162500.0,
+      1146200.0,
+      1180100.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u64": [
+      2483100.0,
+      2481900.0,
+      2484400.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ForEachValue/u8": [
+      177950.0,
+      176800.0,
+      179330.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/f32": [
+      4683700.0,
+      4682200.0,
+      4685600.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/f64": [
+      4713500.0,
+      4711000.0,
+      4716000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/i32": [
+      2290600.0,
+      2129700.0,
+      2437800.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u16": [
+      1157500.0,
+      1145500.0,
+      1169000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u64": [
+      2485600.0,
+      2483200.0,
+      2488200.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/TypedSlice/u8": [
+      176300.0,
+      176110.0,
+      176460.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/f32": [
+      23572000.0,
+      23373000.0,
+      23957000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/f64": [
+      23461000.0,
+      23450000.0,
+      23473000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/i32": [
+      14038000.0,
+      14034000.0,
+      14043000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u16": [
+      14079000.0,
+      14070000.0,
+      14090000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u64": [
+      14137000.0,
+      14132000.0,
+      14142000.0
+     ],
+     "Table/MixedNumeric/10000000/Maximum/ValueRef/u8": [
+      14064000.0,
+      14055000.0,
+      14074000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/f32": [
+      38479000.0,
+      38296000.0,
+      38701000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/f64": [
+      53463000.0,
+      53306000.0,
+      53635000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/i32": [
+      36119000.0,
+      35821000.0,
+      36508000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u16": [
+      22641000.0,
+      22448000.0,
+      22838000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u64": [
+      51369000.0,
+      51162000.0,
+      51607000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ForEachValue/u8": [
+      24605000.0,
+      24457000.0,
+      24752000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/f32": [
+      25644000.0,
+      25556000.0,
+      25756000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/f64": [
+      45471000.0,
+      45350000.0,
+      45612000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/i32": [
+      24209000.0,
+      24078000.0,
+      24381000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u16": [
+      9362600.0,
+      9352700.0,
+      9376500.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u64": [
+      43185000.0,
+      42956000.0,
+      43525000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/TypedSlice/u8": [
+      11126000.0,
+      11106000.0,
+      11146000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/f32": [
+      36082000.0,
+      35565000.0,
+      36834000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/f64": [
+      51072000.0,
+      50415000.0,
+      52171000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/i32": [
+      34616000.0,
+      34303000.0,
+      35056000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u16": [
+      21172000.0,
+      21073000.0,
+      21271000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u64": [
+      49552000.0,
+      49413000.0,
+      49716000.0
+     ],
+     "Table/MixedNumeric/10000000/Median/ValueRef/u8": [
+      22991000.0,
+      22982000.0,
+      22999000.0
+     ],
+     "Table/NamedCellScan/100000": [
+      1114400.0,
+      1113700.0,
+      1115300.0
+     ],
+     "Table/NullableU32/10000000/Maximum/Stable/nullable-Vec-Option-u32": [
+      3152000.0,
+      3147600.0,
+      3157100.0
+     ],
+     "Table/NullableU32/10000000/Maximum/Stable/required-Vec-u32": [
+      2418500.0,
+      2324000.0,
+      2490000.0
+     ],
+     "Table/OpenSchema/AppendTwoFields/100": [
+      7860.1,
+      7842.4,
+      7878.4
+     ],
+     "Table/OpenSchema/AppendTwoFields/1000": [
+      85077.0,
+      84891.0,
+      85273.0
+     ],
+     "Table/OpenSchema/AppendTwoFields/10000": [
+      833430.0,
+      831900.0,
+      835090.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/100": [
+      10769.0,
+      10725.0,
+      10843.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/1000": [
+      115060.0,
+      114830.0,
+      115290.0
+     ],
+     "Table/OpenSchema/AppendTwoFieldsAtomic/10000": [
+      1134100.0,
+      1132900.0,
+      1135300.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/100": [
+      1987.5,
+      1985.6,
+      1990.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/1000": [
+      20128.0,
+      20086.0,
+      20197.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/10000": [
+      197900.0,
+      197660.0,
+      198200.0
+     ],
+     "Table/OpenSchema/LookupTwoFields/100000": [
+      2473200.0,
+      2445700.0,
+      2501200.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/BuildAtomic": [
+      78964000.0,
+      78145000.0,
+      80147000.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/BuildLate": [
+      100180000.0,
+      99197000.0,
+      101200000.0
+     ],
+     "Table/OpenSchemaWide/1000x1000/LookupAll": [
+      38861000.0,
+      38150000.0,
+      39795000.0
+     ],
+     "Table/PriceTotal/10000000/TypedSoA": [
+      10010000.0,
+      9964300.0,
+      10083000.0
+     ],
+     "Table/RowOrder/100": [
+      555.07,
+      554.49,
+      555.91
+     ],
+     "Table/RowOrder/1000": [
+      7681.9,
+      7676.9,
+      7688.0
+     ],
+     "Table/RowOrder/5000": [
+      48671.0,
+      48547.0,
+      48886.0
+     ],
+     "TableDto/Sum01_RowIterator": [
+      138220.0,
+      138160.0,
+      138280.0
+     ],
+     "TableDto/Sum02_IndexedNullCheck": [
+      110360.0,
+      110240.0,
+      110540.0
+     ],
+     "TableDto/Sum03_IndexedNoNullCheck": [
+      248390.0,
+      245630.0,
+      251220.0
+     ],
+     "TableDto/Sum04_TypedNullableColumns": [
+      7372.6,
+      7363.0,
+      7387.9
+     ],
+     "TableDto/Sum05_TypedRequiredColumns": [
+      2445.6,
+      2444.2,
+      2447.1
+     ],
+     "Text/JsonEncode/4096": [
+      1236.1,
+      1234.9,
+      1237.6
+     ],
+     "Text/JsonEncode/65536": [
+      19709.0,
+      19656.0,
+      19792.0
+     ],
+     "Text/UriDecode/4096": [
+      9166.9,
+      9083.2,
+      9264.7
+     ],
+     "Text/UriDecode/65536": [
+      164910.0,
+      161910.0,
+      167750.0
+     ],
+     "Text/UriEncode/4096": [
+      6056.1,
+      6048.6,
+      6066.0
+     ],
+     "Text/UriEncode/65536": [
+      95682.0,
+      95651.0,
+      95722.0
+     ],
+     "Text/XmlEscape/4096": [
+      4482.7,
+      4474.9,
+      4492.8
+     ],
+     "Text/XmlEscape/65536": [
+      71583.0,
+      71519.0,
+      71651.0
+     ],
+     "ValueString/BorrowString/32768": [
+      6.0316,
+      6.0109,
+      6.0528
+     ],
+     "ValueString/BorrowString/4096": [
+      6.0295,
+      6.0085,
+      6.051
+     ],
+     "ValueString/BorrowString/512": [
+      6.0389,
+      6.0174,
+      6.0613
+     ],
+     "ValueString/BorrowString/64": [
+      6.0408,
+      6.0198,
+      6.0626
+     ],
+     "ValueString/BorrowString/8": [
+      6.0443,
+      6.0215,
+      6.0683
+     ],
+     "ValueString/ConstructString/32768": [
+      591.44,
+      591.04,
+      591.98
+     ],
+     "ValueString/ConstructString/4096": [
+      108.38,
+      108.31,
+      108.47
+     ],
+     "ValueString/ConstructString/512": [
+      13.341,
+      13.333,
+      13.349
+     ],
+     "ValueString/ConstructString/64": [
+      9.2164,
+      9.2076,
+      9.2309
+     ],
+     "ValueString/ConstructString/8": [
+      8.7297,
+      8.6859,
+      8.7751
+     ]
+    }
+   }
+  },
+  "parallel_seconds": {
+   "fib-1-cpp": {
+    "build_seconds": 0.927147,
+    "transform_seconds_per_pass": 59.902698752
+   },
+   "fib-2-rust": {
+    "build_seconds": 2.412277,
+    "transform_seconds_per_pass": 66.255425525
+   },
+   "fib-3-rust": {
+    "build_seconds": 2.37381,
+    "transform_seconds_per_pass": 67.132072585
+   },
+   "fib-4-cpp": {
+    "build_seconds": 1.465687,
+    "transform_seconds_per_pass": 63.322742061
+   },
+   "square-first-cpp-1": {
+    "build_seconds": 0.009847,
+    "transform_seconds_per_pass": 0.000737797
+   },
+   "square-first-cpp-2": {
+    "build_seconds": 0.009942,
+    "transform_seconds_per_pass": 0.000610057
+   },
+   "square-first-cpp-3": {
+    "build_seconds": 0.009897,
+    "transform_seconds_per_pass": 0.000689239
+   },
+   "square-first-cpp-4": {
+    "build_seconds": 0.009942,
+    "transform_seconds_per_pass": 0.000476427
+   },
+   "square-first-cpp-5": {
+    "build_seconds": 0.010149,
+    "transform_seconds_per_pass": 0.000701619
+   },
+   "square-first-rust-1": {
+    "build_seconds": 0.017942,
+    "transform_seconds_per_pass": 0.000483985
+   },
+   "square-first-rust-2": {
+    "build_seconds": 0.016837,
+    "transform_seconds_per_pass": 0.000613015
+   },
+   "square-first-rust-3": {
+    "build_seconds": 0.017055,
+    "transform_seconds_per_pass": 0.000778784
+   },
+   "square-first-rust-4": {
+    "build_seconds": 0.018001,
+    "transform_seconds_per_pass": 0.000692078
+   },
+   "square-first-rust-5": {
+    "build_seconds": 0.017218,
+    "transform_seconds_per_pass": 0.000661996
+   },
+   "square-warm-cpp-1": {
+    "build_seconds": 0.009581,
+    "transform_seconds_per_pass": 0.000187528
+   },
+   "square-warm-cpp-2": {
+    "build_seconds": 0.009658,
+    "transform_seconds_per_pass": 0.000179405
+   },
+   "square-warm-cpp-3": {
+    "build_seconds": 0.009819,
+    "transform_seconds_per_pass": 0.000182215
+   },
+   "square-warm-cpp-4": {
+    "build_seconds": 0.009812,
+    "transform_seconds_per_pass": 0.000189316
+   },
+   "square-warm-cpp-5": {
+    "build_seconds": 0.009894,
+    "transform_seconds_per_pass": 0.000187405
+   },
+   "square-warm-rust-1": {
+    "build_seconds": 0.018366,
+    "transform_seconds_per_pass": 0.000102538
+   },
+   "square-warm-rust-2": {
+    "build_seconds": 0.018032,
+    "transform_seconds_per_pass": 0.000118482
+   },
+   "square-warm-rust-3": {
+    "build_seconds": 0.017013,
+    "transform_seconds_per_pass": 9.9745e-05
+   },
+   "square-warm-rust-4": {
+    "build_seconds": 0.017477,
+    "transform_seconds_per_pass": 0.000112341
+   },
+   "square-warm-rust-5": {
+    "build_seconds": 0.016679,
+    "transform_seconds_per_pass": 0.000116233
+   }
+  }
+ }
+}

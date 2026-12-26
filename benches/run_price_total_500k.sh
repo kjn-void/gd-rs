@@ -11,14 +11,12 @@ rows=${2:-500000}
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 
-env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS \
-    cargo bench --bench price_total_500k --no-run
+# Cargo names the executable, whose directory depends on the Cargo version.
 rust_bin=$(
-    find target/release/deps -maxdepth 1 -type f -name 'price_total_500k-*' \
-        -executable -printf '%T@ %p\n' |
-        sort -nr |
-        head -n 1 |
-        cut -d' ' -f2-
+    env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS CARGO_TERM_COLOR=never \
+        cargo bench --bench price_total_500k --no-run 2>&1 |
+        tee /dev/stderr |
+        sed -n 's/^ *Executable .*(\(.*\))$/\1/p'
 )
 if [[ -z "$rust_bin" ]]; then
     echo "could not locate the Rust benchmark executable" >&2

@@ -32,17 +32,21 @@ timed loop:
 | `f32` | -0.5 | -5000000 | 4999999 | -0.5 |
 | `i32` | -0.5 | -5000000 | 4999999 | -0.5 |
 
-These results were measured on 2026-07-17 with `gd-rs` commit
+The M3 Max results were measured on 2026-07-17 with `gd-rs` commit
 `e312813db841a4debc63b19b05d0d1031be566fe` and GD commit
-`3d1e112b0806845854e863f9fd8288a2f79ba378`. The configurations match
-[performance.md](performance.md): an unpinned M3 Max release run and two Core Ultra
-runs using the same portable binaries pinned to CPU 0 (Lion Cove P-core) or CPU 4
-(Skymont E-core). No `-march=native`, `target-cpu=native`, sanitizers, or unchecked
-Rust paths are included.
+`3d1e112b0806845854e863f9fd8288a2f79ba378`. The Core Ultra results were measured on
+2026-12-26 with `gd-rs` commit `07ad6940041e3e360b93a5a06fab3771afb248cb` and GD commit
+`99f5ec6f608f9ccda93f07b1ea1a583e25ba20c9` ([raw
+data](measurements/core-ultra-225h-2026-12-26.json)). The configurations match
+[performance.md](performance.md), including its note on P-core throttling: an unpinned
+M3 Max release run and two Core Ultra runs using the same portable binaries pinned to
+CPU 0 (Lion Cove P-core) or CPU 4 (Skymont E-core). No `-march=native`,
+`target-cpu=native`, sanitizers, or unchecked Rust paths are included.
 
 The M3 Max used Apple Clang 21.0.0 and rustc 1.97.0. The Core Ultra used GCC
-13.3.0 and rustc 1.97.0; the explicit-SIMD runs used rustc 1.99.0-nightly
-(`da80ed070`, 2026-07-14).
+13.3.0 and rustc 1.101.0. The explicit-SIMD runs used rustc 1.99.0-nightly
+(`da80ed070`, 2026-07-14) on the M3 Max and rustc 1.103.0-nightly (`6f5af70d5`,
+2026-12-25) with `gd-rs` commit `e54b3d0` on the Core Ultra.
 
 The C++ benchmark and GD core use the optimized portable release preset with `-O3`
 and `-DNDEBUG`, matching GD's release configuration. Rust uses the safe table API in
@@ -95,13 +99,13 @@ Central estimates:
 
 | Build 10,000,000 rows | C++ | Rust |
 | --- | ---: | ---: |
-| complete table | 303 ms | 322 ms |
+| complete table | 305 ms | 405 ms |
 
 **Core Ultra E-core (CPU 4)**
 
 | Build 10,000,000 rows | C++ | Rust |
 | --- | ---: | ---: |
-| complete table | 347 ms | 396 ms |
+| complete table | 350 ms | 418 ms |
 
 Every bulk operation below scans exactly one column over all 10,000,000 rows; no timing
 combines multiple columns or aggregates several operations. C++ values are medians of
@@ -130,23 +134,23 @@ denominator.
 
 | Field | C++ | Rust `iter` | Rust `for_each_value` | Rust `&[T]` | `iter / for_each_value` | `for_each_value / &[T]` | `C++ / for_each_value` | `C++ / &[T]` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `u8` | 13.500 ms | 7.320 ms | 1.067 ms | 1.068 ms | ×6.86 | ×1.00 | ×12.66 | ×12.64 |
-| `f64` | 47.300 ms | 25.199 ms | 4.921 ms | 4.978 ms | ×5.12 | ×0.99 | ×9.61 | ×9.50 |
-| `u16` | 13.400 ms | 8.580 ms | 1.663 ms | 1.691 ms | ×5.16 | ×0.98 | ×8.06 | ×7.92 |
-| `u64` | 13.500 ms | 12.493 ms | 2.839 ms | 2.836 ms | ×4.40 | ×1.00 | ×4.76 | ×4.76 |
-| `f32` | 51.200 ms | 20.902 ms | 5.440 ms | 5.398 ms | ×3.84 | ×1.01 | ×9.41 | ×9.48 |
-| `i32` | 13.400 ms | 10.107 ms | 1.615 ms | 1.620 ms | ×6.26 | ×1.00 | ×8.30 | ×8.27 |
+| `u8` | 14.117 ms | 8.847 ms | 1.072 ms | 1.070 ms | ×8.26 | ×1.00 | ×13.17 | ×13.19 |
+| `f64` | 40.957 ms | 21.778 ms | 4.714 ms | 4.769 ms | ×4.62 | ×0.99 | ×8.69 | ×8.59 |
+| `u16` | 14.114 ms | 9.317 ms | 1.897 ms | 1.567 ms | ×4.91 | ×1.21 | ×7.44 | ×9.00 |
+| `u64` | 14.160 ms | 11.042 ms | 2.896 ms | 2.902 ms | ×3.81 | ×1.00 | ×4.89 | ×4.88 |
+| `f32` | 40.137 ms | 21.350 ms | 5.276 ms | 5.285 ms | ×4.05 | ×1.00 | ×7.61 | ×7.59 |
+| `i32` | 13.548 ms | 10.059 ms | 1.726 ms | 1.639 ms | ×5.83 | ×1.05 | ×7.85 | ×8.27 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Field | C++ | Rust `iter` | Rust `for_each_value` | Rust `&[T]` | `iter / for_each_value` | `for_each_value / &[T]` | `C++ / for_each_value` | `C++ / &[T]` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `u8` | 11.700 ms | 14.016 ms | 1.173 ms | 1.174 ms | ×11.95 | ×1.00 | ×9.97 | ×9.97 |
-| `f64` | 28.300 ms | 23.646 ms | 4.719 ms | 4.719 ms | ×5.01 | ×1.00 | ×6.00 | ×6.00 |
-| `u16` | 11.700 ms | 11.821 ms | 1.827 ms | 1.851 ms | ×6.47 | ×0.99 | ×6.40 | ×6.32 |
-| `u64` | 11.600 ms | 11.824 ms | 2.541 ms | 2.544 ms | ×4.65 | ×1.00 | ×4.57 | ×4.56 |
-| `f32` | 28.300 ms | 23.360 ms | 4.883 ms | 4.938 ms | ×4.78 | ×0.99 | ×5.80 | ×5.73 |
-| `i32` | 11.600 ms | 11.857 ms | 3.299 ms | 3.330 ms | ×3.59 | ×0.99 | ×3.52 | ×3.48 |
+| `u8` | 12.127 ms | 12.498 ms | 1.189 ms | 1.188 ms | ×10.51 | ×1.00 | ×10.20 | ×10.21 |
+| `f64` | 28.263 ms | 24.316 ms | 4.715 ms | 4.712 ms | ×5.16 | ×1.00 | ×5.99 | ×6.00 |
+| `u16` | 12.168 ms | 12.538 ms | 1.982 ms | 2.032 ms | ×6.33 | ×0.98 | ×6.14 | ×5.99 |
+| `u64` | 11.965 ms | 11.748 ms | 2.561 ms | 2.529 ms | ×4.59 | ×1.01 | ×4.67 | ×4.73 |
+| `f32` | 28.229 ms | 23.448 ms | 4.740 ms | 4.742 ms | ×4.95 | ×1.00 | ×5.96 | ×5.95 |
+| `i32` | 12.009 ms | 12.525 ms | 2.309 ms | 2.396 ms | ×5.42 | ×0.96 | ×5.20 | ×5.01 |
 
 #### Maximum
 
@@ -185,34 +189,34 @@ than assuming scalar and `simd_max` edge semantics are interchangeable.
 
 | Field | C++ | Rust `iter` | Rust `for_each_value` | Rust `&[T]` | `iter / for_each_value` | `for_each_value / &[T]` | `C++ / for_each_value` | `C++ / &[T]` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `u8` | 13.500 ms | 8.368 ms | 0.211 ms | 0.210 ms | ×39.72 | ×1.00 | ×64.08 | ×64.25 |
-| `f64` | 34.700 ms | 26.587 ms | 8.749 ms | 8.935 ms | ×3.04 | ×0.98 | ×3.97 | ×3.88 |
-| `u16` | 13.300 ms | 8.607 ms | 0.948 ms | 0.990 ms | ×9.08 | ×0.96 | ×14.04 | ×13.44 |
-| `u64` | 13.300 ms | 13.911 ms | 3.108 ms | 3.105 ms | ×4.48 | ×1.00 | ×4.28 | ×4.28 |
-| `f32` | 34.800 ms | 22.774 ms | 8.621 ms | 8.712 ms | ×2.64 | ×0.99 | ×4.04 | ×3.99 |
-| `i32` | 13.500 ms | 9.118 ms | 1.494 ms | 1.478 ms | ×6.10 | ×1.01 | ×9.03 | ×9.14 |
+| `u8` | 14.108 ms | 10.159 ms | 0.215 ms | 0.215 ms | ×47.15 | ×1.00 | ×65.48 | ×65.66 |
+| `f64` | 31.250 ms | 25.025 ms | 8.790 ms | 8.789 ms | ×2.85 | ×1.00 | ×3.56 | ×3.56 |
+| `u16` | 14.135 ms | 10.090 ms | 1.049 ms | 1.081 ms | ×9.62 | ×0.97 | ×13.47 | ×13.07 |
+| `u64` | 14.118 ms | 12.304 ms | 3.219 ms | 3.203 ms | ×3.82 | ×1.00 | ×4.39 | ×4.41 |
+| `f32` | 31.873 ms | 23.187 ms | 8.512 ms | 8.525 ms | ×2.72 | ×1.00 | ×3.74 | ×3.74 |
+| `i32` | 14.257 ms | 9.984 ms | 1.537 ms | 1.522 ms | ×6.50 | ×1.01 | ×9.28 | ×9.37 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Field | C++ | Rust `iter` | Rust `for_each_value` | Rust `&[T]` | `iter / for_each_value` | `for_each_value / &[T]` | `C++ / for_each_value` | `C++ / &[T]` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `u8` | 11.800 ms | 12.839 ms | 0.175 ms | 0.175 ms | ×73.50 | ×1.00 | ×67.55 | ×67.51 |
-| `f64` | 23.600 ms | 23.628 ms | 4.719 ms | 4.718 ms | ×5.01 | ×1.00 | ×5.00 | ×5.00 |
-| `u16` | 11.600 ms | 12.886 ms | 1.109 ms | 1.083 ms | ×11.62 | ×1.02 | ×10.46 | ×10.71 |
-| `u64` | 11.600 ms | 13.068 ms | 3.129 ms | 2.619 ms | ×4.18 | ×1.19 | ×3.71 | ×4.43 |
-| `f32` | 23.600 ms | 23.377 ms | 4.757 ms | 4.870 ms | ×4.91 | ×0.98 | ×4.96 | ×4.85 |
-| `i32` | 11.600 ms | 12.984 ms | 3.138 ms | 3.138 ms | ×4.14 | ×1.00 | ×3.70 | ×3.70 |
+| `u8` | 12.167 ms | 14.064 ms | 0.178 ms | 0.176 ms | ×79.03 | ×1.01 | ×68.37 | ×69.02 |
+| `f64` | 23.553 ms | 23.461 ms | 4.712 ms | 4.713 ms | ×4.98 | ×1.00 | ×5.00 | ×5.00 |
+| `u16` | 12.147 ms | 14.079 ms | 1.162 ms | 1.158 ms | ×12.11 | ×1.00 | ×10.45 | ×10.49 |
+| `u64` | 12.054 ms | 14.137 ms | 2.483 ms | 2.486 ms | ×5.69 | ×1.00 | ×4.85 | ×4.85 |
+| `f32` | 23.555 ms | 23.572 ms | 4.702 ms | 4.684 ms | ×5.01 | ×1.00 | ×5.01 | ×5.03 |
+| `i32` | 12.002 ms | 14.038 ms | 2.316 ms | 2.291 ms | ×6.06 | ×1.01 | ×5.18 | ×5.24 |
 
 **Core Ultra E-core (CPU 4) nightly `std::simd`**
 
 | Field | C++ | Rust stable `&[T]` | Rust nightly `std::simd` | `stable / std::simd` | `C++ / std::simd` |
 |---|---:|---:|---:|---:|---:|
-| `u8` | 11.800 ms | 0.175 ms | 0.148 ms | ×1.18 | ×79.75 |
-| `f64` | 23.600 ms | 4.718 ms | 3.533 ms | ×1.34 | ×6.68 |
-| `u16` | 11.600 ms | 1.083 ms | 1.097 ms | ×0.99 | ×10.58 |
-| `u64` | 11.600 ms | 2.619 ms | 4.444 ms | ×0.59 | ×2.61 |
-| `f32` | 23.600 ms | 4.870 ms | 2.791 ms | ×1.74 | ×8.46 |
-| `i32` | 11.600 ms | 3.138 ms | 2.777 ms | ×1.13 | ×4.18 |
+| `u8` | 12.167 ms | 0.176 ms | 0.156 ms | ×1.13 | ×78.14 |
+| `f64` | 23.553 ms | 4.713 ms | 3.062 ms | ×1.54 | ×7.69 |
+| `u16` | 12.147 ms | 1.158 ms | 1.181 ms | ×0.98 | ×10.29 |
+| `u64` | 12.054 ms | 2.486 ms | 4.435 ms | ×0.56 | ×2.72 |
+| `f32` | 23.555 ms | 4.684 ms | 2.577 ms | ×1.82 | ×9.14 |
+| `i32` | 12.002 ms | 2.291 ms | 1.905 ms | ×1.20 | ×6.30 |
 
 The nightly E-core run uses the same portable ISA policy as the stable E-core run.
 Explicit SIMD improves `u8`, `f64`, `f32`, and `i32`, is effectively neutral for
@@ -250,14 +254,17 @@ CARGO_TARGET_DIR=target/nullable-nightly-simd \
 # Core Ultra P-core: prefix each command with `taskset -c 0 env`.
 ```
 
-Criterion means from ten flat samples, measured on 2026-07-18:
+Criterion means from ten flat samples, measured on 2026-07-18 (M3 Max) and 2026-12-26
+(Core Ultra; stable at `gd-rs` `07ad694`, nightly at `e54b3d0`):
 
 | Host and implementation | Required `Vec<u32>` | Nullable `Vec<Option<u32>>` | Nullable / required |
 |---|---:|---:|---:|
 | M3 Max, stable rustc 1.97 | 0.465 ms | 5.288 ms | ×11.38 |
 | M3 Max, nightly `std::simd` | 0.448 ms | 2.014 ms | ×4.50 |
-| Core Ultra P-core, stable rustc 1.97 | 1.777 ms | 3.749 ms | ×2.11 |
-| Core Ultra P-core, nightly `std::simd` | 1.597 ms | 4.893 ms | ×3.06 |
+| Core Ultra P-core, stable rustc 1.101 | 1.704 ms | 3.863 ms | ×2.27 |
+| Core Ultra P-core, nightly `std::simd` | 1.583 ms | 4.999 ms | ×3.16 |
+| Core Ultra E-core, stable rustc 1.101 | 2.419 ms | 3.152 ms | ×1.30 |
+| Core Ultra E-core, nightly `std::simd` | 2.421 ms | 3.255 ms | ×1.34 |
 
 Generated optimized assembly answers the auto-vectorization question directly. On
 both machines, rustc 1.97 turns the required reduction into a packed vector loop with
@@ -267,15 +274,15 @@ and tests its discriminant before conditionally selecting its payload. Therefore
 auto-vectorize the equivalent idiomatic `Vec<Option<u32>>` loop on either AArch64 or
 x86-64.
 
-Explicit `std::simd` reduces the M3 nullable time by ×2.63, but it is still ×4.50
-slower than the required SIMD path because every vector first has to be assembled from
-scalar `Option` values. On the Core Ultra, that packing cost is worse than rustc's
-scalar conditional-move loop: explicit SIMD is ×1.31 slower than stable for the
-nullable vector. This is also why `Vec<Option<T>>` is a poor layout for
-SIMD-oriented nullable primitive columns. Nullable numeric table columns therefore
-store a dense `Vec<T>` plus one validity byte per row, which retains contiguous
-payload loads and makes null handling an independent mask operation. This fixture
-still measures standalone `Vec<Option<u32>>` vectors, not table storage.
+Explicit `std::simd` reduces the M3 nullable time by ×2.63, but it is still ×4.50 slower
+than the required SIMD path because every vector first has to be assembled from scalar
+`Option` values. On the Core Ultra P-core, that packing cost is worse than rustc's
+scalar conditional-move loop: explicit SIMD is ×1.29 slower than stable for the nullable
+vector. On the E-core the two are within 4%. This is also why `Vec<Option<T>>` is a poor
+layout for SIMD-oriented nullable primitive columns. Nullable numeric table columns
+therefore store a dense `Vec<T>` plus one validity byte per row, which retains
+contiguous payload loads and makes null handling an independent mask operation. This
+fixture still measures standalone `Vec<Option<u32>>` vectors, not table storage.
 
 There is no C++ counterpart for this result: it isolates Rust's nullable storage and
 code generation rather than comparing the GD table APIs.
@@ -410,34 +417,35 @@ cmake --build --preset release
 # for the P-core or `taskset -c 4` for the E-core.
 ```
 
-Central estimates measured on 2026-07-18. Each C++ value is the median of three
-repetitions; Rust is the Criterion mean of ten flat samples. The comparison selects
-the faster C++ loop on each host. `Best C++ / Rust` above ×1.00 favors Rust; `Rust
-faster` is the corresponding throughput advantage,
-`(C++ time / Rust time - 1) × 100`.
+Central estimates measured on 2026-07-18 (M3 Max) and 2026-12-26 (Core Ultra, `gd-rs`
+`07ad694` and GD `99f5ec6`). Each C++ value is the median of three repetitions; Rust is
+the Criterion mean of ten flat samples. The comparison selects the faster C++ loop on
+each host. `Best C++ / Rust` above ×1.00 favors Rust; `Rust faster` is the corresponding
+throughput advantage, `(C++ time / Rust time - 1) × 100`.
 
 | Host | C++ compiler-selected | C++ forced unroll ×16 | Best C++ | Rust typed SoA | Best C++ / Rust | Rust faster |
 |---|---:|---:|---:|---:|---:|---:|
 | M3 Max | 4.46 ms | 4.70 ms | 4.46 ms | 2.535 ms | ×1.76 | 76% |
-| Core Ultra P-core (CPU 0) | 14.3 ms | 12.3 ms | 12.3 ms | 9.048 ms | ×1.36 | 36% |
-| Core Ultra E-core (CPU 4) | 12.0 ms | 12.5 ms | 12.0 ms | 9.806 ms | ×1.22 | 22% |
+| Core Ultra P-core (CPU 0) | 14.7 ms | 12.7 ms | 12.7 ms | 9.230 ms | ×1.38 | 38% |
+| Core Ultra E-core (CPU 4) | 12.6 ms | 12.7 ms | 12.6 ms | 10.010 ms | ×1.25 | 25% |
 
 Forced unrolling is therefore useful for this GCC-generated P-core loop, improving it
-by about 14%. It is not a portable improvement: it makes the Apple Clang M3 loop about
-5% slower and the GCC E-core loop about 4% slower. The proposed L1 explanation does
+by about 13%. It is not a portable improvement: it makes the Apple Clang M3 loop about
+5% slower and does not help the GCC E-core loop. The proposed L1 explanation does
 not apply here. Every implementation streams through 10 million rows once, and the
 384 bytes corresponding to 16 rows are not reused after entering cache. The pragma's
 effect is instead compiler- and microarchitecture-specific loop code generation, with
 tradeoffs such as instruction-level parallelism, dependency scheduling, front-end
 bandwidth, and code size.
 
-The P-core result was repeated with each case in a separate process and both execution
-orders, separated by a 30-second idle interval. A→B measured 14.3 then 12.3 ms; B→A
-measured 12.3 then 14.3 ms. Both sequences began with CPU 0 reporting its 400 MHz idle
-frequency, while readings between cases were approximately 4.45–4.83 GHz. Reversing
-which implementation received the cold start did not change either result. This does
-not support a run-order or simple frequency-ramp explanation. Package temperature was
-not instrumented, so the order control is not a general thermal characterization.
+An earlier P-core measurement, on 2026-07-18, ran each case in a separate process and in
+both execution orders, separated by a 30-second idle interval. A→B measured 14.3 then
+12.3 ms; B→A measured 12.3 then 14.3 ms. Both sequences began with CPU 0 reporting its
+400 MHz idle frequency, while readings between cases were approximately 4.45–4.83 GHz.
+Reversing which implementation received the cold start did not change either result.
+This does not support a run-order or simple frequency-ramp explanation. Package
+temperature was not instrumented, so the order control is not a general thermal
+characterization.
 
 The input-size advantage alone is 240/200 = ×1.20, so it closely matches the E-core
 ratio but does not explain the larger M3 and P-core gaps. SoA also gives each input a
@@ -481,17 +489,17 @@ are outside the timed operation rows.
 
 | Phase | C++ | Rust | C++ / Rust |
 | --- | ---: | ---: | ---: |
-| harvest materialization | 16.3 ms | n/a: already column-major | n/a |
-| maximum over reused contiguous values | 0.206 ms | 0.210 ms | ×0.98 |
-| median from reused contiguous values | 26.4 ms | 25.278 ms | ×1.04 |
+| harvest materialization | 17.4 ms | n/a: already column-major | n/a |
+| maximum over reused contiguous values | 0.212 ms | 0.215 ms | ×0.99 |
+| median from reused contiguous values | 26.1 ms | 24.011 ms | ×1.09 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Phase | C++ | Rust | C++ / Rust |
 | --- | ---: | ---: | ---: |
-| harvest materialization | 18.0 ms | n/a: already column-major | n/a |
-| maximum over reused contiguous values | 0.180 ms | 0.175 ms | ×1.03 |
-| median from reused contiguous values | 29.7 ms | 13.057 ms | ×2.27 |
+| harvest materialization | 18.4 ms | n/a: already column-major | n/a |
+| maximum over reused contiguous values | 0.179 ms | 0.176 ms | ×1.01 |
+| median from reused contiguous values | 29.7 ms | 11.126 ms | ×2.67 |
 
 For a single maximum, harvest plus the contiguous scan remains slower than the direct
 C++ maximum. Once materialized, however, C++ and Rust perform the contiguous `u8`
@@ -500,13 +508,11 @@ harvest as an amortization strategy only when several later operations reuse the
 vector.
 
 Reusing the harvest reduces the M3 C++ median from 39.0 to 32.2 ms, but Rust remains
-×3.36 faster. The P-core leaves C++ and Rust within 4%, while Rust is ×2.27 faster on
-the E-core. The table-layout gather is therefore only part of the median gap. The
-remaining implementation- and host-specific difference is consistent with
-`std::nth_element` and Rust's `select_nth_unstable` generating materially different
-partition code for this pseudo-random, 251-value fixture; it is not a general
-language-level median advantage. The E-core access-path results were repeated
-separately and reproduced within normal run variation.
+×3.36 faster. Rust is ×1.09 faster on the P-core and ×2.67 faster on the E-core. The
+table-layout gather is therefore only part of the median gap. The remaining
+implementation- and host-specific difference is consistent with `std::nth_element` and
+Rust's `select_nth_unstable` generating materially different partition code for this
+pseudo-random, 251-value fixture; it is not a general language-level median advantage.
 
 There is also a correctness blocker in this exact fixture: `harvest` calls
 `cell_get_variant_view`, whose fixed 8-byte path does `*(uint64_t*)puRowValue`. The
@@ -532,23 +538,23 @@ source-level defined.
 
 | Field | C++ | Rust `iter` | Rust `for_each_value` | Rust `&[T]` | `iter / for_each_value` | `for_each_value / &[T]` | `C++ / for_each_value` | `C++ / &[T]` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `u8` | 40.700 ms | 31.991 ms | 29.591 ms | 25.278 ms | ×1.08 | ×1.17 | ×1.38 | ×1.61 |
-| `f64` | 58.500 ms | 48.429 ms | 50.014 ms | 44.477 ms | ×0.97 | ×1.12 | ×1.17 | ×1.32 |
-| `u16` | 46.800 ms | 22.673 ms | 19.387 ms | 14.252 ms | ×1.17 | ×1.36 | ×2.41 | ×3.28 |
-| `u64` | 57.500 ms | 45.639 ms | 42.129 ms | 42.838 ms | ×1.08 | ×0.98 | ×1.36 | ×1.34 |
-| `f32` | 45.900 ms | 33.993 ms | 32.562 ms | 28.107 ms | ×1.04 | ×1.16 | ×1.41 | ×1.63 |
-| `i32` | 42.300 ms | 31.767 ms | 28.522 ms | 26.055 ms | ×1.11 | ×1.09 | ×1.48 | ×1.62 |
+| `u8` | 41.057 ms | 32.321 ms | 28.540 ms | 24.011 ms | ×1.13 | ×1.19 | ×1.44 | ×1.71 |
+| `f64` | 60.751 ms | 48.322 ms | 49.606 ms | 44.896 ms | ×0.97 | ×1.10 | ×1.22 | ×1.35 |
+| `u16` | 47.312 ms | 20.803 ms | 16.896 ms | 11.748 ms | ×1.23 | ×1.44 | ×2.80 | ×4.03 |
+| `u64` | 59.698 ms | 46.331 ms | 43.711 ms | 44.069 ms | ×1.06 | ×0.99 | ×1.37 | ×1.35 |
+| `f32` | 46.939 ms | 33.729 ms | 32.605 ms | 27.953 ms | ×1.03 | ×1.17 | ×1.44 | ×1.68 |
+| `i32` | 43.807 ms | 31.593 ms | 28.659 ms | 26.187 ms | ×1.10 | ×1.09 | ×1.53 | ×1.67 |
 
 **Core Ultra E-core (CPU 4)**
 
 | Field | C++ | Rust `iter` | Rust `for_each_value` | Rust `&[T]` | `iter / for_each_value` | `for_each_value / &[T]` | `C++ / for_each_value` | `C++ / &[T]` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `u8` | 42.200 ms | 24.198 ms | 29.623 ms | 13.057 ms | ×0.82 | ×2.27 | ×1.42 | ×3.23 |
-| `f64` | 51.100 ms | 50.280 ms | 52.948 ms | 41.668 ms | ×0.95 | ×1.27 | ×0.97 | ×1.23 |
-| `u16` | 54.000 ms | 26.259 ms | 25.290 ms | 11.742 ms | ×1.04 | ×2.15 | ×2.14 | ×4.60 |
-| `u64` | 51.600 ms | 49.366 ms | 50.644 ms | 40.012 ms | ×0.97 | ×1.27 | ×1.02 | ×1.29 |
-| `f32` | 36.000 ms | 38.313 ms | 39.291 ms | 25.414 ms | ×0.98 | ×1.55 | ×0.92 | ×1.42 |
-| `i32` | 34.400 ms | 37.038 ms | 37.155 ms | 23.116 ms | ×1.00 | ×1.61 | ×0.93 | ×1.49 |
+| `u8` | 43.161 ms | 22.991 ms | 24.605 ms | 11.126 ms | ×0.93 | ×2.21 | ×1.75 | ×3.88 |
+| `f64` | 51.904 ms | 51.072 ms | 53.463 ms | 45.471 ms | ×0.96 | ×1.18 | ×0.97 | ×1.14 |
+| `u16` | 53.473 ms | 21.172 ms | 22.641 ms | 9.363 ms | ×0.94 | ×2.42 | ×2.36 | ×5.71 |
+| `u64` | 52.720 ms | 49.552 ms | 51.369 ms | 43.185 ms | ×0.96 | ×1.19 | ×1.03 | ×1.22 |
+| `f32` | 36.719 ms | 36.082 ms | 38.479 ms | 25.644 ms | ×0.94 | ×1.50 | ×0.95 | ×1.43 |
+| `i32` | 35.012 ms | 34.616 ms | 36.119 ms | 24.209 ms | ×0.96 | ×1.49 | ×0.97 | ×1.45 |
 
 The C++ benchmark copies each cell into an aligned local value with fixed-size
 `memcpy`, avoiding undefined behavior from dereferencing the `f64` field at offset 4.
@@ -580,9 +586,9 @@ separate algorithmic comparison with four vector accumulators.
 Median copies one scratch vector and partitions it with `std::nth_element` or
 `select_nth_unstable`. A typed slice iterator can be collected with a bulk copy,
 whereas the callback writes one reconstructed value at a time; the branch-heavy
-selection phase then dominates both paths. The M3 shows the clearest typed-slice
-advantage. On the Core Ultra, selection cost narrows the access-path differences and
-the `u64` callback and slice results are effectively tied.
+selection phase then dominates both paths. The typed slice leads on the M3 and the
+E-core for every type. On the P-core, selection cost narrows the difference for most
+types, and the `u64` callback and slice results are effectively tied.
 
 #### What the configurations say about SIMD and bandwidth
 
@@ -594,8 +600,8 @@ evidence is specific to finite maximum reduction and does not generalize to aver
 median.
 
 The portable Core Ultra E-core result points in the same direction, but with different
-magnitudes: explicit SIMD makes `f64` ×1.34 and `f32` ×1.74 faster, while `u64`
-regresses to ×0.59 of stable typed-slice performance. The P-core and E-core stable
+magnitudes: explicit SIMD makes `f64` ×1.54 and `f32` ×1.82 faster, while `u64`
+regresses to ×0.56 of stable typed-slice performance. The P-core and E-core stable
 tables also prevent treating core class as a scalar multiplier. The E-core wins some
 wide floating-point scans but loses other operations, despite both core classes using
 the identical portable binary.
@@ -789,15 +795,18 @@ cell after each process-level sample. The C++ binary is the optimized portable r
 build; Rust uses the ordinary portable release profile. Neither uses
 native-ISA flags or sanitizer instrumentation.
 
-Each host ran the order-balanced sequence `C++, Rust, Rust, C++` back-to-back. The
-table reports the median of the two process-level samples per implementation, with the
-individual transform range in parentheses. With two samples, that median is their
-midpoint; the ranges remain visible because sustained thermal state is material.
+Each host ran the order-balanced sequence `C++, Rust, Rust, C++` back-to-back, the M3 Max
+once and the Core Ultra twice. The table reports the median of the process-level samples
+per implementation, with the transform range in parentheses; the ranges remain visible
+because sustained thermal state is material. The Core Ultra samples were taken on
+2026-12-26 with GCC 13.3.0, rustc 1.101.0, GD `99f5ec6`, and `gd-rs` `e54b3d0` for the
+first sequence and `07ad694` for the second
+([raw data](measurements/core-ultra-225h-2026-12-26.json)).
 
 | Host | Threads | C++ build | Rust build | C++ transform | Rust transform | C++ / Rust transform |
 |---|---:|---:|---:|---:|---:|---:|
 | M3 Max | 16 | 1.267 s | 0.600 s | 59.615 s (59.441–59.789) | 63.640 s (63.060–64.220) | ×0.94 |
-| Core Ultra 5 225H | 14 | 1.262 s | 1.013 s | 62.495 s (59.364–65.627) | 65.804 s (65.693–65.914) | ×0.95 |
+| Core Ultra 5 225H | 14 | 1.154 s | 2.393 s | 61.768 s (59.903–63.582) | 66.741 s (66.255–67.132) | ×0.93 |
 
 The last column divides C++ transform time by Rust transform time, so values above
 ×1.00 favor Rust. Equivalent transform throughput is:
@@ -805,9 +814,9 @@ The last column divides C++ transform time by Rust transform time, so values abo
 | Host | C++/OpenMP | Rust/Rayon |
 |---|---:|---:|
 | M3 Max | 1.677 million rows/s | 1.571 million rows/s |
-| Core Ultra 5 225H | 1.600 million rows/s | 1.520 million rows/s |
+| Core Ultra 5 225H | 1.619 million rows/s | 1.498 million rows/s |
 
-The balanced central estimates put C++ about 6.8% ahead on the M3 Max and 5.3% ahead
+The balanced central estimates put C++ about 6.8% ahead on the M3 Max and 8.1% ahead
 on the Core Ultra for this complete recursive-transform path. Those are fixture-level
 results, not a general OpenMP-versus-Rayon ranking.
 
@@ -815,16 +824,17 @@ results, not a general OpenMP-versus-Rayon ranking.
 
 The balanced sequence still exposes position sensitivity. On the M3, C++ changes
 by 0.6% between positions one and four and Rust by 1.8% between positions two and
-three. On the Core Ultra, the identical C++ executable changes from 59.364 seconds in
-the first position to 65.627 seconds in the fourth—a 10.5% slowdown—while the two
-middle Rust samples differ by only 0.3%. Symmetric ordering prevents either
-implementation from owning only the cold or hot endpoint, but two samples do not
-remove the underlying thermal and sustained-power uncertainty.
+three. On the Core Ultra, the identical C++ executable takes 5.6% and 5.7% longer in the
+fourth position than in the first, while the two middle Rust samples differ by 0.7% and
+1.3%. During these runs the package averaged 103 °C, and CPU 0 averaged 1.9 GHz of its
+4.9 GHz maximum. Symmetric ordering prevents either implementation from owning only the
+cold or hot endpoint, but so few samples do not remove the underlying thermal and
+sustained-power uncertainty.
 
 Future long-running comparisons should continue to alternate or randomize execution
 order, cool the machine to a defined starting condition, collect more samples, and
-record frequency, power, and temperature telemetry. The wide Core Ultra C++ range is
-more important than the few-percent difference between the central estimates.
+record frequency, power, and temperature telemetry. The Core Ultra C++ range is nearly
+as wide as the difference between the central estimates.
 
 This is not a table-bandwidth result. Each pass moves only about 1.6 GB of table
 payload—one four-byte input and one four-byte output per row—over roughly one minute.
@@ -871,32 +881,39 @@ GD_PAR_ROWS=1000000 GD_PAR_OPERATION=square \
   GD_PAR_WARMUPS=5 GD_PAR_REPETITIONS=1000 <benchmark executable>
 ```
 
-The results below are medians of five process-level samples with implementation order
-alternated between samples. “First transform” comes from five fresh processes and
+The results below are medians of process-level samples with implementation order
+alternated between samples: five per case on the M3 Max, and ten on the Core Ultra from
+the two passes described above. “First transform” comes from fresh processes and
 therefore includes initial parallel-runtime activation and cold-state effects. “Warm
-transform” is the median per-pass time from five 1,000-repetition processes after five
+transform” is the median per-pass time from 1,000-repetition processes after five
 untimed warmups. Build time is taken from the fresh-process samples. Validation runs
 after timing.
 
 | Host | Workers | C++ build | Rust build | C++ first transform | Rust first transform | C++ warm transform | Rust warm transform |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | M3 Max | 16 | 13.218 ms | 5.978 ms | 0.746 ms | 0.767 ms | 0.165 ms | 0.252 ms |
-| Core Ultra 5 225H | 14 | 9.630 ms | 8.190 ms | 0.664 ms | 0.917 ms | 0.180 ms | 0.106 ms |
+| Core Ultra 5 225H | 14 | 9.919 ms | 17.149 ms | 0.590 ms | 0.659 ms | 0.187 ms | 0.114 ms |
 
 Construction, not the transform, dominates the end-to-end time. Adding the median build and
 first-transform measurements gives about 13.96 ms for C++ versus 6.75 ms for Rust on
-the M3 Max, and 10.29 ms for C++ versus 9.11 ms for Rust on the Core Ultra. Those sums
-exclude the separate validation pass.
+the M3 Max, and 10.51 ms for C++ versus 17.81 ms for Rust on the Core Ultra. Those sums
+exclude the separate validation pass. The M3 Max Rust build predates the current append
+path, whose cost for this two-column row is given in
+[performance.md](performance.md#three-column-table).
 
-The warmed comparison reverses between hosts: OpenMP is about 1.32 times as fast as
-Rayon on the M3 Max, while Rayon is about 1.70 times as fast as OpenMP on the Core
+The Core Ultra first-transform samples range from 0.48 to 0.87 ms for C++ and from 0.48
+to 0.84 ms for Rust, so the difference between their medians is small compared with that
+spread.
+
+The warmed comparison reverses between hosts: OpenMP is about 1.53 times as fast as
+Rayon on the M3 Max, while Rayon is about 1.64 times as fast as OpenMP on the Core
 Ultra. At only 0.1–0.9 ms per pass, parallel-region entry and exit, chunk scheduling,
 heterogeneous-core placement, cache state, and ordinary timing noise are material
 parts of the result. This is consequently a useful parallel-overhead case, but not a
 stable ranking of the languages or a measurement of scalar multiplication throughput.
 
 The 100M investigation above also makes thermal and run-order state a plausible
-contributor to this reversal. A complete 1,000-pass batch lasts only about 0.1–0.2
+contributor to this reversal. A complete 1,000-pass batch lasts only about 0.1–0.3
 seconds, so it does not by itself demonstrate sustained thermal throttling. However,
 back-to-back samples can inherit temperature, boost clocks, package power budgets,
 and core-placement state from earlier benchmarks. Future repetitions of this short
