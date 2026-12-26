@@ -17,15 +17,15 @@ divided by the number of functions recognized by Lizard.
 
 | Tree | Files | SLOC | Functions | Total CCN | Average CCN |
 |---|---:|---:|---:|---:|---:|
-| Rust product (`src`) | 36 | 10,704 | 370 | 982 | 2.65 |
-| Rust product + tests (`src`, `tests`) | 57 | 17,113 | 594 | 1,435 | 2.42 |
-| Rust product + tests + benchmarks (`src`, `tests`, `benches`) | 93 | 23,551 | 855 | 2,233 | 2.61 |
+| Rust product (`src`) | 36 | 10,734 | 375 | 948 | 2.53 |
+| Rust product + tests (`src`, `tests`) | 57 | 17,213 | 600 | 1,408 | 2.35 |
+| Rust product + tests + benchmarks (`src`, `tests`, `benches`) | 93 | 23,651 | 861 | 2,206 | 2.56 |
 | C++ product (`source`) | 149 | 67,335 | 8,983 | 20,678 | 2.30 |
 | C++ product + tests (`source`, `tests`; `tests` absent) | 149 | 67,335 | 8,983 | 20,678 | 2.30 |
 | C++ product + tests + maintained benchmarks | 201 | 74,479 | 9,448 | 22,267 | 2.36 |
 
-The Rust totals are **10,704 SLOC in `src`** and **23,551 SLOC including `tests` and
-`benches`**. The `tests` tree has 6,409 SLOC and `benches` has 6,438 SLOC. Inline unit tests and
+The Rust totals are **10,734 SLOC in `src`** and **23,651 SLOC including `tests` and
+`benches`**. The `tests` tree has 6,479 SLOC and `benches` has 6,438 SLOC. Inline unit tests and
 the doctest-only guide bridge inside `src` count in every Rust scope; the included Markdown
 text does not. The maintained C++ benchmarks and verification programs have 7,144 SLOC. The
 standalone cache-latency fixture has no Rust counterpart.

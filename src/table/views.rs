@@ -644,7 +644,7 @@ impl<'a> Column<'a> {
     /// Iterates contiguously over this column.
     #[must_use = "iterators are lazy and must be consumed"]
     pub fn iter(self) -> impl ExactSizeIterator<Item = ValueRef<'a>> + DoubleEndedIterator {
-        (0..self.len()).map(move |row| self.get(row).unwrap_or(ValueRef::Null))
+        (0..self.len()).map(move |row| self.storage.get_or_null(row))
     }
 
     /// Calls `operation` for every cell after dispatching the column's storage
@@ -925,6 +925,19 @@ impl<'a> Row<'a> {
         self.table.columns.get(column)?.get(self.row)
     }
 
+    /// Reads one cell by column position, or null for a position outside the schema.
+    #[inline]
+    pub(super) fn get_or_null(self, column: usize) -> ValueRef<'a> {
+        // Selecting the column instead of the value keeps a single write of the
+        // cell; see `ColumnStorage::get_or_null`.
+        const EMPTY: &ColumnStorage = &ColumnStorage::Null(0);
+        self.table
+            .columns
+            .get(column)
+            .unwrap_or(EMPTY)
+            .get_or_null(self.row)
+    }
+
     /// Reads one cell by primary column name, alias, or stored row-local name.
     #[must_use]
     pub fn get_named(self, name_or_alias: &str) -> Option<ValueRef<'a>> {
@@ -934,6 +947,9 @@ impl<'a> Row<'a> {
     /// Iterates over the row's cells in schema order.
     #[must_use = "iterators are lazy and must be consumed"]
     pub fn iter(self) -> impl ExactSizeIterator<Item = ValueRef<'a>> + DoubleEndedIterator {
-        (0..self.len()).map(move |column| self.get(column).unwrap_or(ValueRef::Null))
+        self.table
+            .columns
+            .iter()
+            .map(move |storage| storage.get_or_null(self.row))
     }
 }

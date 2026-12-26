@@ -763,11 +763,11 @@ impl Table {
                     actual: pushed,
                 });
             };
-            if let Err(error) = storage.push_validated(value) {
+            if let Err(detail) = storage.push_validated(value) {
                 for column in &mut self.columns[..pushed] {
                     column.pop();
                 }
-                return Err(error);
+                return Err(TableError::InternalInvariant { detail });
             }
             pushed += 1;
         }
@@ -1321,9 +1321,31 @@ fn prepare_row(schema: &Schema, values: &mut [Value]) -> Result<(), TableError> 
         });
     }
     for (column, (spec, value)) in schema.iter().zip(values.iter_mut()).enumerate() {
-        prepare_cell(spec, value, column)?;
+        if !matches_exactly(spec, value) {
+            prepare_cell(spec, value, column)?;
+        }
     }
     Ok(())
+}
+
+/// Returns whether a value needs neither conversion nor a length or null check.
+///
+/// Most appended cells match, so this check stays inline and avoids calling
+/// [`prepare_cell`] for them.
+#[inline]
+fn matches_exactly(spec: &ColumnSpec, value: &Value) -> bool {
+    let actual = value.data_type();
+    if actual != spec.data_type() || actual == DataType::Null {
+        return false;
+    }
+    if actual != DataType::String {
+        return true;
+    }
+    #[cfg(feature = "german-strings")]
+    if spec.is_german_string() {
+        return false;
+    }
+    spec.fixed_string_capacity().is_none()
 }
 
 fn collect_extras<I, K, V>(schema: &Schema, extras: I) -> Result<RowExtras, TableError>

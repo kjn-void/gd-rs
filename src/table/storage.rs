@@ -273,13 +273,11 @@ impl<T> ColumnData<T> {
     }
 
     #[inline]
-    fn push(&mut self, value: Option<T>) -> Result<(), TableError> {
+    fn push(&mut self, value: Option<T>) -> Result<(), &'static str> {
         match self {
             Self::Required(values) => {
                 let Some(value) = value else {
-                    return Err(TableError::InternalInvariant {
-                        detail: "null was pushed into a required column",
-                    });
+                    return Err("null was pushed into a required column");
                 };
                 values.push(value);
                 Ok(())
@@ -429,13 +427,11 @@ impl<T: Copy + Default> NumericData<T> {
     }
 
     #[inline]
-    fn push(&mut self, value: Option<T>) -> Result<(), TableError> {
+    fn push(&mut self, value: Option<T>) -> Result<(), &'static str> {
         match self {
             Self::Required(values) => {
                 let Some(value) = value else {
-                    return Err(TableError::InternalInvariant {
-                        detail: "null was pushed into a required column",
-                    });
+                    return Err("null was pushed into a required column");
                 };
                 values.push(value);
             }
@@ -682,19 +678,46 @@ impl ColumnStorage {
         }
     }
 
+    /// Reads one cell, or returns `None` for a row outside the column.
     #[inline]
     pub(super) fn get(&self, row: usize) -> Option<ValueRef<'_>> {
+        self.read(row, || None, Some)
+    }
+
+    /// Reads one cell, or returns null for a row outside the column.
+    ///
+    /// Iterators use this instead of `get(row).unwrap_or(ValueRef::Null)`, which
+    /// copies every cell between two stack slots. The copy does not line up with
+    /// the writes that produced the cell, so x86 processors stall on each one.
+    #[inline]
+    pub(super) fn get_or_null(&self, row: usize) -> ValueRef<'_> {
+        self.read(row, || ValueRef::Null, |value| value)
+    }
+
+    #[inline]
+    fn read<'a, T>(
+        &'a self,
+        row: usize,
+        missing: impl FnOnce() -> T,
+        present: impl FnOnce(ValueRef<'a>) -> T,
+    ) -> T {
         macro_rules! copied {
             ($values:expr, $variant:ident) => {
                 match $values.get(row) {
-                    CellValue::OutOfBounds => None,
-                    CellValue::Null => Some(ValueRef::Null),
-                    CellValue::Value(value) => Some(ValueRef::$variant(*value)),
+                    CellValue::OutOfBounds => missing(),
+                    CellValue::Null => present(ValueRef::Null),
+                    CellValue::Value(value) => present(ValueRef::$variant(*value)),
                 }
             };
         }
         match self {
-            Self::Null(len) => (row < *len).then_some(ValueRef::Null),
+            Self::Null(len) => {
+                if row < *len {
+                    present(ValueRef::Null)
+                } else {
+                    missing()
+                }
+            }
             Self::Bool(values) => copied!(values, Bool),
             Self::I8(values) => copied!(values, I8),
             Self::I16(values) => copied!(values, I16),
@@ -706,45 +729,46 @@ impl ColumnStorage {
             Self::U64(values) => copied!(values, U64),
             Self::F32(values) => copied!(values, F32),
             Self::F64(values) => copied!(values, F64),
-            Self::FixedString(values) => values
-                .view()
-                .get(row)
-                .map(|value| value.map_or(ValueRef::Null, ValueRef::String)),
-            Self::InternedString(values) => values
-                .view()
-                .get(row)
-                .map(|value| value.map_or(ValueRef::Null, ValueRef::String)),
+            Self::FixedString(values) => values.view().get(row).map_or_else(missing, |value| {
+                present(value.map_or(ValueRef::Null, ValueRef::String))
+            }),
+            Self::InternedString(values) => values.view().get(row).map_or_else(missing, |value| {
+                present(value.map_or(ValueRef::Null, ValueRef::String))
+            }),
             Self::String(values) => match values.get(row) {
-                CellValue::OutOfBounds => None,
-                CellValue::Null => Some(ValueRef::Null),
-                CellValue::Value(value) => Some(ValueRef::String(value)),
+                CellValue::OutOfBounds => missing(),
+                CellValue::Null => present(ValueRef::Null),
+                CellValue::Value(value) => present(ValueRef::String(value)),
             },
             #[cfg(feature = "german-strings")]
             Self::GermanString(values) => match values.get(row) {
-                CellValue::OutOfBounds => None,
-                CellValue::Null => Some(ValueRef::Null),
-                CellValue::Value(value) => Some(ValueRef::String(value.as_str())),
+                CellValue::OutOfBounds => missing(),
+                CellValue::Null => present(ValueRef::Null),
+                CellValue::Value(value) => present(ValueRef::String(value.as_str())),
             },
             Self::Bytes(values) => match values.get(row) {
-                CellValue::OutOfBounds => None,
-                CellValue::Null => Some(ValueRef::Null),
-                CellValue::Value(value) => Some(ValueRef::Bytes(value)),
+                CellValue::OutOfBounds => missing(),
+                CellValue::Null => present(ValueRef::Null),
+                CellValue::Value(value) => present(ValueRef::Bytes(value)),
             },
             Self::Uuid(values) => copied!(values, Uuid),
         }
     }
 
+    /// Appends one value that already passed schema validation.
+    ///
+    /// The error is the detail text of [`TableError::InternalInvariant`]. A string
+    /// reference is returned in registers, while `TableError` is written to the
+    /// stack and read back for every cell.
     #[inline]
-    pub(super) fn push_validated(&mut self, value: Value) -> Result<(), TableError> {
+    pub(super) fn push_validated(&mut self, value: Value) -> Result<(), &'static str> {
         macro_rules! push {
             ($values:expr, $value:expr, $variant:ident) => {
                 $values.push(match $value {
                     Value::Null => None,
                     Value::$variant(value) => Some(value),
                     _ => {
-                        return Err(TableError::InternalInvariant {
-                            detail: "value type did not match its column",
-                        });
+                        return Err("value type did not match its column");
                     }
                 })
             };
@@ -752,9 +776,7 @@ impl ColumnStorage {
         match self {
             Self::Null(len) => {
                 if value != Value::Null {
-                    return Err(TableError::InternalInvariant {
-                        detail: "non-null value was pushed into a null column",
-                    });
+                    return Err("non-null value was pushed into a null column");
                 }
                 *len += 1;
                 Ok(())
@@ -775,15 +797,12 @@ impl ColumnStorage {
             Self::GermanString(values) => {
                 let value = match &value {
                     Value::Null => None,
-                    Value::String(text) => Some(GermanStr::new(text.as_str()).map_err(|_| {
-                        TableError::InternalInvariant {
-                            detail: "validated German string exceeded layout limit",
-                        }
-                    })?),
+                    Value::String(text) => Some(
+                        GermanStr::new(text.as_str())
+                            .map_err(|_| "validated German string exceeded layout limit")?,
+                    ),
                     _ => {
-                        return Err(TableError::InternalInvariant {
-                            detail: "German string input type differs",
-                        });
+                        return Err("German string input type differs");
                     }
                 };
                 values.push(value)
@@ -792,9 +811,7 @@ impl ColumnStorage {
                 Value::Null => None,
                 Value::String(text) => Some(text.as_str()),
                 _ => {
-                    return Err(TableError::InternalInvariant {
-                        detail: "interned string input type differs",
-                    });
+                    return Err("interned string input type differs");
                 }
             }),
             Self::FixedString(values) => {
@@ -802,9 +819,7 @@ impl ColumnStorage {
                     Value::Null => None,
                     Value::String(text) => Some(text.as_str()),
                     _ => {
-                        return Err(TableError::InternalInvariant {
-                            detail: "fixed string input type differs",
-                        });
+                        return Err("fixed string input type differs");
                     }
                 });
                 Ok(())

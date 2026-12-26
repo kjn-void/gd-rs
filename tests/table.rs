@@ -16,6 +16,78 @@ fn people_schema() -> Schema {
     .unwrap()
 }
 
+#[test]
+fn iterators_yield_the_same_cells_as_single_reads_for_every_column_type() {
+    let samples = [
+        (DataType::Bool, Value::Bool(true)),
+        (DataType::I8, Value::I8(-8)),
+        (DataType::I16, Value::I16(-16)),
+        (DataType::I32, Value::I32(-32)),
+        (DataType::I64, Value::I64(-64)),
+        (DataType::U8, Value::U8(8)),
+        (DataType::U16, Value::U16(16)),
+        (DataType::U32, Value::U32(32)),
+        (DataType::U64, Value::U64(64)),
+        (DataType::F32, Value::F32(3.5)),
+        (DataType::F64, Value::F64(6.5)),
+        (DataType::String, Value::from("text")),
+        (DataType::Bytes, Value::Bytes(Box::from([1_u8, 2, 3]))),
+        (DataType::Uuid, Value::Uuid(uuid::Uuid::from_u128(7))),
+    ];
+    let mut specs = vec![
+        ColumnSpec::new("null", DataType::Null).nullable(true),
+        ColumnSpec::fixed_string("fixed", 8).nullable(true),
+        ColumnSpec::interned_string("interned").nullable(true),
+    ];
+    let mut present = vec![Value::Null, Value::from("fixed"), Value::from("interned")];
+    for (data_type, value) in samples {
+        specs.push(ColumnSpec::new(
+            format!("required_{data_type:?}"),
+            data_type,
+        ));
+        specs.push(ColumnSpec::new(format!("nullable_{data_type:?}"), data_type).nullable(true));
+        present.extend([value.clone(), value]);
+    }
+    let missing: Vec<Value> = specs
+        .iter()
+        .zip(&present)
+        .map(|(spec, value)| {
+            if spec.is_nullable() {
+                Value::Null
+            } else {
+                value.clone()
+            }
+        })
+        .collect();
+    let rows = [present, missing];
+    let mut table = Table::new(Schema::new(specs).unwrap());
+    for row in &rows {
+        table.push_row_vec(row.clone()).unwrap();
+    }
+
+    for (row, expected) in table.rows().zip(&rows) {
+        let expected: Vec<_> = expected.iter().map(Value::as_ref).collect();
+        assert_eq!(row.iter().collect::<Vec<_>>(), expected);
+        let single: Vec<_> = (0..row.len())
+            .filter_map(|column| row.get(column))
+            .collect();
+        assert_eq!(single, expected);
+        assert_eq!(row.get(row.len()), None);
+    }
+    for position in 0..table.column_count() {
+        let column = table.column(position).unwrap();
+        let expected: Vec<_> = rows.iter().map(|row| row[position].as_ref()).collect();
+        assert_eq!(column.iter().collect::<Vec<_>>(), expected);
+        assert_eq!(column.get(table.row_count()), None);
+    }
+    let reversed: Vec<usize> = (0..table.column_count()).rev().collect();
+    let selection = table.select_view(&[1, 0], &reversed).unwrap();
+    for (row, source) in selection.rows().zip([&rows[1], &rows[0]]) {
+        let expected: Vec<_> = source.iter().rev().map(Value::as_ref).collect();
+        assert_eq!(row.iter().collect::<Vec<_>>(), expected);
+    }
+}
+
 fn parse_u32_converter() -> ColumnConverter {
     ColumnConverter::new("parse-u32", |value| match value {
         ValueRef::String(text) => text

@@ -114,7 +114,7 @@ impl<'a> SelectedRow<'a> {
     pub fn iter(self) -> impl ExactSizeIterator<Item = ValueRef<'a>> + DoubleEndedIterator {
         self.columns
             .iter()
-            .map(move |&column| self.source.get(column).unwrap_or(ValueRef::Null))
+            .map(move |&column| self.source.get_or_null(column))
     }
 }
 

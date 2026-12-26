@@ -171,12 +171,10 @@ impl InternedStringData {
         }
     }
 
-    pub(super) fn push(&mut self, value: Option<&str>) -> Result<(), TableError> {
+    pub(super) fn push(&mut self, value: Option<&str>) -> Result<(), &'static str> {
         match &mut self.values {
             ColumnData::Required(values) => {
-                let value = value.ok_or(TableError::InternalInvariant {
-                    detail: "null was pushed into a required interned column",
-                })?;
+                let value = value.ok_or("null was pushed into a required interned column")?;
                 values.push(self.interner.intern(value));
             }
             ColumnData::Nullable(values) => {

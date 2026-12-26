@@ -219,7 +219,9 @@ fn stage_columns(
             }
             let mut column = ColumnStorage::for_spec(spec, source.row_count);
             for _ in 0..source.row_count {
-                column.push_validated(Value::Null)?;
+                column
+                    .push_validated(Value::Null)
+                    .map_err(|detail| TableError::InternalInvariant { detail })?;
             }
             staged_columns[destination] = Some(column);
             continue;
@@ -247,7 +249,9 @@ fn stage_columns(
         for row in 0..source.row_count {
             let mut value = source.cell(row, from)?.to_owned();
             prepare_cell(spec, &mut value, destination)?;
-            column.push_validated(value)?;
+            column
+                .push_validated(value)
+                .map_err(|detail| TableError::InternalInvariant { detail })?;
         }
         staged_columns[destination] = Some(column);
     }
