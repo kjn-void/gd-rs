@@ -127,6 +127,7 @@ incorrect parsing still compiles.
 | PLT-6 | Flushing L2 has no effect on Apple Silicon | Wrong result | ☐ |
 | PLT-7 | `gd_benchmark.cpp` does not compile on macOS | Build | ☐ |
 | PLT-8 | The cache flusher accepts invalid settings | Memory, undefined behavior | ☑ |
+| PLT-9 | C++23 parts do not build with GCC 13 | Build | ☐ |
 
 ## Running the examples
 
@@ -916,17 +917,19 @@ std::cout << columns->get_reference() << std::endl;  // should be 1
 
 | Platform and build | Threads × iterations | Runs | Correct | Count too high (leak) | Freed-memory value | Crash |
 |---|---|---:|---:|---:|---:|---:|
-| ARM64, Apple Clang `-O3` | 4 × 200,000 | 40 | 13 | 10 | 10 | 7 |
+| ARM64, Apple Clang `-O3` | 4 × 200,000 | 440 | 216 | 209 | 0 | 15 |
 | x86_64, GCC `-O3` | 4 × 200,000 | 440 | 439 | 1 | 0 | 0 |
-| x86_64, GCC `-O3` | 4 × 20,000,000 | 40 | 28 | 12 | 0 | 0 |
-| x86_64, GCC `-O3` | 14 × 20,000,000 | 40 | 21 | 19 | 0 | 0 |
-| x86_64, GCC `-O1` | 4 × 200,000 | 400 | 11 | 79 | 23 | 287 |
+| x86_64, GCC `-O3` | 4 × 20,000,000 | 40 | 31 | 9 | 0 | 0 |
+| x86_64, GCC `-O3` | 14 × 20,000,000 | 40 | 20 | 20 | 0 | 0 |
+| x86_64, Clang `-O3` | 4 × 200,000 | 400 | 1 | 178 | 0 | 221 |
+| x86_64, GCC `-O1` | 4 × 200,000 | 400 | 10 | 79 | 15 | 296 |
 | x86_64, GCC `-O1` | 4 × 20,000,000 | 40 | 0 | 0 | 0 | 40 |
 | x86_64, GCC `-O1` | 14 × 20,000,000 | 40 | 0 | 0 | 0 | 40 |
 
-These runs used an Apple M3 Max and an Intel Core Ultra 5 225H with GCC 13.3. Crashes were
-segmentation faults and allocator aborts. A "freed-memory value" is a final count read after
-the columns object had already been deleted.
+Measured on 2026-12-26 on an Apple M3 Max with Apple Clang 21 and an Intel Core Ultra 5 225H
+with GCC 13.3 and Clang 18.1. Crashes were segmentation faults, bus errors, and allocator
+aborts. A "freed-memory value" is a final count read after the columns object had already been
+deleted.
 
 - **Holding a reference does not prevent early deletion.** A lost increment lets the count
   reach zero while the owner still uses the object.
@@ -935,7 +938,7 @@ the columns object had already been deleted.
 - **The failure follows code generation.** Separate load, modify, and store steps let the
   count reach zero and crash. GCC `-O3` merges the two updates, so the count can only drift
   upward and leak.
-- **Short runs hide it.** The 200,000-iteration x86 `-O3` run takes about 7 ms, so its
+- **Short runs hide it.** The 200,000-iteration GCC `-O3` run takes about 6 ms, so its
   threads barely overlap.
 
 `set_locked()` avoids the race, because `add_reference()` and `release()` then only read a
@@ -2145,7 +2148,29 @@ gd::benchmark::flusher(settings).flush();
 An empty range is also not ignored on x86 and ARM64 Linux. `flush_range_s(p, 0)` flushes the line
 that contains `p` when `p` is not aligned to 64 bytes (`gd_benchmark.cpp:183`, `192`), and it
 crashes if that memory is not mapped. The
-[flusher review](../../benches/index_sort/CACHE_FLUSH_REVIEW.md) has a reproducer.
+[flusher review](../../benches/index_sort/CACHE_FLUSH_REVIEW.md) has a reproducer; on an Intel
+Core Ultra 5 225H it ends with SIGSEGV.
+
+### PLT-9: C++23 parts do not build with GCC 13
+
+GCC 13 is the default compiler of Ubuntu 24.04.
+
+```bash
+g++-13 -std=c++23 -fsyntax-only -Iexternal/gd/source external/gd/source/gd_benchmark.cpp
+```
+
+**Result:** `fatal error: print: No such file or directory` (`gd_benchmark.h:8`). GD includes
+`<print>` but uses nothing from it. The file compiles when an empty `print` header is supplied.
+
+```cpp cpp23
+dto::table table(0u, {{"int32", 0, "k"}}, tag_prepare{});
+table.row_add({7});
+std::cout << table[0, "k"].as_string() << std::endl;
+```
+
+**Result:** `no match for call to operator[]`. GCC 13 supports subscripts with two arguments, but
+GD offers this operator only when `__cplusplus >= 202302L` (`gd_compiler.h:59`), and GCC 13
+defines `202100L`. The feature-test macro `__cpp_multidimensional_subscript` is set in GCC 13.
 
 ## Limits that are not bugs
 

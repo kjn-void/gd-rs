@@ -67,9 +67,10 @@ the end, so the loop runs once.
 gd_cache_flush_verify --empty-range
 ```
 
-The reproducer passes an unaligned address in a protected mapping with zero length. On a Ryzen
-host the child exits with SIGSEGV; that run used GD `c8897db`, which has the same loop. macOS on ARM64 has no range flush, so the reproducer passes there. The
-[range helper](../cpp-reference/cache_flush.h) used by the benchmarks returns early for size zero.
+The reproducer passes an unaligned address in a protected mapping with zero length. On an Intel
+Core Ultra 5 225H (GCC 13.3, Linux) the child exits with SIGSEGV. macOS on ARM64 has no range
+flush, so the reproducer passes there. The [range helper](../cpp-reference/cache_flush.h) used
+by the benchmarks returns early for size zero.
 
 ### An invalid fraction is not rejected
 
