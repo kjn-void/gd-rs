@@ -1,4 +1,18 @@
-# Whole-record filtering examples
+# Examples
+
+## Column projections
+
+[`flyweight_projection.rs`](flyweight_projection.rs) shares one table between overlapping
+column projections, with `Rc<RefCell<Table>>` for sequential edits and `Arc<Table>` for
+reading from several threads. The
+[projection comparison](../../../benches/projection/README.md) sets it beside the C++
+version. Run it with:
+
+```sh
+cargo run --no-default-features --example flyweight_projection
+```
+
+## Whole-record filtering
 
 These examples use one source table with three numeric fields and two text fields,
 filter matching records, and construct one ordered destination.

@@ -136,6 +136,10 @@ all = "deny"
 pedantic = "warn"
 
 [[example]]
+name = "flyweight_projection"
+path = "docs/high-level/examples/flyweight_projection.rs"
+
+[[example]]
 name = "order_workflow"
 path = "benches/order_workflow/driver.rs"
 required-features = ["sqlite", "rayon"]

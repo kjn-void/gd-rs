@@ -1,7 +1,7 @@
 # Shared table storage and column projections
 
 The [C++ example](../cpp-reference/flyweight_projection.cpp) uses the GD member table
-`gd::table::table`. The [Rust example](../../examples/flyweight_projection.rs) uses
+`gd::table::table`. The [Rust example](../../docs/high-level/examples/flyweight_projection.rs) uses
 `gd::Table` and native `TableSelection` views. Both have the same two rows, the same
 four columns (`key`, `name`, `qty`, `cost`), and overlapping projections:
 

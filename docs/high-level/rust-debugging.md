@@ -18,7 +18,7 @@ the `order_workflow` example in
 Cargo also has the examples `text_workflow`, `filter_copy`, `filter_copy_arrays`,
 `interned_strings`, and `interned_strings_memory`; run those through their documented
 benchmark drivers or add a launch configuration with the corresponding input arguments.
-[`flyweight_projection`](../../examples/flyweight_projection.rs) needs no arguments.
+[`flyweight_projection`](examples/flyweight_projection.rs) needs no arguments.
 
 [CodeLLDB's Cargo integration](https://github.com/vadimcn/codelldb/blob/master/MANUAL.md#cargo-support)
 builds the selected target before launch and finds its executable from Cargo's
