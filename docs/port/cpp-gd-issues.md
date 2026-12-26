@@ -21,113 +21,113 @@ out-of-bounds or dangling access, the uninitialized read, or the data race. It d
 that safe Rust prevents the surrounding logic error. Checked indexing can still panic, and
 incorrect parsing still compiles.
 
-| ID | Finding | Kind | Safe Rust blocks it |
-|---|---|---|:---:|
-| DB-1 | Copying or move-assigning a SQLite connection closes the original | Memory | ☑ |
-| DB-2 | Copied and moved cursors contain uninitialized pointers | Memory | ☑ |
-| DB-3 | Bound text and blobs are read after they are freed | Memory | ☑ |
-| DB-4 | Text longer than its declared `VARCHAR(n)` overflows the heap | Memory | ☑ |
-| DB-5 | `execute` runs SQL outside the `string_view` it was given | Memory, wrong result | ☑ |
-| DB-6 | Executing on a closed connection crashes | Memory | ☑ |
-| DB-7 | One failed `execute` breaks a prepared statement | Wrong result | ☐ |
-| DB-8 | `BLOB`, `DOUBLE`, `NCHAR`, and other columns get the wrong type | Wrong result | ☐ |
-| DB-9 | The name of an unnamed parameter is a null pointer | Memory | ☑ |
-| DB-10 | `close` leaves the connection marked open and can leak it | Wrong result | ☐ |
-| DB-11 | Record buffers are allocated as arrays and freed as single bytes | Memory | ☑ |
-| DB-12 | SQLite interface reference counts are not atomic | Race | ☑ |
-| VAL-1 | Text passed as `string_view` is read one byte past its end | Memory | ☑ |
-| VAL-2 | Assigning a variant to itself destroys its value | Memory, wrong result | ☑ |
-| VAL-3 | A variant built from `binary` stores the wrong bytes | Memory, wrong result | ☑ |
-| VAL-4 | `variant_view::operator<` is not a valid ordering | Memory, wrong result | ☑ |
-| VAL-5 | Converting a `double` to text loses its value | Wrong result | ☐ |
-| VAL-6 | `new_uuid_s` shares one unsynchronized random engine | Race | ☑ |
-| VAL-7 | Parsing an invalid UUID reads outside the lookup table | Memory, wrong result | ☑ |
-| VAL-8 | Reading a binary `float` or `double` returns a different number | Wrong result | ☐ |
-| VAL-9 | Reading binary data past the end is not reported | Wrong result | ☐ |
-| VAL-10 | Hex decoding accepts characters that are not hex | Wrong result | ☐ |
-| VAL-11 | Converting text to a number ignores failure | Undefined behavior | ☑ |
-| ARG-1 | Moving `shared::arguments` deletes a static object | Memory | ☑ |
-| ARG-2 | Self-assignment of `shared::arguments` uses freed memory | Memory | ☑ |
-| ARG-3 | Constructing `shared::arguments` from a `const` container overwrites it | Memory | ☑ |
-| ARG-4 | The `shared::arguments` reference count is not atomic | Race | ☑ |
-| ARG-5 | Self-assignment of `arguments` empties it | Wrong result | ☑ |
-| ARG-6 | An argument name longer than 255 bytes corrupts the list | Wrong result | ☐ |
-| ARG-7 | Appending one of the list's own values uses freed memory | Memory | ☑ |
-| ARG-8 | URI output repeats earlier fields | Wrong result | ☐ |
-| ARG-9 | JSON output does not escape names and repeats wide strings | Wrong result | ☐ |
-| ARG-10 | YAML output changes the type of strings | Wrong result | ☐ |
-| ARG-11 | Storing a string in `shared::arguments` copies bytes after its end | Memory | ☑ |
-| TAB-1 | Copying a `table` or `arguments::table` frees the original's columns | Memory | ☑ |
-| TAB-2 | Sharing columns between threads corrupts their reference count | Race | ☑ |
-| TAB-3 | New rows in a null-enabled table are neither null nor initialized | Memory, wrong result | ☑ |
-| TAB-4 | Text that does not fit a fixed-size column is dropped silently | Memory, wrong result | ☑ |
-| TAB-5 | Sorting an empty table reads out of bounds | Memory | ☑ |
-| TAB-6 | `tag_sort_index` does not sort columns with nulls | Wrong result | ☐ |
-| TAB-7 | `tag_sort_index` takes quadratic time on nearly sorted data | Slow | ☐ |
-| TAB-8 | Ascending bubble sort ignores part of a sub-range | Wrong result | ☐ |
-| TAB-9 | The selection-sort range check tests the wrong sum | Wrong check | ☐ |
-| TAB-10 | Searching an index for a missing key reports a match | Wrong result | ☐ |
-| TAB-11 | `index_string` keeps views into table storage | Memory | ☑ |
-| TAB-12 | Ordinary tables use misaligned integers | Memory | ☑ |
-| TAB-13 | Null flags wrap around after column 31 | Wrong result | ☑ |
-| TAB-14 | Reading a serialized table trusts every size in the buffer | Memory | ☑ |
-| TAB-15 | Loading a serialized table changes its values | Wrong result | ☐ |
-| TAB-16 | Copying a table with per-row arguments shares them without counting | Memory | ☑ |
-| TAB-17 | Averages, variances, and percentiles cannot be computed | Build, hang, wrong result | ☐ |
-| SIMD-1 | Every cell of a SIMD table reads as the first cell | Wrong result | ☐ |
-| SIMD-2 | Null flags of a SIMD table are written outside the table | Memory | ☑ |
-| SIMD-3 | A SIMD table does not store reference strings | Wrong result | ☐ |
-| SIMD-4 | Declared SIMD table functions are missing | Build | ☐ |
-| SIMD-5 | Destroying a SIMD table leaks its columns | Leak | ☑ |
-| SIMD-6 | A partly filled SIMD pack cannot be read as a span | Memory | ☑ |
-| TIO-1 | Table JSON has no enclosing array and does not escape quotes | Wrong result | ☐ |
-| TIO-2 | Table JSON with column names loses columns or names | Wrong result | ☐ |
-| TIO-3 | CSV output has an extra comma after every row | Wrong result | ☐ |
-| TIO-4 | CSV input returns wrong cells and reports success | Memory, wrong result | ☑ |
-| TIO-5 | Generated `INSERT` statements change values | Wrong result | ☐ |
-| TXT-1 | Splitting on a multi-character separator returns wrong text | Memory, wrong result | ☑ |
-| TXT-2 | `trim_left` removes a character that is not a space | Memory, wrong result | ☑ |
-| TXT-3 | Move-assigning a `gd::utf8::string` frees its buffer twice | Memory | ☑ |
-| TXT-4 | `gd::utf8::string::assign` reports the wrong length | Wrong result | ☐ |
-| TXT-5 | Changing a copy of a `gd::utf8::string` changes the original | Memory, wrong result | ☑ |
-| TXT-6 | Appending a `gd::utf8::string` to itself uses freed memory | Memory | ☑ |
-| TXT-7 | Copies of a `gd::utf8::string` race on their reference count | Race | ☑ |
-| TXT-8 | `string_transport` never uses the buffer it borrows | Wrong check | ☐ |
-| TXT-9 | Assigning or appending a `string_transport` to itself uses freed memory | Memory | ☑ |
-| TXT-10 | `string_transport::insert` into an empty string omits the terminator | Memory | ☑ |
-| TXT-11 | A truncated `%` escape hangs or crashes the URI decoder | Memory, hang | ☑ |
-| TXT-12 | UTF-8 validation rejects text that ends in a multi-byte character | Wrong result | ☐ |
-| TXT-13 | `gd::utf8::string::find` misses a match at the end | Wrong result | ☐ |
-| TXT-14 | `gd::utf8::count` hangs or overruns on invalid UTF-8 | Memory, hang | ☑ |
-| TXT-15 | C-string overloads cut off text with multi-byte characters | Wrong result | ☐ |
-| TXT-16 | JSON escaping produces invalid or different text | Wrong result | ☐ |
-| TXT-17 | The JSON parser rejects valid values and decodes emoji wrongly | Wrong result | ☐ |
-| TXT-18 | Decoding Base64 returns the wrong text and length | Memory, wrong result | ☑ |
-| TXT-19 | A query parameter without a name hangs the URI parser | Hang | ☐ |
-| TXT-20 | An unclosed `{` in an SQL template reads past its end | Memory | ☑ |
-| EXP-1 | Unary minus in parentheses or arguments crashes | Memory | ☑ |
-| EXP-2 | An unknown function name calls another function | Wrong result | ☐ |
-| EXP-3 | A runtime without methods crashes on any call | Memory | ☑ |
-| EXP-4 | Some formulas never finish | Hang | ☐ |
-| EXP-5 | Calling a function with too few arguments crashes | Memory | ☑ |
-| EXP-6 | Integer arithmetic is unchecked | Undefined behavior | ☑ |
-| EXP-7 | Malformed formulas return a value | Wrong result | ☐ |
-| EXP-8 | Functions are called through `void*` | Undefined behavior | ☑ |
-| EXP-9 | Assignment binds tighter than comparison and logical operators | Memory, wrong result | ☑ |
-| EXP-10 | `+=` and the other compound assignments do not assign | Wrong result | ☐ |
-| EXP-11 | `<<`, `>>`, and `++` crash, and `~` is ignored | Memory, wrong result | ☑ |
-| EXP-12 | Function parameters become variables of the caller | Wrong result | ☐ |
-| EXP-13 | `compile_lua` does not accept common Lua | Unsupported syntax | ☐ |
-| EXP-14 | Names with digits and `#` comments are rejected | Unsupported syntax | ☐ |
-| PLT-1 | `gd_cli_options.cpp` does not compile | Build | ☐ |
-| PLT-2 | `gd_com.h` depends on names it does not include | Build | ☐ |
-| PLT-3 | The logger is not thread-safe | Race | ☑ |
-| PLT-4 | Reading the console buffer is not implemented on POSIX | Missing | ☐ |
-| PLT-5 | Input checks disappear in release builds | Memory | ☑ |
-| PLT-6 | Flushing L2 has no effect on Apple Silicon | Wrong result | ☐ |
-| PLT-7 | `gd_benchmark.cpp` does not compile on macOS | Build | ☐ |
-| PLT-8 | The cache flusher accepts invalid settings | Memory, undefined behavior | ☑ |
-| PLT-9 | C++23 parts do not build with GCC 13 | Build | ☐ |
+| Nr | ID | Finding | Kind | Safe Rust blocks it |
+|---:|---|---|---|:---:|
+| 1 | [DB-1](#db-1-copying-a-connection-closes-the-original) | Copying or move-assigning a SQLite connection closes the original | Memory | ☑ |
+| 2 | [DB-2](#db-2-copied-and-moved-cursors-contain-uninitialized-pointers) | Copied and moved cursors contain uninitialized pointers | Memory | ☑ |
+| 3 | [DB-3](#db-3-bound-text-must-outlive-the-bind-call-but-nothing-says-so) | Bound text and blobs are read after they are freed | Memory | ☑ |
+| 4 | [DB-4](#db-4-text-longer-than-its-declared-varcharn-overflows-the-heap) | Text longer than its declared `VARCHAR(n)` overflows the heap | Memory | ☑ |
+| 5 | [DB-5](#db-5-execute-ignores-the-length-of-its-string_view) | `execute` runs SQL outside the `string_view` it was given | Memory, wrong result | ☑ |
+| 6 | [DB-6](#db-6-executing-on-a-closed-connection-crashes) | Executing on a closed connection crashes | Memory | ☑ |
+| 7 | [DB-7](#db-7-one-failed-execute-breaks-a-prepared-statement) | One failed `execute` breaks a prepared statement | Wrong result | ☐ |
+| 8 | [DB-8](#db-8-column-types-are-guessed-from-a-few-letters-of-the-declaration) | `BLOB`, `DOUBLE`, `NCHAR`, and other columns get the wrong type | Wrong result | ☐ |
+| 9 | [DB-9](#db-9-the-name-of-an-unnamed-parameter-is-a-null-pointer) | The name of an unnamed parameter is a null pointer | Memory | ☑ |
+| 10 | [DB-10](#db-10-close-leaves-the-connection-marked-open-and-can-leak-it) | `close` leaves the connection marked open and can leak it | Wrong result | ☐ |
+| 11 | [DB-11](#db-11-record-buffers-are-allocated-as-arrays-and-freed-as-single-bytes) | Record buffers are allocated as arrays and freed as single bytes | Memory | ☑ |
+| 12 | [DB-12](#db-12-interface-reference-counts-are-not-atomic) | SQLite interface reference counts are not atomic | Race | ☑ |
+| 13 | [VAL-1](#val-1-text-passed-as-string_view-is-read-one-byte-past-its-end) | Text passed as `string_view` is read one byte past its end | Memory | ☑ |
+| 14 | [VAL-2](#val-2-assigning-a-variant-to-itself-destroys-its-value) | Assigning a variant to itself destroys its value | Memory, wrong result | ☑ |
+| 15 | [VAL-3](#val-3-a-variant-built-from-binary-stores-the-wrong-bytes) | A variant built from `binary` stores the wrong bytes | Memory, wrong result | ☑ |
+| 16 | [VAL-4](#val-4-operator-is-not-a-valid-ordering) | `variant_view::operator<` is not a valid ordering | Memory, wrong result | ☑ |
+| 17 | [VAL-5](#val-5-converting-a-double-to-text-loses-its-value) | Converting a `double` to text loses its value | Wrong result | ☐ |
+| 18 | [VAL-6](#val-6-new_uuid_s-is-not-safe-to-call-from-two-threads) | `new_uuid_s` shares one unsynchronized random engine | Race | ☑ |
+| 19 | [VAL-7](#val-7-parsing-an-invalid-uuid-reads-outside-the-lookup-table) | Parsing an invalid UUID reads outside the lookup table | Memory, wrong result | ☑ |
+| 20 | [VAL-8](#val-8-reading-a-float-or-double-returns-a-different-number) | Reading a binary `float` or `double` returns a different number | Wrong result | ☐ |
+| 21 | [VAL-9](#val-9-reading-past-the-end-is-not-reported) | Reading binary data past the end is not reported | Wrong result | ☐ |
+| 22 | [VAL-10](#val-10-hex-decoding-accepts-characters-that-are-not-hex) | Hex decoding accepts characters that are not hex | Wrong result | ☐ |
+| 23 | [VAL-11](#val-11-converting-text-to-a-number-ignores-failure) | Converting text to a number ignores failure | Undefined behavior | ☑ |
+| 24 | [ARG-1](#arg-1-moving-sharedarguments-deletes-a-static-object) | Moving `shared::arguments` deletes a static object | Memory | ☑ |
+| 25 | [ARG-2](#arg-2-self-assignment-of-sharedarguments-uses-freed-memory) | Self-assignment of `shared::arguments` uses freed memory | Memory | ☑ |
+| 26 | [ARG-3](#arg-3-constructing-from-a-const-container-overwrites-the-container) | Constructing `shared::arguments` from a `const` container overwrites it | Memory | ☑ |
+| 27 | [ARG-4](#arg-4-the-shared-reference-count-is-not-atomic) | The `shared::arguments` reference count is not atomic | Race | ☑ |
+| 28 | [ARG-5](#arg-5-self-assignment-of-arguments-empties-it) | Self-assignment of `arguments` empties it | Wrong result | ☑ |
+| 29 | [ARG-6](#arg-6-a-name-longer-than-255-bytes-corrupts-the-list) | An argument name longer than 255 bytes corrupts the list | Wrong result | ☐ |
+| 30 | [ARG-7](#arg-7-appending-one-of-the-lists-own-values-uses-freed-memory) | Appending one of the list's own values uses freed memory | Memory | ☑ |
+| 31 | [ARG-8](#arg-8-uri-output-repeats-earlier-fields) | URI output repeats earlier fields | Wrong result | ☐ |
+| 32 | [ARG-9](#arg-9-json-output-does-not-escape-names-and-repeats-wide-strings) | JSON output does not escape names and repeats wide strings | Wrong result | ☐ |
+| 33 | [ARG-10](#arg-10-yaml-output-changes-the-type-of-strings) | YAML output changes the type of strings | Wrong result | ☐ |
+| 34 | [ARG-11](#arg-11-storing-a-string-in-sharedarguments-copies-bytes-after-its-end) | Storing a string in `shared::arguments` copies bytes after its end | Memory | ☑ |
+| 35 | [TAB-1](#tab-1-copying-a-table-frees-the-columns-of-the-original) | Copying a `table` or `arguments::table` frees the original's columns | Memory | ☑ |
+| 36 | [TAB-2](#tab-2-sharing-columns-between-threads-corrupts-their-reference-count) | Sharing columns between threads corrupts their reference count | Race | ☑ |
+| 37 | [TAB-3](#tab-3-new-rows-in-a-null-enabled-table-are-neither-null-nor-initialized) | New rows in a null-enabled table are neither null nor initialized | Memory, wrong result | ☑ |
+| 38 | [TAB-4](#tab-4-text-that-does-not-fit-a-fixed-size-column-is-dropped-silently) | Text that does not fit a fixed-size column is dropped silently | Memory, wrong result | ☑ |
+| 39 | [TAB-5](#tab-5-sorting-an-empty-table-reads-out-of-bounds) | Sorting an empty table reads out of bounds | Memory | ☑ |
+| 40 | [TAB-6](#tab-6-tag_sort_index-does-not-sort-columns-with-nulls) | `tag_sort_index` does not sort columns with nulls | Wrong result | ☐ |
+| 41 | [TAB-7](#tab-7-tag_sort_index-takes-quadratic-time-on-nearly-sorted-data) | `tag_sort_index` takes quadratic time on nearly sorted data | Slow | ☐ |
+| 42 | [TAB-8](#tab-8-ascending-bubble-sort-ignores-part-of-a-sub-range) | Ascending bubble sort ignores part of a sub-range | Wrong result | ☐ |
+| 43 | [TAB-9](#tab-9-the-selection-sort-range-check-tests-the-wrong-sum) | The selection-sort range check tests the wrong sum | Wrong check | ☐ |
+| 44 | [TAB-10](#tab-10-searching-an-index-for-a-missing-key-reports-a-match) | Searching an index for a missing key reports a match | Wrong result | ☐ |
+| 45 | [TAB-11](#tab-11-index_string-keeps-views-into-table-storage) | `index_string` keeps views into table storage | Memory | ☑ |
+| 46 | [TAB-12](#tab-12-ordinary-tables-use-misaligned-integers) | Ordinary tables use misaligned integers | Memory | ☑ |
+| 47 | [TAB-13](#tab-13-null-flags-wrap-around-after-column-31) | Null flags wrap around after column 31 | Wrong result | ☑ |
+| 48 | [TAB-14](#tab-14-reading-a-serialized-table-trusts-every-size-in-the-buffer) | Reading a serialized table trusts every size in the buffer | Memory | ☑ |
+| 49 | [TAB-15](#tab-15-loading-a-serialized-table-changes-its-values) | Loading a serialized table changes its values | Wrong result | ☐ |
+| 50 | [TAB-16](#tab-16-copying-a-table-with-per-row-arguments-shares-them-without-counting) | Copying a table with per-row arguments shares them without counting | Memory | ☑ |
+| 51 | [TAB-17](#tab-17-averages-variances-and-percentiles-cannot-be-computed) | Averages, variances, and percentiles cannot be computed | Build, hang, wrong result | ☐ |
+| 52 | [SIMD-1](#simd-1-every-cell-reads-as-the-first-cell) | Every cell of a SIMD table reads as the first cell | Wrong result | ☐ |
+| 53 | [SIMD-2](#simd-2-null-flags-are-written-outside-the-table) | Null flags of a SIMD table are written outside the table | Memory | ☑ |
+| 54 | [SIMD-3](#simd-3-reference-strings-are-not-stored) | A SIMD table does not store reference strings | Wrong result | ☐ |
+| 55 | [SIMD-4](#simd-4-declared-functions-are-missing) | Declared SIMD table functions are missing | Build | ☐ |
+| 56 | [SIMD-5](#simd-5-destroying-a-table-leaks-its-columns) | Destroying a SIMD table leaks its columns | Leak | ☑ |
+| 57 | [SIMD-6](#simd-6-a-partly-filled-pack-cannot-be-read-as-a-span) | A partly filled SIMD pack cannot be read as a span | Memory | ☑ |
+| 58 | [TIO-1](#tio-1-table-json-is-not-a-json-document) | Table JSON has no enclosing array and does not escape quotes | Wrong result | ☐ |
+| 59 | [TIO-2](#tio-2-table-json-with-column-names-loses-columns-or-names) | Table JSON with column names loses columns or names | Wrong result | ☐ |
+| 60 | [TIO-3](#tio-3-csv-output-has-an-extra-comma-after-every-row) | CSV output has an extra comma after every row | Wrong result | ☐ |
+| 61 | [TIO-4](#tio-4-csv-input-returns-wrong-cells-and-reports-success) | CSV input returns wrong cells and reports success | Memory, wrong result | ☑ |
+| 62 | [TIO-5](#tio-5-generated-insert-statements-change-values) | Generated `INSERT` statements change values | Wrong result | ☐ |
+| 63 | [TXT-1](#txt-1-splitting-on-a-multi-character-separator-returns-wrong-text) | Splitting on a multi-character separator returns wrong text | Memory, wrong result | ☑ |
+| 64 | [TXT-2](#txt-2-trim_left-removes-a-character-that-is-not-a-space) | `trim_left` removes a character that is not a space | Memory, wrong result | ☑ |
+| 65 | [TXT-3](#txt-3-move-assigning-a-gdutf8string-frees-its-buffer-twice) | Move-assigning a `gd::utf8::string` frees its buffer twice | Memory | ☑ |
+| 66 | [TXT-4](#txt-4-assign-reports-the-wrong-length) | `gd::utf8::string::assign` reports the wrong length | Wrong result | ☐ |
+| 67 | [TXT-5](#txt-5-changing-a-copy-of-a-gdutf8string-changes-the-original) | Changing a copy of a `gd::utf8::string` changes the original | Memory, wrong result | ☑ |
+| 68 | [TXT-6](#txt-6-appending-a-gdutf8string-to-itself-uses-freed-memory) | Appending a `gd::utf8::string` to itself uses freed memory | Memory | ☑ |
+| 69 | [TXT-7](#txt-7-copies-of-a-gdutf8string-are-not-independent-across-threads) | Copies of a `gd::utf8::string` race on their reference count | Race | ☑ |
+| 70 | [TXT-8](#txt-8-string_transport-never-uses-the-buffer-it-borrows) | `string_transport` never uses the buffer it borrows | Wrong check | ☐ |
+| 71 | [TXT-9](#txt-9-assigning-or-appending-a-string_transport-to-itself-uses-freed-memory) | Assigning or appending a `string_transport` to itself uses freed memory | Memory | ☑ |
+| 72 | [TXT-10](#txt-10-string_transportinsert-into-an-empty-string-omits-the-terminator) | `string_transport::insert` into an empty string omits the terminator | Memory | ☑ |
+| 73 | [TXT-11](#txt-11-a-truncated--escape-hangs-or-crashes-the-uri-decoder) | A truncated `%` escape hangs or crashes the URI decoder | Memory, hang | ☑ |
+| 74 | [TXT-12](#txt-12-validation-rejects-text-that-ends-in-a-multi-byte-character) | UTF-8 validation rejects text that ends in a multi-byte character | Wrong result | ☐ |
+| 75 | [TXT-13](#txt-13-find-misses-a-match-at-the-end) | `gd::utf8::string::find` misses a match at the end | Wrong result | ☐ |
+| 76 | [TXT-14](#txt-14-count-hangs-or-overruns-on-invalid-utf-8) | `gd::utf8::count` hangs or overruns on invalid UTF-8 | Memory, hang | ☑ |
+| 77 | [TXT-15](#txt-15-c-string-overloads-cut-off-text-with-multi-byte-characters) | C-string overloads cut off text with multi-byte characters | Wrong result | ☐ |
+| 78 | [TXT-16](#txt-16-json-escaping-produces-invalid-or-different-text) | JSON escaping produces invalid or different text | Wrong result | ☐ |
+| 79 | [TXT-17](#txt-17-the-json-parser-rejects-valid-values-and-decodes-emoji-wrongly) | The JSON parser rejects valid values and decodes emoji wrongly | Wrong result | ☐ |
+| 80 | [TXT-18](#txt-18-decoding-base64-returns-the-wrong-text-and-length) | Decoding Base64 returns the wrong text and length | Memory, wrong result | ☑ |
+| 81 | [TXT-19](#txt-19-a-query-parameter-without-a-name-hangs-the-uri-parser) | A query parameter without a name hangs the URI parser | Hang | ☐ |
+| 82 | [TXT-20](#txt-20-an-unclosed--in-an-sql-template-reads-past-its-end) | An unclosed `{` in an SQL template reads past its end | Memory | ☑ |
+| 83 | [EXP-1](#exp-1-unary-minus-in-parentheses-or-arguments-crashes) | Unary minus in parentheses or arguments crashes | Memory | ☑ |
+| 84 | [EXP-2](#exp-2-an-unknown-function-name-calls-another-function) | An unknown function name calls another function | Wrong result | ☐ |
+| 85 | [EXP-3](#exp-3-a-runtime-without-methods-crashes-on-any-call) | A runtime without methods crashes on any call | Memory | ☑ |
+| 86 | [EXP-4](#exp-4-some-formulas-never-finish) | Some formulas never finish | Hang | ☐ |
+| 87 | [EXP-5](#exp-5-calling-a-function-with-too-few-arguments-crashes) | Calling a function with too few arguments crashes | Memory | ☑ |
+| 88 | [EXP-6](#exp-6-integer-arithmetic-is-unchecked) | Integer arithmetic is unchecked | Undefined behavior | ☑ |
+| 89 | [EXP-7](#exp-7-malformed-formulas-return-a-value) | Malformed formulas return a value | Wrong result | ☐ |
+| 90 | [EXP-8](#exp-8-functions-are-called-through-void) | Functions are called through `void*` | Undefined behavior | ☑ |
+| 91 | [EXP-9](#exp-9-assignment-binds-tighter-than-comparison-and-logical-operators) | Assignment binds tighter than comparison and logical operators | Memory, wrong result | ☑ |
+| 92 | [EXP-10](#exp-10--and-the-other-compound-assignments-do-not-assign) | `+=` and the other compound assignments do not assign | Wrong result | ☐ |
+| 93 | [EXP-11](#exp-11---and--crash-and--is-ignored) | `<<`, `>>`, and `++` crash, and `~` is ignored | Memory, wrong result | ☑ |
+| 94 | [EXP-12](#exp-12-function-parameters-become-variables-of-the-caller) | Function parameters become variables of the caller | Wrong result | ☐ |
+| 95 | [EXP-13](#exp-13-compile_lua-does-not-accept-common-lua) | `compile_lua` does not accept common Lua | Unsupported syntax | ☐ |
+| 96 | [EXP-14](#exp-14-names-with-digits-and--comments-are-rejected) | Names with digits and `#` comments are rejected | Unsupported syntax | ☐ |
+| 97 | [PLT-1](#plt-1-gd_cli_optionscpp-does-not-compile) | `gd_cli_options.cpp` does not compile | Build | ☐ |
+| 98 | [PLT-2](#plt-2-gd_comh-depends-on-names-it-does-not-include) | `gd_com.h` depends on names it does not include | Build | ☐ |
+| 99 | [PLT-3](#plt-3-the-logger-is-not-thread-safe) | The logger is not thread-safe | Race | ☑ |
+| 100 | [PLT-4](#plt-4-reading-the-console-buffer-is-not-implemented-on-posix) | Reading the console buffer is not implemented on POSIX | Missing | ☐ |
+| 101 | [PLT-5](#plt-5-input-checks-disappear-in-release-builds) | Input checks disappear in release builds | Memory | ☑ |
+| 102 | [PLT-6](#plt-6-flushing-l2-has-no-effect-on-apple-silicon) | Flushing L2 has no effect on Apple Silicon | Wrong result | ☐ |
+| 103 | [PLT-7](#plt-7-gd_benchmarkcpp-does-not-compile-on-macos) | `gd_benchmark.cpp` does not compile on macOS | Build | ☐ |
+| 104 | [PLT-8](#plt-8-the-cache-flusher-accepts-invalid-settings) | The cache flusher accepts invalid settings | Memory, undefined behavior | ☑ |
+| 105 | [PLT-9](#plt-9-c23-parts-do-not-build-with-gcc-13) | C++23 parts do not build with GCC 13 | Build | ☐ |
 
 ## Running the examples
 
