@@ -677,9 +677,8 @@ fn quote_identifier(identifier: &str) -> String {
 }
 
 // Explicit floating schemas request SQLite-style numeric coercion. Integer-to-float
-// conversions may round, and f64-to-f32 conversions may round, but a finite f64
-// outside the f32 range is an error rather than a silent infinity.
-#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+// conversions may round.
+#[allow(clippy::cast_precision_loss)]
 fn typed_value(
     column: usize,
     expected: DataType,
@@ -723,18 +722,7 @@ fn typed_value(
         }),
         DataType::F32 => match value {
             SqlValueRef::Integer(value) => Ok(Value::F32(value as f32)),
-            SqlValueRef::Real(value) => {
-                let converted = value as f32;
-                if converted.is_infinite() && value.is_finite() {
-                    Err(SqliteError::ValueOutOfRange {
-                        column,
-                        value: value.to_string(),
-                        target: expected,
-                    })
-                } else {
-                    Ok(Value::F32(converted))
-                }
-            }
+            SqlValueRef::Real(value) => real_to_f32(column, value).map(Value::F32),
             _ => Err(column_type(column, expected, value)),
         },
         DataType::F64 => match value {
@@ -743,30 +731,41 @@ fn typed_value(
             _ => Err(column_type(column, expected, value)),
         },
         DataType::String => match value {
-            SqlValueRef::Text(value) => Ok(Value::from(
-                std::str::from_utf8(value)
-                    .map_err(|source| SqliteError::InvalidUtf8 { column, source })?,
-            )),
+            SqlValueRef::Text(value) => text(column, value).map(Value::from),
             _ => Err(column_type(column, expected, value)),
         },
         DataType::Bytes => match value {
             SqlValueRef::Blob(value) => Ok(Value::from(value)),
             _ => Err(column_type(column, expected, value)),
         },
-        DataType::Uuid => match value {
-            SqlValueRef::Blob(value) => Uuid::from_slice(value)
-                .map(Value::Uuid)
-                .map_err(|source| SqliteError::InvalidUuid { column, source }),
-            SqlValueRef::Text(value) => {
-                let text = std::str::from_utf8(value)
-                    .map_err(|source| SqliteError::InvalidUtf8 { column, source })?;
-                Uuid::parse_str(text)
-                    .map(Value::Uuid)
-                    .map_err(|source| SqliteError::InvalidUuid { column, source })
-            }
-            _ => Err(column_type(column, expected, value)),
-        },
+        DataType::Uuid => {
+            let uuid = match value {
+                SqlValueRef::Blob(value) => Uuid::from_slice(value),
+                SqlValueRef::Text(value) => Uuid::parse_str(text(column, value)?),
+                _ => return Err(column_type(column, expected, value)),
+            };
+            uuid.map(Value::Uuid)
+                .map_err(|source| SqliteError::InvalidUuid { column, source })
+        }
     }
+}
+
+fn text(column: usize, bytes: &[u8]) -> Result<&str, SqliteError> {
+    std::str::from_utf8(bytes).map_err(|source| SqliteError::InvalidUtf8 { column, source })
+}
+
+/// Rounds to `f32`; a finite value outside its range is an error, not an infinity.
+#[allow(clippy::cast_possible_truncation)]
+fn real_to_f32(column: usize, value: f64) -> Result<f32, SqliteError> {
+    let converted = value as f32;
+    if converted.is_infinite() && value.is_finite() {
+        return Err(SqliteError::ValueOutOfRange {
+            column,
+            value: value.to_string(),
+            target: DataType::F32,
+        });
+    }
+    Ok(converted)
 }
 
 fn integer_value<T, F>(

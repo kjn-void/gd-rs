@@ -657,27 +657,6 @@ impl<'a> Column<'a> {
     /// [`Column::fixed_strings`], [`Column::interned_strings`], or
     /// `german_strings` (with the `german-strings` feature) for string views.
     pub fn for_each_value(self, mut operation: impl FnMut(ValueRef<'a>)) {
-        macro_rules! copied {
-            ($values:expr, $variant:ident) => {
-                match $values {
-                    ColumnData::Required(values) => {
-                        for value in values {
-                            operation(ValueRef::$variant(*value));
-                        }
-                    }
-                    ColumnData::Nullable(values) => {
-                        for value in values {
-                            operation(
-                                value
-                                    .as_ref()
-                                    .map_or(ValueRef::Null, |value| ValueRef::$variant(*value)),
-                            );
-                        }
-                    }
-                }
-            };
-        }
-
         macro_rules! numeric {
             ($values:expr, $variant:ident) => {
                 match $values {
@@ -724,7 +703,7 @@ impl<'a> Column<'a> {
                     operation(ValueRef::Null);
                 }
             }
-            ColumnStorage::Bool(values) => copied!(values, Bool),
+            ColumnStorage::Bool(values) => borrowed!(values, Bool, |value: &bool| *value),
             ColumnStorage::I8(values) => numeric!(values, I8),
             ColumnStorage::I16(values) => numeric!(values, I16),
             ColumnStorage::I32(values) => numeric!(values, I32),
@@ -757,7 +736,7 @@ impl<'a> Column<'a> {
             ColumnStorage::Bytes(values) => {
                 borrowed!(values, Bytes, |value: &'a [u8]| value);
             }
-            ColumnStorage::Uuid(values) => copied!(values, Uuid),
+            ColumnStorage::Uuid(values) => borrowed!(values, Uuid, |value: &Uuid| *value),
         }
     }
 }

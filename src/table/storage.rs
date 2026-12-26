@@ -17,6 +17,31 @@ use super::interned_string::InternedStringData;
 
 const ROW_EXTRAS_HASH_THRESHOLD: usize = 4;
 
+/// Reports a violated internal invariant.
+pub(super) const fn invariant(detail: &'static str) -> TableError {
+    TableError::InternalInvariant { detail }
+}
+
+/// Returns the text or null of a value that was validated for a string column.
+#[inline]
+pub(super) fn validated_text(value: &Value) -> Result<Option<&str>, &'static str> {
+    match value {
+        Value::Null => Ok(None),
+        Value::String(text) => Ok(Some(text)),
+        _ => Err("string column input type differs"),
+    }
+}
+
+/// Converts a value that was validated for a German string column.
+#[cfg(feature = "german-strings")]
+#[inline]
+pub(super) fn validated_german(value: &Value) -> Result<Option<GermanStr>, &'static str> {
+    validated_text(value)?
+        .map(GermanStr::new)
+        .transpose()
+        .map_err(|_| "validated German string exceeded layout limit")
+}
+
 #[derive(Clone, Debug)]
 pub(super) enum RowExtras {
     Inline(SmallVec<[(CompactString, Value); 2]>),
@@ -794,34 +819,10 @@ impl ColumnStorage {
             Self::F64(values) => push!(values, value, F64),
             Self::String(values) => push!(values, value, String),
             #[cfg(feature = "german-strings")]
-            Self::GermanString(values) => {
-                let value = match &value {
-                    Value::Null => None,
-                    Value::String(text) => Some(
-                        GermanStr::new(text.as_str())
-                            .map_err(|_| "validated German string exceeded layout limit")?,
-                    ),
-                    _ => {
-                        return Err("German string input type differs");
-                    }
-                };
-                values.push(value)
-            }
-            Self::InternedString(values) => values.push(match &value {
-                Value::Null => None,
-                Value::String(text) => Some(text.as_str()),
-                _ => {
-                    return Err("interned string input type differs");
-                }
-            }),
+            Self::GermanString(values) => values.push(validated_german(&value)?),
+            Self::InternedString(values) => values.push(validated_text(&value)?),
             Self::FixedString(values) => {
-                values.push(match &value {
-                    Value::Null => None,
-                    Value::String(text) => Some(text.as_str()),
-                    _ => {
-                        return Err("fixed string input type differs");
-                    }
-                });
+                values.push(validated_text(&value)?);
                 Ok(())
             }
             Self::Bytes(values) => push!(values, value, Bytes),
@@ -838,11 +839,7 @@ impl ColumnStorage {
                     match $value {
                         Value::Null => None,
                         Value::$variant(value) => Some(value),
-                        _ => {
-                            return Err(TableError::InternalInvariant {
-                                detail: "value type did not match its column",
-                            });
-                        }
+                        _ => return Err(invariant("value type did not match its column")),
                     },
                 )
             };
@@ -850,9 +847,7 @@ impl ColumnStorage {
         match self {
             Self::Null(_) => {
                 if value != Value::Null {
-                    return Err(TableError::InternalInvariant {
-                        detail: "non-null value was assigned to a null column",
-                    });
+                    return Err(invariant("non-null value was assigned to a null column"));
                 }
                 Ok(())
             }
@@ -870,55 +865,16 @@ impl ColumnStorage {
             Self::String(values) => set!(values, value, String),
             #[cfg(feature = "german-strings")]
             Self::GermanString(values) => {
-                let value = match &value {
-                    Value::Null => None,
-                    Value::String(text) => Some(GermanStr::new(text.as_str()).map_err(|_| {
-                        TableError::InternalInvariant {
-                            detail: "validated German string exceeded layout limit",
-                        }
-                    })?),
-                    _ => {
-                        return Err(TableError::InternalInvariant {
-                            detail: "German string input type differs",
-                        });
-                    }
-                };
-                values.set(row, value)
+                values.set(row, validated_german(&value).map_err(invariant)?)
             }
             Self::InternedString(values) => values
                 .view_mut()
-                .set(
-                    row,
-                    match &value {
-                        Value::Null => None,
-                        Value::String(text) => Some(text.as_str()),
-                        _ => {
-                            return Err(TableError::InternalInvariant {
-                                detail: "interned string input type differs",
-                            });
-                        }
-                    },
-                )
-                .map_err(|_| TableError::InternalInvariant {
-                    detail: "validated interned string write failed",
-                }),
+                .set(row, validated_text(&value).map_err(invariant)?)
+                .map_err(|_| invariant("validated interned string write failed")),
             Self::FixedString(values) => values
                 .view_mut()
-                .set(
-                    row,
-                    match &value {
-                        Value::Null => None,
-                        Value::String(text) => Some(text.as_str()),
-                        _ => {
-                            return Err(TableError::InternalInvariant {
-                                detail: "fixed string input type differs",
-                            });
-                        }
-                    },
-                )
-                .map_err(|_| TableError::InternalInvariant {
-                    detail: "validated fixed string write failed",
-                }),
+                .set(row, validated_text(&value).map_err(invariant)?)
+                .map_err(|_| invariant("validated fixed string write failed")),
             Self::Bytes(values) => set!(values, value, Bytes),
             Self::Uuid(values) => set!(values, value, Uuid),
         }

@@ -1081,6 +1081,37 @@ fn column_io_selection_validates_aliasing_and_preserves_order() {
 }
 
 #[test]
+fn column_io_follows_the_requested_order_across_gaps_and_repeats() {
+    let schema =
+        Schema::new((0..8).map(|column| ColumnSpec::new(format!("c{column}"), DataType::I64)))
+            .unwrap();
+    let mut table = Table::new(schema);
+    table
+        .push_row([0, 1, 2, 3, 4, 5, 6, 7].map(Value::I64))
+        .unwrap();
+
+    let (inputs, outputs) = table.columns_io([6, 1, 6, 3], [7, 0, 4]).unwrap();
+    assert_eq!(
+        inputs.map(|column| column.as_slice::<i64>().unwrap()[0]),
+        [6, 1, 6, 3]
+    );
+    for output in outputs {
+        output.as_mut_slice::<i64>().unwrap()[0] *= 10;
+    }
+    let row: Vec<_> = table.row(0).unwrap().iter().collect();
+    assert_eq!(row, [0, 1, 2, 3, 40, 5, 6, 70].map(ValueRef::I64));
+
+    // The bounds of every input are checked before any output.
+    assert_eq!(
+        table.columns_io([9], [0, 0]).unwrap_err(),
+        ColumnSelectionError::ColumnOutOfBounds {
+            column: 9,
+            column_count: 8
+        }
+    );
+}
+
+#[test]
 fn for_each_value_matches_column_iteration() {
     let mut table = Table::new(people_schema());
     table

@@ -1130,103 +1130,103 @@ fn select_column_views<'a, const I: usize, const O: usize>(
     Ok((input_views, output_views))
 }
 
+#[derive(Clone, Copy)]
+enum ColumnAccess {
+    Input(usize),
+    Output(usize),
+}
+
+/// One selected column and its ordinal in the caller's input or output list.
+#[derive(Clone, Copy)]
+struct ColumnRequest {
+    position: usize,
+    access: ColumnAccess,
+}
+
+/// Validates a column selection and returns it in physical column order.
+///
+/// Inputs may repeat a column. Every output has its own column, which is not an input.
+fn column_requests<const I: usize, const O: usize>(
+    column_count: usize,
+    inputs: [usize; I],
+    outputs: [usize; O],
+) -> Result<Vec<ColumnRequest>, ColumnSelectionError> {
+    let check_bounds = |column| {
+        if column < column_count {
+            Ok(())
+        } else {
+            Err(ColumnSelectionError::ColumnOutOfBounds {
+                column,
+                column_count,
+            })
+        }
+    };
+    let mut requests = Vec::<ColumnRequest>::with_capacity(I + O);
+    for (ordinal, position) in inputs.into_iter().enumerate() {
+        check_bounds(position)?;
+        requests.push(ColumnRequest {
+            position,
+            access: ColumnAccess::Input(ordinal),
+        });
+    }
+    for (ordinal, position) in outputs.into_iter().enumerate() {
+        check_bounds(position)?;
+        if let Some(request) = requests.iter().find(|request| request.position == position) {
+            return Err(match request.access {
+                ColumnAccess::Input(_) => {
+                    ColumnSelectionError::InputOutputOverlap { column: position }
+                }
+                ColumnAccess::Output(_) => {
+                    ColumnSelectionError::DuplicateOutput { column: position }
+                }
+            });
+        }
+        requests.push(ColumnRequest {
+            position,
+            access: ColumnAccess::Output(ordinal),
+        });
+    }
+    requests.sort_unstable_by_key(|request| request.position);
+    Ok(requests)
+}
+
 fn select_column_storage<const I: usize, const O: usize>(
     columns: &mut [ColumnStorage],
     inputs: [usize; I],
     outputs: [usize; O],
 ) -> Result<([&ColumnStorage; I], [&mut ColumnStorage; O]), ColumnSelectionError> {
-    #[derive(Clone, Copy)]
-    enum Access {
-        Input(usize),
-        Output(usize),
-    }
-
-    #[derive(Clone, Copy)]
-    struct Request {
-        position: usize,
-        access: Access,
-    }
-
-    let column_count = columns.len();
-    let mut requests = Vec::<Request>::with_capacity(I + O);
-    for (ordinal, position) in inputs.into_iter().enumerate() {
-        if position >= column_count {
-            return Err(ColumnSelectionError::ColumnOutOfBounds {
-                column: position,
-                column_count,
-            });
-        }
-        requests.push(Request {
-            position,
-            access: Access::Input(ordinal),
-        });
-    }
-    for (ordinal, position) in outputs.into_iter().enumerate() {
-        if position >= column_count {
-            return Err(ColumnSelectionError::ColumnOutOfBounds {
-                column: position,
-                column_count,
-            });
-        }
-        if let Some(request) = requests.iter().find(|request| request.position == position) {
-            return Err(match request.access {
-                Access::Input(_) => ColumnSelectionError::InputOutputOverlap { column: position },
-                Access::Output(_) => ColumnSelectionError::DuplicateOutput { column: position },
-            });
-        }
-        requests.push(Request {
-            position,
-            access: Access::Output(ordinal),
-        });
-    }
-    requests.sort_unstable_by_key(|request| request.position);
-
-    // Visit storage in physical order so each split leaves only untouched
-    // columns to its right. Ordinals restore the caller's requested order.
-    // Duplicate inputs share one immutable borrow; validation above ensures
-    // every mutable output has its own column and cannot overlap an input.
+    let requests = column_requests(columns.len(), inputs, outputs)?;
     let mut input_storage = [None; I];
     let mut output_storage: [Option<&mut ColumnStorage>; O] = std::array::from_fn(|_| None);
-    let mut remaining = columns;
-    let mut remaining_start = 0;
-    let mut request_index = 0;
-    while let Some(request) = requests.get(request_index).copied() {
-        let Some(relative_position) = request.position.checked_sub(remaining_start) else {
-            return Err(ColumnSelectionError::InternalInvariant {
-                detail: "validated column positions were not monotonic",
-            });
-        };
-        let Some(selected_and_after) = remaining.get_mut(relative_position..) else {
-            return Err(ColumnSelectionError::InternalInvariant {
-                detail: "validated column position was missing from the remaining slice",
-            });
-        };
-        let Some((selected, after)) = selected_and_after.split_first_mut() else {
-            return Err(ColumnSelectionError::InternalInvariant {
-                detail: "validated column position was missing from the remaining slice",
-            });
-        };
-        remaining = after;
-        remaining_start = request.position + 1;
 
-        match request.access {
-            Access::Input(_) => {
-                let selected: &ColumnStorage = selected;
-                while let Some(Request {
-                    position,
-                    access: Access::Input(ordinal),
-                }) = requests.get(request_index).copied()
-                {
-                    if position != request.position {
-                        break;
-                    }
-                    input_storage[ordinal] = Some(selected);
-                    request_index += 1;
-                }
-            }
-            Access::Output(ordinal) => {
-                output_storage[ordinal] = Some(selected);
-                request_index += 1;
+    // Walk the columns once in physical order, so each one is borrowed at most
+    // once. Ordinals restore the caller's requested order.
+    let mut remaining = columns.iter_mut();
+    let mut remaining_start = 0;
+    for column in requests.chunk_by(|left, right| left.position == right.position) {
+        let position = column[0].position;
+        let storage = remaining.nth(position - remaining_start).ok_or(
+            ColumnSelectionError::InternalInvariant {
+                detail: "validated column position was missing from the remaining columns",
+            },
+        )?;
+        remaining_start = position + 1;
+
+        if let [
+            ColumnRequest {
+                access: ColumnAccess::Output(ordinal),
+                ..
+            },
+        ] = column
+        {
+            output_storage[*ordinal] = Some(storage);
+            continue;
+        }
+        // Repeated inputs share one immutable borrow.
+        let storage: &ColumnStorage = storage;
+        for request in column {
+            if let ColumnAccess::Input(ordinal) = request.access {
+                input_storage[ordinal] = Some(storage);
             }
         }
     }

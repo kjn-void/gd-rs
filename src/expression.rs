@@ -346,73 +346,69 @@ fn value_to_dynamic(value: Value) -> Result<Dynamic, ExpressionError> {
     })
 }
 
-fn checked<T>(value: Result<T, &'static str>, detail: &'static str) -> Result<T, ExpressionError> {
+fn checked<T, E>(value: Result<T, E>, detail: &'static str) -> Result<T, ExpressionError> {
     value.map_err(|_| ExpressionError::InternalInvariant { detail })
 }
 
-fn dynamic_into_value(value: Dynamic) -> Result<Value, ExpressionError> {
-    if value.is_unit() {
-        Ok(Value::Null)
+/// Converts a dynamic value that is not a string or blob, or returns `None`.
+fn scalar_value(value: &Dynamic) -> Result<Option<Value>, ExpressionError> {
+    let scalar = if value.is_unit() {
+        Value::Null
     } else if value.is_bool() {
-        Ok(Value::Bool(checked(
+        Value::Bool(checked(
             value.as_bool(),
             "Dynamic::is_bool disagreed with as_bool",
-        )?))
+        )?)
     } else if value.is_int() {
-        Ok(Value::I64(checked(
+        Value::I64(checked(
             value.as_int(),
             "Dynamic::is_int disagreed with as_int",
-        )?))
+        )?)
     } else if value.is_float() {
-        Ok(Value::F64(checked(
+        Value::F64(checked(
             value.as_float(),
             "Dynamic::is_float disagreed with as_float",
-        )?))
+        )?)
     } else if value.is_char() {
         let character = checked(value.as_char(), "Dynamic::is_char disagreed with as_char")?;
-        Ok(Value::String(CompactString::from(character.to_string())))
-    } else if value.is_string() {
-        let string = value
-            .into_string()
-            .map_err(|_| ExpressionError::InternalInvariant {
-                detail: "Dynamic::is_string disagreed with into_string",
-            })?;
-        Ok(Value::String(string.into()))
-    } else if value.is_blob() {
-        let blob = value
-            .into_blob()
-            .map_err(|_| ExpressionError::InternalInvariant {
-                detail: "Dynamic::is_blob disagreed with into_blob",
-            })?;
-        Ok(Value::Bytes(blob.into_boxed_slice()))
+        Value::String(CompactString::from(character.to_string()))
     } else {
-        Err(ExpressionError::UnsupportedOutput {
-            type_name: value.type_name().to_owned(),
-        })
+        return Ok(None);
+    };
+    Ok(Some(scalar))
+}
+
+fn unsupported_output(value: &Dynamic) -> ExpressionError {
+    ExpressionError::UnsupportedOutput {
+        type_name: value.type_name().to_owned(),
     }
 }
 
+/// Converts an owned result, moving string and blob payloads.
+fn dynamic_into_value(value: Dynamic) -> Result<Value, ExpressionError> {
+    if let Some(scalar) = scalar_value(&value)? {
+        Ok(scalar)
+    } else if value.is_string() {
+        let string = checked(
+            value.into_string(),
+            "Dynamic::is_string disagreed with into_string",
+        )?;
+        Ok(Value::String(string.into()))
+    } else if value.is_blob() {
+        let blob = checked(
+            value.into_blob(),
+            "Dynamic::is_blob disagreed with into_blob",
+        )?;
+        Ok(Value::Bytes(blob.into_boxed_slice()))
+    } else {
+        Err(unsupported_output(&value))
+    }
+}
+
+/// Converts a borrowed variable, copying string and blob payloads.
 fn dynamic_to_value(value: &Dynamic) -> Result<Value, ExpressionError> {
-    if value.is_unit() {
-        Ok(Value::Null)
-    } else if value.is_bool() {
-        Ok(Value::Bool(checked(
-            value.as_bool(),
-            "Dynamic::is_bool disagreed with as_bool",
-        )?))
-    } else if value.is_int() {
-        Ok(Value::I64(checked(
-            value.as_int(),
-            "Dynamic::is_int disagreed with as_int",
-        )?))
-    } else if value.is_float() {
-        Ok(Value::F64(checked(
-            value.as_float(),
-            "Dynamic::is_float disagreed with as_float",
-        )?))
-    } else if value.is_char() {
-        let character = checked(value.as_char(), "Dynamic::is_char disagreed with as_char")?;
-        Ok(Value::String(CompactString::from(character.to_string())))
+    if let Some(scalar) = scalar_value(value)? {
+        Ok(scalar)
     } else if value.is_string() {
         let string = checked(
             value.as_immutable_string_ref(),
@@ -426,8 +422,6 @@ fn dynamic_to_value(value: &Dynamic) -> Result<Value, ExpressionError> {
         )?;
         Ok(Value::Bytes(blob.to_vec().into_boxed_slice()))
     } else {
-        Err(ExpressionError::UnsupportedOutput {
-            type_name: value.type_name().to_owned(),
-        })
+        Err(unsupported_output(value))
     }
 }

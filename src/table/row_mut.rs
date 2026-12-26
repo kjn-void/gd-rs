@@ -9,7 +9,12 @@ use uuid::Uuid;
 
 use crate::{Value, ValueRef};
 
-use super::storage::{CellValue, ColumnData, ColumnStorage, ExtrasStorage, NumericData, RowExtras};
+#[cfg(feature = "german-strings")]
+use super::storage::validated_german;
+use super::storage::{
+    CellValue, ColumnData, ColumnStorage, ExtrasStorage, NumericData, RowExtras, invariant,
+    validated_text,
+};
 use super::{
     FixedStringCellMut, FixedStringsMut, InternedStringCellMut, InternedStringsMut, Schema, Table,
     TableError, UnknownFields, prepare_cell,
@@ -170,20 +175,14 @@ impl CellMut<'_> {
                 $slot.set(match value {
                     Value::Null => None,
                     Value::$variant(value) => Some(value),
-                    _ => {
-                        return Err(TableError::InternalInvariant {
-                            detail: "value type did not match its column",
-                        });
-                    }
+                    _ => return Err(invariant("value type did not match its column")),
                 })
             };
         }
         match self {
             Self::Null => {
                 if value != Value::Null {
-                    return Err(TableError::InternalInvariant {
-                        detail: "non-null value was assigned to a null cell",
-                    });
+                    return Err(invariant("non-null value was assigned to a null cell"));
                 }
                 Ok(())
             }
@@ -200,48 +199,13 @@ impl CellMut<'_> {
             Self::F64(slot) => set!(slot, F64),
             Self::String(slot) => set!(slot, String),
             #[cfg(feature = "german-strings")]
-            Self::GermanString(slot) => {
-                let value = match &value {
-                    Value::Null => None,
-                    Value::String(text) => Some(GermanStr::new(text.as_str()).map_err(|_| {
-                        TableError::InternalInvariant {
-                            detail: "validated German string exceeded layout limit",
-                        }
-                    })?),
-                    _ => {
-                        return Err(TableError::InternalInvariant {
-                            detail: "German string input type differs",
-                        });
-                    }
-                };
-                slot.set(value)
-            }
+            Self::GermanString(slot) => slot.set(validated_german(&value).map_err(invariant)?),
             Self::InternedString(slot) => slot
-                .set(match &value {
-                    Value::Null => None,
-                    Value::String(text) => Some(text.as_str()),
-                    _ => {
-                        return Err(TableError::InternalInvariant {
-                            detail: "interned string input type differs",
-                        });
-                    }
-                })
-                .map_err(|_| TableError::InternalInvariant {
-                    detail: "validated interned string row write failed",
-                }),
+                .set(validated_text(&value).map_err(invariant)?)
+                .map_err(|_| invariant("validated interned string row write failed")),
             Self::FixedString(slot) => slot
-                .set(match &value {
-                    Value::Null => None,
-                    Value::String(text) => Some(text.as_str()),
-                    _ => {
-                        return Err(TableError::InternalInvariant {
-                            detail: "fixed string input type differs",
-                        });
-                    }
-                })
-                .map_err(|_| TableError::InternalInvariant {
-                    detail: "validated fixed string row write failed",
-                }),
+                .set(validated_text(&value).map_err(invariant)?)
+                .map_err(|_| invariant("validated fixed string row write failed")),
             Self::Bytes(slot) => set!(slot, Bytes),
             Self::Uuid(slot) => set!(slot, Uuid),
         }

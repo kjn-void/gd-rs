@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use super::storage::{ColumnStorage, ExtrasStorage};
+use super::storage::{ColumnStorage, ExtrasStorage, invariant};
 use super::{ColumnSpec, Schema, Table, TableError, collect_extras, prepare_cell};
 use crate::{DataType, Value};
 
@@ -131,57 +131,24 @@ impl Table {
         let end = begin
             .checked_add(source.row_count)
             .ok_or(TableError::RowCountOverflow)?;
-        let mut layout = vec![None; self.column_count()];
-        for &ColumnMapping {
-            source: from,
-            destination: to,
-        } in mapping
-        {
-            if from >= source.column_count() {
-                return Err(TableError::ColumnOutOfBounds {
-                    column: from,
-                    column_count: source.column_count(),
-                });
-            }
-            let width = self.column_count();
-            let slot = layout.get_mut(to).ok_or(TableError::ColumnOutOfBounds {
-                column: to,
-                column_count: width,
-            })?;
-            if slot.replace(from).is_some() {
-                return Err(TableError::DuplicateColumnMapping { column: to });
-            }
-        }
-        let staged_columns = stage_columns(self.schema(), source, &layout)?;
+        let layout = resolve_mapping(source.column_count(), self.column_count(), mapping)?;
+        let additions = stage_columns(self.schema(), source, &layout)?;
         let staged_extras = stage_extras(self.schema(), source)?;
-        // Verify every storage pair before mutating the destination. Direct and
-        // staged columns are both checked, so the commit below only repeats
-        // infallible typed extensions.
-        if !self.extras.can_append(&staged_extras) {
+        // Verify every storage pair before mutating the destination, so the
+        // commit below only repeats infallible typed extensions.
+        let compatible = self.extras.can_append(&staged_extras)
+            && self
+                .columns
+                .iter()
+                .zip(&additions)
+                .all(|(column, addition)| addition.fits(column));
+        if !compatible {
             return Err(TableError::InternalInvariant {
                 detail: "append storage layouts differ",
             });
         }
-        for (destination, staged) in staged_columns.iter().enumerate() {
-            let compatible = if let Some(staged) = staged {
-                self.columns[destination].can_append(staged)
-            } else if let Some(from) = layout[destination] {
-                self.columns[destination].can_append(&source.columns[from])
-            } else {
-                true
-            };
-            if !compatible {
-                return Err(TableError::InternalInvariant {
-                    detail: "append storage layouts differ",
-                });
-            }
-        }
-        for (destination, staged) in staged_columns.into_iter().enumerate() {
-            if let Some(staged) = staged {
-                self.columns[destination].append(staged)?;
-            } else if let Some(from) = layout[destination] {
-                self.columns[destination].append_from(&source.columns[from])?;
-            }
+        for (column, addition) in self.columns.iter_mut().zip(additions) {
+            addition.append_to(column)?;
         }
         self.extras.append(staged_extras)?;
         self.tombstones
@@ -201,61 +168,136 @@ fn layouts_match(source: &ColumnSpec, destination: &ColumnSpec) -> bool {
     common
 }
 
-fn stage_columns(
-    schema: &Schema,
-    source: &Table,
-    layout: &[Option<usize>],
-) -> Result<Vec<Option<ColumnStorage>>, TableError> {
-    let mut staged_columns = vec![None; schema.len()];
-    for (destination, (spec, from)) in schema.iter().zip(layout.iter().copied()).enumerate() {
-        let Some(from) = from else {
-            if !spec.is_nullable() {
-                return Err(TableError::NullNotAllowed {
-                    column: destination,
-                });
-            }
-            if source.row_count == 0 {
-                continue;
-            }
-            let mut column = ColumnStorage::for_spec(spec, source.row_count);
-            for _ in 0..source.row_count {
-                column
-                    .push_validated(Value::Null)
-                    .map_err(|detail| TableError::InternalInvariant { detail })?;
-            }
-            staged_columns[destination] = Some(column);
-            continue;
-        };
-        let source_spec = source
-            .schema()
-            .column(from)
-            .ok_or(TableError::InternalInvariant {
-                detail: "mapped source column is missing",
-            })?;
-        if layouts_match(source_spec, spec) {
-            continue;
-        }
-        if source_spec.data_type() != spec.data_type()
-            && source_spec.data_type() != DataType::Null
-            && spec.converter().is_none()
-        {
-            return Err(TableError::TypeMismatch {
-                column: destination,
-                expected: spec.data_type(),
-                actual: source_spec.data_type(),
+/// Returns the source column mapped to each destination column.
+fn resolve_mapping(
+    source_width: usize,
+    width: usize,
+    mapping: &[ColumnMapping],
+) -> Result<Vec<Option<usize>>, TableError> {
+    let mut layout = vec![None; width];
+    for &ColumnMapping {
+        source,
+        destination,
+    } in mapping
+    {
+        if source >= source_width {
+            return Err(TableError::ColumnOutOfBounds {
+                column: source,
+                column_count: source_width,
             });
         }
-        let mut column = ColumnStorage::for_spec(spec, source.row_count);
-        for row in 0..source.row_count {
-            let mut value = source.cell(row, from)?.to_owned();
-            prepare_cell(spec, &mut value, destination)?;
-            column
-                .push_validated(value)
-                .map_err(|detail| TableError::InternalInvariant { detail })?;
+        let slot = layout
+            .get_mut(destination)
+            .ok_or(TableError::ColumnOutOfBounds {
+                column: destination,
+                column_count: width,
+            })?;
+        if slot.replace(source).is_some() {
+            return Err(TableError::DuplicateColumnMapping {
+                column: destination,
+            });
         }
-        staged_columns[destination] = Some(column);
     }
-    Ok(staged_columns)
+    Ok(layout)
+}
+
+/// The cells that an append adds to one destination column.
+enum Addition<'a> {
+    /// No cells, because the source has no rows.
+    Nothing,
+    /// A source column whose storage layout matches the destination.
+    Direct(&'a ColumnStorage),
+    /// Cells converted to the destination layout in advance.
+    Staged(ColumnStorage),
+}
+
+impl Addition<'_> {
+    fn fits(&self, destination: &ColumnStorage) -> bool {
+        match self {
+            Self::Nothing => true,
+            Self::Direct(source) => destination.can_append(source),
+            Self::Staged(staged) => destination.can_append(staged),
+        }
+    }
+
+    fn append_to(self, destination: &mut ColumnStorage) -> Result<(), TableError> {
+        match self {
+            Self::Nothing => Ok(()),
+            Self::Direct(source) => destination.append_from(source),
+            Self::Staged(staged) => destination.append(staged),
+        }
+    }
+}
+
+fn stage_columns<'a>(
+    schema: &Schema,
+    source: &'a Table,
+    layout: &[Option<usize>],
+) -> Result<Vec<Addition<'a>>, TableError> {
+    schema
+        .iter()
+        .zip(layout)
+        .enumerate()
+        .map(|(destination, (spec, &from))| match from {
+            Some(from) => stage_mapped_column(spec, source, from, destination),
+            None => stage_null_column(spec, source.row_count, destination),
+        })
+        .collect()
+}
+
+fn stage_null_column<'a>(
+    spec: &ColumnSpec,
+    rows: usize,
+    destination: usize,
+) -> Result<Addition<'a>, TableError> {
+    if !spec.is_nullable() {
+        return Err(TableError::NullNotAllowed {
+            column: destination,
+        });
+    }
+    if rows == 0 {
+        return Ok(Addition::Nothing);
+    }
+    let mut column = ColumnStorage::for_spec(spec, rows);
+    for _ in 0..rows {
+        column.push_validated(Value::Null).map_err(invariant)?;
+    }
+    Ok(Addition::Staged(column))
+}
+
+fn stage_mapped_column<'a>(
+    spec: &ColumnSpec,
+    source: &'a Table,
+    from: usize,
+    destination: usize,
+) -> Result<Addition<'a>, TableError> {
+    let (Some(source_spec), Some(storage)) =
+        (source.schema().column(from), source.columns.get(from))
+    else {
+        return Err(TableError::InternalInvariant {
+            detail: "mapped source column is missing",
+        });
+    };
+    if layouts_match(source_spec, spec) {
+        return Ok(Addition::Direct(storage));
+    }
+    if source_spec.data_type() != spec.data_type()
+        && source_spec.data_type() != DataType::Null
+        && spec.converter().is_none()
+    {
+        return Err(TableError::TypeMismatch {
+            column: destination,
+            expected: spec.data_type(),
+            actual: source_spec.data_type(),
+        });
+    }
+    let mut column = ColumnStorage::for_spec(spec, source.row_count);
+    for row in 0..source.row_count {
+        let mut value = source.cell(row, from)?.to_owned();
+        prepare_cell(spec, &mut value, destination)?;
+        column.push_validated(value).map_err(invariant)?;
+    }
+    Ok(Addition::Staged(column))
 }
 
 fn stage_extras(schema: &Schema, source: &Table) -> Result<ExtrasStorage, TableError> {
