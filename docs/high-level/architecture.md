@@ -26,6 +26,9 @@ flowchart TD
     SharedSelection["SharedTableSelection"] -->|"Arc ownership"| Table
     SharedProjection["SharedTableProjection"] -->|"Arc RwLock ownership"| Table
     Table --> Rayon["Rayon row partitioning (feature)"]
+    NamedRecords["NamedRecordTable&lt;R&gt;"] --> Schema
+    NamedRecords --> Value
+    NamedRecords --> Records["Vec&lt;R&gt;"]
     SharedRecords["SharedRecordTable&lt;S&gt;"] --> ArcRecords["Vec&lt;Arc&lt;S&gt;&gt;"]
     SharedRecords --> Rayon
     Binary["Binary cursors / hex / byte search"]
@@ -58,12 +61,17 @@ abstraction.
 
 ## Ownership model
 
-`SharedRecordTable<S>` is a typed alternative to dynamic `Table`: its single
+`NamedRecordTable<R>` owns a contiguous array of structs and shares an
+immutable `Schema`. The `NamedRecord` implementation projects fields into
+`ValueRef` on demand. Cloning the table clones the records. The optional
+`RecordWithExtras<R>` wrapper keeps each row's extras with its fixed fields.
+
+`SharedRecordTable<S>` shares individual records. Its single
 column stores `Arc<S>` handles. Filtering and gathering copy references while
 record fields and strings stay shared. Targets survive source destruction.
 `get_mut` uses `Arc::make_mut`, so editing a shared record first clones `S`; any
-interior sharing follows `S`'s own implementation. Dynamic value, SQL, formatting,
-schema and index adapters remain specific to `Table`.
+interior sharing follows `S`'s own implementation. SQL, formatting and index
+adapters remain specific to `Table`.
 
 ```mermaid
 flowchart LR

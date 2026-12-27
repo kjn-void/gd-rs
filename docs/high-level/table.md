@@ -21,6 +21,31 @@ flowchart TD
 This is different from the C++ `table_column_buffer`, whose fixed payload buffer is
 row-major despite “columnar” wording in its documentation.
 
+## Inline record storage
+
+For many small tables with the same known row type, use
+[`NamedRecordTable<R>`](../api/tables.md#named-inline-records). Each table
+holds an `Arc<Schema>` and a single `Vec<R>`. The vector tracks length and
+capacity once for the whole table. Each row is one inline `R`, including its
+alignment padding. The schema holds the name and alias map and can be shared
+across independently owned tables.
+
+| Layout | Contents of each vector element |
+|---|---|
+| `NamedRecordTable<R>` | The fixed record |
+| `NamedRecordTable<RecordWithExtras<R>>` | The fixed record and one optional pointer to row-local fields |
+| `SharedRecordTable<R>` | An `Arc<R>` handle to a separately allocated record |
+
+The extras pointer is empty until a row gets its first extra. The allocated
+fields use the same small collection and hash map as [open schemas](#open-schemas).
+Moving a row also moves its extras. A plain record reserves no extras slot.
+
+The record type controls the representation of strings and nullable fields.
+For example, `ColumnSpec::fixed_string` checks a byte limit but cannot turn a
+Rust `String` field into inline bytes. Count any allocations owned by `R`
+separately. Use `Table` for contiguous scalar columns, dynamic input conversion,
+indexes, tombstones, formatting or SQL adapters.
+
 ## String storage choices
 
 The default string column remains a vector of `CompactString` descriptors. On a

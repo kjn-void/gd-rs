@@ -58,10 +58,10 @@ pub use table::{
     ColumnMut, ColumnSelectionError, ColumnSliceError, ColumnSpec, CompositeIndex,
     ConcurrentTableBuilder, FixedStringCellMut, FixedStringError, FixedStrings, FixedStringsMut,
     IndexKeyRef, InternedStringCellMut, InternedStringError, InternedStrings, InternedStringsMut,
-    NullOrder, NullableValues, NullableValuesMut, Row, RowCompaction, RowMut, RowOrder, RowsMut,
-    Schema, SelectedRow, SharedProjectionError, SharedRecordTable, SharedTableProjection,
-    SharedTableSelection, SortDirection, Table, TableError, TableProjectionReadGuard,
-    TableProjectionWriteGuard, TableSelection, UnknownFields,
+    NamedRecord, NamedRecordTable, NullOrder, NullableValues, NullableValuesMut, RecordWithExtras,
+    Row, RowCompaction, RowMut, RowOrder, RowsMut, Schema, SelectedRow, SharedProjectionError,
+    SharedRecordTable, SharedTableProjection, SharedTableSelection, SortDirection, Table,
+    TableError, TableProjectionReadGuard, TableProjectionWriteGuard, TableSelection, UnknownFields,
 };
 #[cfg(feature = "german-strings")]
 pub use table::{GermanStringError, GermanStrings, GermanStringsMut};

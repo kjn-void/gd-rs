@@ -27,6 +27,8 @@ The implemented core currently provides:
 - opt-in interned string columns with shared payloads and checked replacement;
 - opt-in German/Umbra 16-byte string columns with prefix-first ordering
   (`german-strings`, 64-bit only); C++ GD has no equivalent layout;
+- [named inline records](docs/api/tables.md#named-inline-records) with a shared schema
+  and optional row-local extras
 - typed `SharedRecordTable<S>` with `Arc<S>` handles and copy-on-write editing;
 - borrowing row and column views;
 - owning immutable table selections with shared storage and constant-time cloning;

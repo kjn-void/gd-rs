@@ -14,6 +14,83 @@ argument sidecars. `gd-rs` consolidates the fixed-schema behavior into one `Tabl
 There is no distinction between a temporary DTO table and a long-lived member table.
 Choose ownership and placement through ordinary Rust structs and function signatures.
 
+## Named inline records
+
+Use `NamedRecordTable<R>` for an array of structs (AoS) with a known Rust
+layout and runtime field names. Implement `NamedRecord` in schema order.
+Return `Some(ValueRef::Null)` for a null field and `None` for an invalid
+position. The schema maps both primary names and aliases to positions.
+
+`NamedRecordTable<R>` uses the default `UnknownFields::Reject` policy for a
+plain record. For row-local fields, wrap the same record in `RecordWithExtras<R>`
+and select `UnknownFields::Store`.
+
+```rust
+use gd::{
+    ColumnSpec, DataType, NamedRecord, NamedRecordTable, RecordWithExtras,
+    Schema, UnknownFields, ValueRef,
+};
+use std::sync::Arc;
+
+struct Reading {
+    id: u32,
+    score: Option<i32>,
+}
+
+impl NamedRecord for Reading {
+    const FIELD_COUNT: usize = 2;
+
+    fn field(&self, column: usize) -> Option<ValueRef<'_>> {
+        match column {
+            0 => Some(ValueRef::U32(self.id)),
+            1 => Some(self.score.map_or(ValueRef::Null, ValueRef::I32)),
+            _ => None,
+        }
+    }
+}
+
+let schema = Schema::new([
+    ColumnSpec::new("id", DataType::U32).with_alias("sensor"),
+    ColumnSpec::new("score", DataType::I32).nullable(true),
+])?;
+let shared = Arc::new(schema.clone());
+let mut readings = NamedRecordTable::with_capacity(Arc::clone(&shared), 3)?;
+readings.push(Reading { id: 7, score: None })?;
+assert_eq!(readings.cell_named(0, "sensor")?, ValueRef::U32(7));
+assert_eq!(readings.cell(0, 1)?, ValueRef::Null);
+readings.as_mut_slice()[0].score = Some(42);
+assert_eq!(readings.cell_named(0, "score")?, ValueRef::I32(42));
+
+let open = schema.with_unknown_fields(UnknownFields::Store);
+let mut events = NamedRecordTable::<RecordWithExtras<Reading>>::new(open)?;
+events.push(RecordWithExtras::new(Reading { id: 8, score: None }))?;
+events.set_extra(0, "source", "lab")?;
+events.push_with_extras(Reading { id: 9, score: Some(5) }, [("batch", 3)])?;
+assert_eq!(events.as_slice()[0].record.id, 8);
+assert_eq!(events.cell_named(0, "source")?, ValueRef::String("lab"));
+assert_eq!(events.cell_named(1, "batch")?, ValueRef::I32(3));
+# Ok::<(), gd::TableError>(())
+```
+
+- `new` and `with_capacity` accept a `Schema` or `Arc<Schema>`. Reuse
+  `schema_arc()` across tables to share metadata. A field count mismatch
+  returns `TableError::RowWidth` and a policy mismatch returns `TableError::SchemaMismatch`.
+- `push` and `push_with_extras` return the appended row position. Both check
+  fixed fields before appending. A missing field returns `SchemaMismatch`.
+  Type, nullability and string byte limits apply directly to the projected
+  values. Typed records bypass input converters.
+- `as_slice` and `as_mut_slice` expose the records directly. Keep typed edits
+  compatible with the schema. `cell` and `cell_named` validate the requested
+  fixed field on read. The caller defines field order, so swapping two
+  same-typed fields in `field` cannot be detected.
+- `set_extra` and `push_with_extras` reject declared names and aliases with
+  `ExtraFieldConflictsWithColumn`. Repeated extra names keep the last value.
+  Read extras with `cell_named` or iterate a record's `extras()` in unspecified
+  order. A missing extra returns `ColumnNotFound` from `cell_named`.
+
+See [inline record storage](../high-level/table.md#inline-record-storage)
+for the layout and trade-offs.
+
 ## Typed shared records
 
 `SharedRecordTable<S>` is a separate typed table with one column of `Arc<S>`

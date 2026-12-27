@@ -11,6 +11,7 @@ mod float_sum;
 mod german_string;
 mod index;
 mod interned_string;
+mod named_record;
 mod ordering;
 mod row_mut;
 mod schema;
@@ -34,6 +35,7 @@ pub use index::{ColumnIndex, IndexKeyRef};
 pub use interned_string::{
     InternedStringCellMut, InternedStringError, InternedStrings, InternedStringsMut,
 };
+pub use named_record::{NamedRecord, NamedRecordTable, RecordWithExtras};
 pub use ordering::{NullOrder, RowOrder, SortDirection};
 pub use row_mut::{RowMut, RowsMut};
 pub use schema::{ColumnConversionError, ColumnConverter, ColumnSpec, Schema, UnknownFields};
@@ -178,8 +180,8 @@ pub enum TableError {
     /// Appending would overflow the physical row count.
     #[error("appended row count exceeds usize::MAX")]
     RowCountOverflow,
-    /// A concurrent builder and its destination table use different schemas.
-    #[error("concurrent builder schema does not match destination table schema")]
+    /// A builder or record layout is incompatible with the table schema.
+    #[error("incompatible table schema")]
     SchemaMismatch,
     /// An internal consistency check failed, indicating a bug in `gd-rs`.
     ///
@@ -1256,7 +1258,7 @@ fn into_storage_array<T, const N: usize>(
         .map_err(|_| ColumnSelectionError::InternalInvariant { detail })
 }
 
-fn validate_cell(spec: &ColumnSpec, value: &Value, column: usize) -> Result<(), TableError> {
+fn validate_cell(spec: &ColumnSpec, value: ValueRef<'_>, column: usize) -> Result<(), TableError> {
     let actual = value.data_type();
     if actual == DataType::Null {
         if spec.is_nullable() {
@@ -1271,7 +1273,7 @@ fn validate_cell(spec: &ColumnSpec, value: &Value, column: usize) -> Result<(), 
             actual,
         });
     }
-    if let (Some(capacity), Value::String(text)) = (spec.fixed_string_capacity(), value) {
+    if let (Some(capacity), ValueRef::String(text)) = (spec.fixed_string_capacity(), value) {
         if text.len() > capacity {
             return Err(TableError::StringTooLong {
                 column,
@@ -1281,7 +1283,7 @@ fn validate_cell(spec: &ColumnSpec, value: &Value, column: usize) -> Result<(), 
         }
     }
     #[cfg(feature = "german-strings")]
-    if let (true, Value::String(text)) = (spec.is_german_string(), value) {
+    if let (true, ValueRef::String(text)) = (spec.is_german_string(), value) {
         if text.len() > u32::MAX as usize {
             return Err(TableError::GermanStringTooLong {
                 column,
@@ -1295,10 +1297,10 @@ fn validate_cell(spec: &ColumnSpec, value: &Value, column: usize) -> Result<(), 
 fn prepare_cell(spec: &ColumnSpec, value: &mut Value, column: usize) -> Result<(), TableError> {
     let actual = value.data_type();
     if actual == DataType::Null || actual == spec.data_type() {
-        return validate_cell(spec, value, column);
+        return validate_cell(spec, value.as_ref(), column);
     }
     let Some(converter) = spec.converter() else {
-        return validate_cell(spec, value, column);
+        return validate_cell(spec, value.as_ref(), column);
     };
     let output =
         converter
@@ -1308,7 +1310,7 @@ fn prepare_cell(spec: &ColumnSpec, value: &mut Value, column: usize) -> Result<(
                 converter: converter.name().into(),
                 source,
             })?;
-    validate_cell(spec, &output, column)?;
+    validate_cell(spec, output.as_ref(), column)?;
     *value = output;
     Ok(())
 }
@@ -1348,6 +1350,16 @@ fn matches_exactly(spec: &ColumnSpec, value: &Value) -> bool {
     spec.fixed_string_capacity().is_none()
 }
 
+fn validate_extra_name(schema: &Schema, name: &str) -> Result<(), TableError> {
+    if schema.column_index(name).is_some() {
+        return Err(TableError::ExtraFieldConflictsWithColumn(name.into()));
+    }
+    if schema.unknown_fields() == UnknownFields::Reject {
+        return Err(TableError::ColumnNotFound(name.into()));
+    }
+    Ok(())
+}
+
 fn collect_extras<I, K, V>(schema: &Schema, extras: I) -> Result<RowExtras, TableError>
 where
     I: IntoIterator<Item = (K, V)>,
@@ -1358,12 +1370,7 @@ where
     let mut collected = RowExtras::with_capacity(extras.size_hint().0);
     for (name, value) in extras {
         let name = name.into();
-        if schema.column_index(&name).is_some() {
-            return Err(TableError::ExtraFieldConflictsWithColumn(name));
-        }
-        if schema.unknown_fields() == UnknownFields::Reject {
-            return Err(TableError::ColumnNotFound(name));
-        }
+        validate_extra_name(schema, &name)?;
         collected.set(name, value.into());
     }
     Ok(collected)
