@@ -40,7 +40,9 @@ pub use binary::{
     BinaryError, BinaryReader, BinaryWriter, Endian, decode_hex, encode_hex, encode_hex_upper,
     find_bytes, rfind_bytes,
 };
-pub use expression::{ExpressionContext, ExpressionEngine, ExpressionError, Program, ProgramKind};
+pub use expression::{
+    ExpressionContext, ExpressionEngine, ExpressionError, Program, ProgramKind,
+};
 pub use format::{
     FormatError, arguments_to_json, arguments_to_uri, row_order_to_json, selection_to_csv,
     selection_to_json, shared_selection_to_csv, shared_selection_to_json, table_to_csv,
@@ -56,12 +58,13 @@ pub use table::debug as table_debug;
 pub use table::{
     Column, ColumnConversionError, ColumnConverter, ColumnElement, ColumnIndex, ColumnMapping,
     ColumnMut, ColumnSelectionError, ColumnSliceError, ColumnSpec, CompositeIndex,
-    ConcurrentTableBuilder, FixedStringCellMut, FixedStringError, FixedStrings, FixedStringsMut,
-    IndexKeyRef, InternedStringCellMut, InternedStringError, InternedStrings, InternedStringsMut,
-    NamedRecord, NamedRecordTable, NullOrder, NullableValues, NullableValuesMut, RecordWithExtras,
-    Row, RowCompaction, RowMut, RowOrder, RowsMut, Schema, SelectedRow, SharedProjectionError,
-    SharedRecordTable, SharedTableProjection, SharedTableSelection, SortDirection, Table,
-    TableError, TableProjectionReadGuard, TableProjectionWriteGuard, TableSelection, UnknownFields,
+    ConcurrentTableBuilder, FixedStringCellMut, FixedStringError, FixedStrings,
+    FixedStringsMut, IndexKeyRef, InternedStringCellMut, InternedStringError, InternedStrings,
+    InternedStringsMut, NamedRecord, NamedRecordTable, NullOrder, NullableValues,
+    NullableValuesMut, RecordWithExtras, Row, RowCompaction, RowMut, RowOrder, RowsMut, Schema,
+    SelectedRow, SharedProjectionError, SharedRecordTable, SharedTableProjection,
+    SharedTableSelection, SortDirection, Table, TableError, TableProjectionReadGuard,
+    TableProjectionWriteGuard, TableSelection, UnknownFields,
 };
 #[cfg(feature = "german-strings")]
 pub use table::{GermanStringError, GermanStrings, GermanStringsMut};

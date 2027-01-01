@@ -8,7 +8,11 @@ fn compiled_expression_obeys_precedence_and_reads_variables() {
     let engine = ExpressionEngine::new();
     let program = engine.compile_expression("x + y * 2").unwrap();
     let mut context = ExpressionContext::new();
-    context.set("x", 10_i64).unwrap().set("y", 20_i64).unwrap();
+    context
+        .set("x", 10_i64)
+        .unwrap()
+        .set("y", 20_i64)
+        .unwrap();
 
     assert_eq!(program.kind(), ProgramKind::Expression);
     assert_eq!(engine.evaluate(&program, &mut context), Ok(Value::I64(50)));
@@ -27,6 +31,7 @@ fn script_control_flow_updates_context() {
             ",
         )
         .unwrap();
+
     let mut context = ExpressionContext::new();
     context
         .set("result", 0_i64)
@@ -119,6 +124,7 @@ fn execution_limit_stops_unbounded_scripts() {
 fn string_growth_limit_bounds_memory_before_the_operation_limit() {
     let mut engine = ExpressionEngine::new();
     engine.inner_mut().set_max_operations(1_000_000_000);
+
     assert_eq!(engine.inner().max_string_size(), 1_048_576);
     assert_eq!(engine.inner().max_array_size(), 1_000_000);
     assert_eq!(engine.inner().max_map_size(), 1_000_000);
@@ -126,6 +132,7 @@ fn string_growth_limit_bounds_memory_before_the_operation_limit() {
     let program = engine
         .compile("let text = \"x\"; loop { text += text; }")
         .unwrap();
+
     assert!(matches!(
         engine.evaluate(&program, &mut ExpressionContext::new()),
         Err(ExpressionError::Evaluate { .. })

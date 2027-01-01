@@ -7,6 +7,7 @@ use gd::{BinaryReader, BinaryWriter, Endian, decode_hex, encode_hex, find_bytes}
 
 fn hex(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("Binary/Hex");
+
     for size in [16_usize, 256, 4096, 65_536] {
         let bytes = vec![0xab; size];
         let encoded = encode_hex(&bytes);
@@ -18,6 +19,7 @@ fn hex(criterion: &mut Criterion) {
             bencher.iter(|| black_box(decode_hex(black_box(&encoded)).unwrap()));
         });
     }
+
     group.finish();
 }
 
@@ -27,25 +29,34 @@ fn endian(criterion: &mut Criterion) {
     criterion.bench_function("Binary/WriteU64BE/4096", |bencher| {
         bencher.iter(|| {
             let mut writer = BinaryWriter::new(black_box(&mut bytes));
+
             for value in &values {
-                writer.write_u64(black_box(*value), Endian::Big).unwrap();
+                writer
+                    .write_u64(black_box(*value), Endian::Big)
+                    .unwrap();
             }
+
             black_box(writer.position())
         });
     });
+
     {
         let mut writer = BinaryWriter::new(&mut bytes);
+
         for value in &values {
             writer.write_u64(*value, Endian::Big).unwrap();
         }
     }
+
     criterion.bench_function("Binary/ReadU64BE/4096", |bencher| {
         bencher.iter(|| {
             let mut reader = BinaryReader::new(black_box(&bytes));
             let mut sum = 0_u64;
+
             while !reader.is_eof() {
                 sum = sum.wrapping_add(reader.read_u64(Endian::Big).unwrap());
             }
+
             black_box(sum)
         });
     });

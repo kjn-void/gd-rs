@@ -24,7 +24,12 @@ fn table(nullable: bool) -> (Table, u64) {
     .expect("benchmark schema is valid");
     let mut table =
         Table::with_capacity(schema, usize::try_from(ROWS).expect("row count fits usize"));
-    let sum = if nullable { Value::Null } else { Value::U64(0) };
+    let sum = if nullable {
+        Value::Null
+    } else {
+        Value::U64(0)
+    };
+
     for u in 0..ROWS {
         table
             .push_row([
@@ -35,6 +40,7 @@ fn table(nullable: bool) -> (Table, u64) {
             ])
             .expect("benchmark row is valid");
     }
+
     let checksum = table
         .rows()
         .flat_map(|row| (0..3).map(move |column| row.get(column)))
@@ -43,6 +49,7 @@ fn table(nullable: bool) -> (Table, u64) {
             other => panic!("unexpected input cell {other:?}"),
         })
         .sum();
+
     (table, checksum)
 }
 
@@ -51,51 +58,64 @@ fn sum01_row_iterator(table: &mut Table) -> u64 {
     let mut total = 0;
     table.rows_mut().for_each(|mut row| {
         let mut sum = 0;
+
         for column in 0..3 {
             if let Some(ValueRef::U64(value)) = row.get(column) {
                 sum += value;
             }
         }
-        row.set(3, Value::U64(sum)).expect("SUM is a u64 column");
+
+        row.set(3, Value::U64(sum))
+            .expect("SUM is a u64 column");
         total += sum;
     });
+
     total
 }
 
 /// Mirrors `Sum02`: indexed reads with a null check and indexed writes.
 fn sum02_indexed_null_check(table: &mut Table) -> u64 {
     let mut total = 0;
+
     for row in 0..table.row_count() {
         let mut sum = 0;
+
         for column in 0..3 {
             if let Ok(ValueRef::U64(value)) = table.cell(row, column) {
                 sum += value;
             }
         }
+
         table
             .set_cell(row, 3, Value::U64(sum))
             .expect("SUM is a u64 column");
         total += sum;
     }
+
     total
 }
 
 /// Mirrors `Sum03`: indexed reads that assume a non-null value.
 fn sum03_indexed_no_null_check(table: &mut Table) -> u64 {
     let mut total = 0;
+
     for row in 0..table.row_count() {
         let mut sum = 0;
+
         for column in 0..3 {
             let Ok(ValueRef::U64(value)) = table.cell(row, column) else {
                 panic!("input cell is not a non-null u64");
             };
+
             sum += value;
         }
+
         table
             .set_cell(row, 3, Value::U64(sum))
             .expect("SUM is a u64 column");
         total += sum;
     }
+
     total
 }
 
@@ -123,6 +143,7 @@ fn sum04_typed_nullable_columns(table: &mut Table) -> u64 {
         .zip(c2.iter().zip(v2))
         .zip(c3.iter().zip(v3));
     let mut total = 0;
+
     for ((out, out_valid), (((&a, &a_valid), (&b, &b_valid)), (&c, &c_valid))) in
         sum.iter_mut().zip(sum_valid.iter_mut()).zip(inputs)
     {
@@ -131,6 +152,7 @@ fn sum04_typed_nullable_columns(table: &mut Table) -> u64 {
         *out_valid = true;
         total += row_sum;
     }
+
     total
 }
 
@@ -142,13 +164,17 @@ fn sum05_typed_required_columns(table: &mut Table) -> u64 {
     let c1 = c1.as_slice::<u64>().expect("C1 is required u64");
     let c2 = c2.as_slice::<u64>().expect("C2 is required u64");
     let c3 = c3.as_slice::<u64>().expect("C3 is required u64");
-    let sum = sum.as_mut_slice::<u64>().expect("SUM is required u64");
+    let sum = sum
+        .as_mut_slice::<u64>()
+        .expect("SUM is required u64");
     let mut total = 0;
+
     for (((out, a), b), c) in sum.iter_mut().zip(c1).zip(c2).zip(c3) {
         let row_sum = a + b + c;
         *out = row_sum;
         total += row_sum;
     }
+
     total
 }
 
@@ -174,12 +200,14 @@ fn table_dto(criterion: &mut Criterion) {
             sum05_typed_required_columns,
         ),
     ];
+
     for (name, nullable, case) in cases {
         let (mut table, checksum) = table(nullable);
         group.bench_function(name, |bencher| {
             bencher.iter(|| assert_eq!(black_box(case(black_box(&mut table))), checksum));
         });
     }
+
     group.finish();
 }
 

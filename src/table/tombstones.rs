@@ -28,16 +28,21 @@ impl Tombstones {
     /// Sets or clears one row's flag and returns whether the state changed.
     pub(super) fn set(&mut self, row: usize, tombstoned: bool, row_count: usize) -> bool {
         debug_assert!(row < row_count);
+
         if self.flags.is_empty() {
             if !tombstoned {
                 return false;
             }
+
             self.flags.resize(row_count, false);
         }
+
         if self.flags[row] == tombstoned {
             return false;
         }
+
         self.flags[row] = tombstoned;
+
         if tombstoned {
             self.count += 1;
         } else {
@@ -46,6 +51,7 @@ impl Tombstones {
                 self.flags = Vec::new();
             }
         }
+
         true
     }
 
@@ -68,10 +74,11 @@ impl Tombstones {
 
     /// Restores every row and returns the number that was tombstoned.
     pub(super) fn clear(&mut self) -> usize {
-        let count = self.count;
+        let restored_rows = self.count;
         self.flags = Vec::new();
         self.count = 0;
-        count
+
+        restored_rows
     }
 
     /// Returns the flag slice, or `None` when no row is tombstoned.
@@ -92,13 +99,16 @@ impl Tombstones {
         if self.count == 0 {
             return Self::default();
         }
+
         let mut flags = Vec::with_capacity(rows.len());
         let mut count = 0;
+
         for row in rows {
             let tombstoned = self.is_tombstoned(row);
             count += usize::from(tombstoned);
             flags.push(tombstoned);
         }
+
         Self::from_copied(flags, count)
     }
 
@@ -107,27 +117,39 @@ impl Tombstones {
         if self.count == 0 {
             return Self::default();
         }
+
         let mut flags = Vec::with_capacity(rows.len());
         let mut count = 0;
+
         for &row in rows {
             let tombstoned = self.is_tombstoned(row);
             count += usize::from(tombstoned);
             flags.push(tombstoned);
         }
+
         Self::from_copied(flags, count)
     }
 
     /// Appends a physical row range's flags without allocating for all-live data.
-    pub(super) fn append(&mut self, other: &Self, old_len: usize, added: usize) {
+    pub(super) fn append(
+        &mut self,
+        other: &Self,
+        previous_row_count: usize,
+        appended_rows: usize,
+    ) {
         if self.count == 0 && other.count == 0 {
             return;
         }
-        self.flags.resize(old_len, false);
+
+        self.flags.resize(previous_row_count, false);
+
         if let Some(flags) = other.flags() {
             self.flags.extend_from_slice(flags);
         } else {
-            self.flags.resize(old_len + added, false);
+            self.flags
+                .resize(previous_row_count + appended_rows, false);
         }
+
         self.count += other.count;
     }
 
@@ -147,6 +169,7 @@ mod tests {
     #[test]
     fn restoring_the_last_tombstone_releases_the_flag_vector() {
         let mut tombstones = Tombstones::default();
+
         assert!(tombstones.set(3, true, 8));
         assert_eq!(tombstones.count(), 1);
         assert_eq!(tombstones.flags.len(), 8);
@@ -161,6 +184,7 @@ mod tests {
     #[test]
     fn clearing_all_tombstones_releases_the_flag_vector() {
         let mut tombstones = Tombstones::default();
+
         assert!(tombstones.set(0, true, 4));
         assert!(tombstones.set(2, true, 4));
 

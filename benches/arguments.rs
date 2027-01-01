@@ -5,11 +5,13 @@ use std::hint::black_box;
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use gd::{Arguments, ValueRef};
 
-fn make_arguments(count: usize) -> Arguments {
-    let mut values = Arguments::with_capacity(count);
-    for position in 0..count {
+fn make_arguments(argument_count: usize) -> Arguments {
+    let mut values = Arguments::with_capacity(argument_count);
+
+    for position in 0..argument_count {
         values.push_named(format!("key-{position}"), position as u64);
     }
+
     values
 }
 
@@ -26,6 +28,7 @@ fn make_uri_arguments() -> Arguments {
     values.push_named("secure", true);
     values.push_named("timeout", 5000_i32);
     values.push_named("retry_count", 3_i32);
+
     values
 }
 
@@ -39,6 +42,7 @@ fn checksum(value: ValueRef<'_>) -> u64 {
 
 fn scaling(criterion: &mut Criterion) {
     let mut append = criterion.benchmark_group("Arguments/AppendNamed");
+
     for count in [1_usize, 4, 16, 64, 256, 1024, 4096] {
         append.bench_with_input(
             BenchmarkId::from_parameter(count),
@@ -48,9 +52,11 @@ fn scaling(criterion: &mut Criterion) {
             },
         );
     }
+
     append.finish();
 
     let mut lookup = criterion.benchmark_group("Arguments/LookupNamed");
+
     for count in [1_usize, 4, 16, 64, 256, 1024, 4096] {
         let values = make_arguments(count);
         let key = format!("key-{}", count - 1);
@@ -84,6 +90,7 @@ fn scaling(criterion: &mut Criterion) {
             },
         );
     }
+
     lookup.finish();
 }
 
@@ -92,6 +99,7 @@ fn uri(criterion: &mut Criterion) {
     criterion.bench_function("Arguments/ReadUriByName", |bencher| {
         bencher.iter(|| {
             let mut total = 0;
+
             for name in [
                 "scheme",
                 "host",
@@ -107,6 +115,7 @@ fn uri(criterion: &mut Criterion) {
             ] {
                 total += checksum(values.get_named(black_box(name)).unwrap().value_ref());
             }
+
             black_box(total)
         });
     });
@@ -125,6 +134,7 @@ fn uri(criterion: &mut Criterion) {
     criterion.bench_function("Arguments/ReadUriByAHash", |bencher| {
         bencher.iter(|| {
             let mut total = 0;
+
             for name in [
                 "scheme",
                 "host",
@@ -140,6 +150,7 @@ fn uri(criterion: &mut Criterion) {
             ] {
                 total += checksum(index.get_named(black_box(name)).unwrap().value_ref());
             }
+
             black_box(total)
         });
     });

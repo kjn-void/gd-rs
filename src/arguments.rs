@@ -257,11 +257,13 @@ impl<'a> ArgumentIndex<'a> {
     pub fn new(arguments: &'a Arguments) -> Self {
         let mut by_name: AHashMap<&'a str, SmallVec<[usize; 1]>> =
             AHashMap::with_capacity(arguments.len());
+
         for (position, argument) in arguments.iter().enumerate() {
             if let Some(name) = argument.name() {
                 by_name.entry(name).or_default().push(position);
             }
         }
+
         Self { arguments, by_name }
     }
 

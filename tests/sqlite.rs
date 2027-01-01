@@ -3,7 +3,8 @@
 #![cfg(feature = "sqlite")]
 
 use gd::{
-    Argument, Arguments, ColumnSpec, DataType, Schema, SqliteDatabase, SqliteError, Value, ValueRef,
+    Argument, Arguments, ColumnSpec, DataType, Schema, SqliteDatabase, SqliteError, Value,
+    ValueRef,
 };
 use proptest::prelude::*;
 use uuid::Uuid;
@@ -42,13 +43,16 @@ fn positional_values_round_trip_through_an_inferred_table() {
             &Arguments::new(),
         )
         .unwrap();
+
     assert_eq!(table.row_count(), 1);
     assert_eq!(table.schema().column(0).unwrap().data_type(), DataType::I64);
     assert_eq!(
         table.schema().column(4).unwrap().data_type(),
         DataType::Null
     );
+
     let row = table.row(0).unwrap();
+
     assert_eq!(row.get_named("id"), Some(ValueRef::I64(7)));
     assert_eq!(row.get_named("name"), Some(ValueRef::String("café")));
     assert_eq!(
@@ -68,6 +72,7 @@ fn named_parameter_policy_is_lossless_and_explicit() {
     let mut arguments = Arguments::new();
     arguments.push_named("id", 3_i64);
     arguments.push_named("name", "alpha");
+
     assert_eq!(
         database
             .execute("INSERT INTO item VALUES (:id, @name)", &arguments)
@@ -77,6 +82,7 @@ fn named_parameter_policy_is_lossless_and_explicit() {
 
     let mut duplicate = arguments.clone();
     duplicate.push_named("id", 4_i64);
+
     assert!(matches!(
         database.execute("INSERT INTO item VALUES (:id, :name)", &duplicate),
         Err(SqliteError::DuplicateParameter(_))
@@ -84,6 +90,7 @@ fn named_parameter_policy_is_lossless_and_explicit() {
 
     let mut missing = Arguments::new();
     missing.push_named("id", 1_i64);
+
     assert!(matches!(
         database.execute("INSERT INTO item VALUES (:id, :name)", &missing),
         Err(SqliteError::MissingParameter(_))
@@ -91,6 +98,7 @@ fn named_parameter_policy_is_lossless_and_explicit() {
 
     let mut extra = arguments;
     extra.push_named("unused", 1_i64);
+
     assert!(matches!(
         database.execute("INSERT INTO item VALUES (:id, :name)", &extra),
         Err(SqliteError::UnknownParameter(_))
@@ -103,6 +111,7 @@ fn parameter_modes_and_integer_range_are_checked() {
     let mut mixed = Arguments::new();
     mixed.push_named("value", 1_i64);
     mixed.push_positional(2_i64);
+
     assert!(matches!(
         database.query_table("SELECT :value, ?2", &mixed),
         Err(SqliteError::MixedStatementParameters | SqliteError::MixedArguments)
@@ -143,6 +152,7 @@ fn execute_rejects_row_returning_statements_before_any_write() {
     let table = database
         .query_table("SELECT count(*) FROM item", &Arguments::new())
         .unwrap();
+
     assert_eq!(table.cell(0, 0), Ok(ValueRef::I64(0)));
 }
 
@@ -157,6 +167,7 @@ fn explicit_schema_converts_bool_unsigned_float_and_uuid() {
         ColumnSpec::new("id", DataType::Uuid),
     ])
     .unwrap();
+
     let table = database
         .query_table_with_schema(
             "SELECT ?1, ?2, ?3, ?4",
@@ -169,7 +180,9 @@ fn explicit_schema_converts_bool_unsigned_float_and_uuid() {
             schema,
         )
         .unwrap();
+
     let row = table.row(0).unwrap();
+
     assert_eq!(row.get(0), Some(ValueRef::Bool(true)));
     assert_eq!(row.get(1), Some(ValueRef::U32(42)));
     assert_eq!(row.get(2), Some(ValueRef::F32(1.25)));
@@ -185,6 +198,7 @@ fn explicit_schema_streams_owned_values_and_nulls_across_rows() {
         ColumnSpec::new("payload", DataType::Bytes).nullable(true),
     ])
     .unwrap();
+
     let mut table = database
         .query_table_with_schema(
             "SELECT 1, 'a long UTF-8 name: Åsa owns this imported value', x'0102' \
@@ -194,7 +208,9 @@ fn explicit_schema_streams_owned_values_and_nulls_across_rows() {
             schema,
         )
         .unwrap();
+
     drop(database);
+
     assert_eq!(table.row_count(), 3);
     assert_eq!(
         table.column(0).unwrap().as_slice::<i64>().unwrap(),
@@ -209,7 +225,9 @@ fn explicit_schema_streams_owned_values_and_nulls_across_rows() {
     assert_eq!(table.cell(0, 2), Ok(ValueRef::Bytes(&[1, 2])));
     assert_eq!(table.cell(1, 1), Ok(ValueRef::Null));
     assert_eq!(table.cell(1, 2), Ok(ValueRef::Null));
+
     table.set_cell(0, 1, Value::from("changed")).unwrap();
+
     assert_eq!(
         table.cell(2, 1),
         Ok(ValueRef::String("another independently owned long name"))
@@ -221,18 +239,21 @@ fn explicit_schema_streams_owned_values_and_nulls_across_rows() {
 fn explicit_schema_rejects_range_type_and_nullability_errors() {
     let database = SqliteDatabase::open_in_memory().unwrap();
     let u8_schema = Schema::new([ColumnSpec::new("small", DataType::U8)]).unwrap();
+
     assert!(matches!(
         database.query_table_with_schema("SELECT 256", &Arguments::new(), u8_schema),
         Err(SqliteError::ValueOutOfRange { .. })
     ));
 
     let text_schema = Schema::new([ColumnSpec::new("text", DataType::String)]).unwrap();
+
     assert!(matches!(
         database.query_table_with_schema("SELECT x'00'", &Arguments::new(), text_schema),
         Err(SqliteError::ColumnType { .. })
     ));
 
     let non_null = Schema::new([ColumnSpec::new("required", DataType::I64)]).unwrap();
+
     assert!(matches!(
         database.query_table_with_schema("SELECT NULL", &Arguments::new(), non_null),
         Err(SqliteError::Table(_))
@@ -257,6 +278,7 @@ fn caller_can_use_native_transactions() {
     database
         .execute_batch("CREATE TABLE item(value INTEGER)")
         .unwrap();
+
     {
         let transaction = database.connection_mut().transaction().unwrap();
         transaction
@@ -264,9 +286,11 @@ fn caller_can_use_native_transactions() {
             .unwrap();
         transaction.rollback().unwrap();
     }
+
     let table = database
         .query_table("SELECT value FROM item", &Arguments::new())
         .unwrap();
+
     assert!(table.is_empty());
 }
 
@@ -286,6 +310,7 @@ fn declared_table_schema_and_rows_are_materialized() {
         .unwrap();
 
     let schema = database.schema_for_table("metric table").unwrap();
+
     assert_eq!(schema.len(), 4);
     assert_eq!(schema.column(0).unwrap().data_type(), DataType::I8);
     assert!(!schema.column(0).unwrap().is_nullable());
@@ -295,6 +320,7 @@ fn declared_table_schema_and_rows_are_materialized() {
     assert_eq!(schema.column(3).unwrap().data_type(), DataType::U64);
 
     let table = database.load_table("metric table").unwrap();
+
     assert_eq!(table.row_count(), 2);
     assert_eq!(table.cell(0, 0), Ok(ValueRef::I8(-7)));
     assert_eq!(table.cell(0, 1), Ok(ValueRef::U16(42)));
@@ -321,22 +347,29 @@ fn rowid_primary_keys_stay_nullable_while_rowid_aliases_do_not() {
 
     for table_name in ["text_key", "desc_key"] {
         let schema = database.schema_for_table(table_name).unwrap();
+
         assert!(
             schema.column(0).unwrap().is_nullable(),
             "{table_name} primary key must stay nullable"
         );
+
         let table = database.load_table(table_name).unwrap();
+
         assert_eq!(table.cell(0, 0), Ok(ValueRef::Null));
     }
 
     let composite_schema = database.schema_for_table("composite").unwrap();
+
     assert!(composite_schema.column(0).unwrap().is_nullable());
     assert!(composite_schema.column(1).unwrap().is_nullable());
     assert_eq!(database.load_table("composite").unwrap().row_count(), 1);
 
     let rowid_schema = database.schema_for_table("rowid_key").unwrap();
+
     assert!(!rowid_schema.column(0).unwrap().is_nullable());
+
     let rowid_table = database.load_table("rowid_key").unwrap();
+
     assert_eq!(rowid_table.cell(0, 0), Ok(ValueRef::I64(1)));
 }
 
@@ -354,11 +387,13 @@ fn generated_columns_are_discovered_and_materialized() {
         .unwrap();
 
     let schema = database.schema_for_table("generated").unwrap();
+
     assert_eq!(schema.len(), 3);
     assert_eq!(schema.column(1).unwrap().name(), "b");
     assert_eq!(schema.column(2).unwrap().name(), "c");
 
     let table = database.load_table("generated").unwrap();
+
     assert_eq!(table.cell(0, 0), Ok(ValueRef::I64(10)));
     assert_eq!(table.cell(0, 1), Ok(ValueRef::I64(11)));
     assert_eq!(table.cell(0, 2), Ok(ValueRef::I64(12)));
@@ -378,6 +413,7 @@ fn nan_binding_is_rejected_instead_of_becoming_null() {
         ),
         Err(SqliteError::NanFloat)
     ));
+
     assert!(matches!(
         database.execute(
             "INSERT INTO measurement VALUES (?1)",
@@ -385,6 +421,7 @@ fn nan_binding_is_rejected_instead_of_becoming_null() {
         ),
         Err(SqliteError::NanFloat)
     ));
+
     assert_eq!(
         database
             .query_table("SELECT count(*) FROM measurement", &Arguments::new())
@@ -398,6 +435,7 @@ fn nan_binding_is_rejected_instead_of_becoming_null() {
 fn finite_real_values_outside_f32_range_are_rejected() {
     let database = SqliteDatabase::open_in_memory().unwrap();
     let schema = Schema::new([ColumnSpec::new("value", DataType::F32)]).unwrap();
+
     assert!(matches!(
         database.query_table_with_schema("SELECT 1e100", &Arguments::new(), schema),
         Err(SqliteError::ValueOutOfRange { .. })
@@ -407,6 +445,7 @@ fn finite_real_values_outside_f32_range_are_rejected() {
 #[test]
 fn schema_discovery_reports_missing_and_unsupported_tables() {
     let database = SqliteDatabase::open_in_memory().unwrap();
+
     assert!(matches!(
         database.schema_for_table("missing"),
         Err(SqliteError::TableNotFound(_))
@@ -415,6 +454,7 @@ fn schema_discovery_reports_missing_and_unsupported_tables() {
     database
         .execute_batch("CREATE TABLE unsupported(value GEOGRAPHY)")
         .unwrap();
+
     assert!(matches!(
         database.schema_for_table("unsupported"),
         Err(SqliteError::UnsupportedDeclaredType { .. })

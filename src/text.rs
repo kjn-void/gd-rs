@@ -130,17 +130,22 @@ pub fn decode_percent_component(text: &str) -> Result<Cow<'_, str>, TextError> {
 
     if has_plus {
         let mut with_spaces = text.as_bytes().to_vec();
+
         for byte in &mut with_spaces {
             if *byte == b'+' {
                 *byte = b' ';
             }
         }
+
         if !has_percent {
             let decoded = String::from_utf8(with_spaces).map_err(|error| error.utf8_error())?;
             return Ok(Cow::Owned(decoded));
         }
+
         return Ok(Cow::Owned(
-            percent_decode(&with_spaces).decode_utf8()?.into_owned(),
+            percent_decode(&with_spaces)
+                .decode_utf8()?
+                .into_owned(),
         ));
     }
 
@@ -166,6 +171,7 @@ pub fn escape_xml(text: &str) -> Cow<'_, str> {
 
     let mut escaped = String::with_capacity(text.len() + 8);
     escaped.push_str(&text[..first]);
+
     for character in text[first..].chars() {
         escaped.push_str(match character {
             '&' => "&amp;",
@@ -179,6 +185,7 @@ pub fn escape_xml(text: &str) -> Cow<'_, str> {
             }
         });
     }
+
     Cow::Owned(escaped)
 }
 
@@ -200,26 +207,29 @@ pub fn split_escaped(text: &str, separator: char) -> Vec<String> {
                 characters.next();
                 continue;
             }
+
             parts.push(std::mem::take(&mut part));
         } else {
             part.push(character);
         }
     }
+
     parts.push(part);
+
     parts
 }
 
-/// Returns at most the first `count` Unicode scalar values without allocating.
+/// Returns at most the first `char_count` Unicode scalar values without allocating.
 ///
-/// This counts scalar values, not grapheme clusters. It runs in **O(count)** time
+/// This counts scalar values, not grapheme clusters. It runs in `O(char_count)` time
 /// up to the end of `text`.
 #[must_use]
-pub fn prefix_chars(text: &str, count: usize) -> &str {
-    let end = text
+pub fn prefix_chars(text: &str, char_count: usize) -> &str {
+    let end_offset = text
         .char_indices()
-        .nth(count)
+        .nth(char_count)
         .map_or(text.len(), |(offset, _)| offset);
-    &text[..end]
+    &text[..end_offset]
 }
 
 /// Trims leading and trailing ASCII control bytes and spaces (`U+0000..=U+0020`).
@@ -235,6 +245,7 @@ fn validate_percent_escapes(bytes: &[u8]) -> Result<(bool, bool), TextError> {
     let mut position = 0;
     let mut has_percent = false;
     let mut has_plus = false;
+
     while position < bytes.len() {
         if bytes[position] == b'%' {
             if bytes
@@ -246,6 +257,7 @@ fn validate_percent_escapes(bytes: &[u8]) -> Result<(bool, bool), TextError> {
             {
                 return Err(TextError::InvalidPercent { position });
             }
+
             has_percent = true;
             position += 3;
         } else {
@@ -253,5 +265,6 @@ fn validate_percent_escapes(bytes: &[u8]) -> Result<(bool, bool), TextError> {
             position += 1;
         }
     }
+
     Ok((has_percent, has_plus))
 }

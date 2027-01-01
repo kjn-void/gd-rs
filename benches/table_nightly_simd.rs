@@ -37,6 +37,7 @@ mod nightly {
     #[allow(clippy::cast_precision_loss)]
     fn make_table() -> Table {
         let mut table = Table::with_capacity(schema(), ROWS);
+
         for row in 0..ROWS {
             let value = (u64::try_from(row).unwrap() * 48_271) % u64::try_from(ROWS).unwrap();
             let centered = i64::try_from(value).unwrap() - 5_000_000;
@@ -51,6 +52,7 @@ mod nightly {
                 ])
                 .unwrap();
         }
+
         table
     }
 
@@ -65,8 +67,10 @@ mod nightly {
                 for chunk in &mut chunks {
                     maximum0 = maximum0.simd_max(Simd::from_slice(&chunk[..$lanes]));
                     maximum1 = maximum1.simd_max(Simd::from_slice(&chunk[$lanes..$lanes * 2]));
-                    maximum2 = maximum2.simd_max(Simd::from_slice(&chunk[$lanes * 2..$lanes * 3]));
-                    maximum3 = maximum3.simd_max(Simd::from_slice(&chunk[$lanes * 3..$lanes * 4]));
+                    maximum2 =
+                        maximum2.simd_max(Simd::from_slice(&chunk[$lanes * 2..$lanes * 3]));
+                    maximum3 =
+                        maximum3.simd_max(Simd::from_slice(&chunk[$lanes * 3..$lanes * 4]));
                 }
                 let maximum = maximum0
                     .simd_max(maximum1)
@@ -99,8 +103,10 @@ mod nightly {
                 for chunk in &mut chunks {
                     maximum0 = maximum0.simd_max(Simd::from_slice(&chunk[..$lanes]));
                     maximum1 = maximum1.simd_max(Simd::from_slice(&chunk[$lanes..$lanes * 2]));
-                    maximum2 = maximum2.simd_max(Simd::from_slice(&chunk[$lanes * 2..$lanes * 3]));
-                    maximum3 = maximum3.simd_max(Simd::from_slice(&chunk[$lanes * 3..$lanes * 4]));
+                    maximum2 =
+                        maximum2.simd_max(Simd::from_slice(&chunk[$lanes * 2..$lanes * 3]));
+                    maximum3 =
+                        maximum3.simd_max(Simd::from_slice(&chunk[$lanes * 3..$lanes * 4]));
                 }
                 let maximum = maximum0
                     .simd_max(maximum1)
@@ -117,12 +123,13 @@ mod nightly {
                     .remainder()
                     .iter()
                     .copied()
-                    .fold(
-                        maximum,
-                        |left, right| {
-                            if right > left { right } else { left }
-                        },
-                    )
+                    .fold(maximum, |left, right| {
+                        if right > left {
+                            right
+                        } else {
+                            left
+                        }
+                    })
             }
         };
     }
@@ -150,7 +157,8 @@ mod nightly {
         assert_eq!(maximum_f32(f32_values), 4_999_999.0);
         assert_eq!(maximum_i32(i32_values), 4_999_999);
 
-        let mut group = criterion.benchmark_group("Table/MixedNumeric/10000000/Maximum/StdSimd");
+        let mut group =
+            criterion.benchmark_group("Table/MixedNumeric/10000000/Maximum/StdSimd");
         group
             .sampling_mode(SamplingMode::Flat)
             .sample_size(10)

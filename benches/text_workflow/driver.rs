@@ -12,7 +12,11 @@ fn message(row: usize, length: usize) -> String {
     let mut text = format!(
         "{:08}-{}-",
         row % 100_000_000,
-        if row % 3 == 0 { "error" } else { "event" }
+        if row % 3 == 0 {
+            "error"
+        } else {
+            "event"
+        }
     );
     text.push_str(&"x".repeat(length - text.len()));
     text
@@ -26,6 +30,7 @@ fn schema(fixed: bool, length: usize) -> Schema {
             ColumnSpec::new(name, DataType::String)
         }
     };
+
     Schema::new([
         ColumnSpec::new("id", DataType::U64),
         string("region", 8),
@@ -38,27 +43,35 @@ fn schema(fixed: bool, length: usize) -> Schema {
 
 fn fixture(rows: usize, length: usize, fixed: bool) -> Table {
     let mut table = Table::with_capacity(schema(fixed, length), rows);
+
     for row in 0..rows {
         let text = message(row, length);
         table
             .push_row([
                 Value::U64(row as u64),
-                Value::from(if row % 4 == 0 { "north" } else { "south" }),
+                Value::from(if row % 4 == 0 {
+                    "north"
+                } else {
+                    "south"
+                }),
                 Value::from(text.as_str()),
                 Value::from(text.as_str()),
                 Value::U64((row % 100) as u64),
             ])
             .unwrap();
     }
+
     table
 }
 
 fn selected(table: &Table, begin: usize, end: usize, fixed: bool) -> Vec<usize> {
     let scores = table.column(4).unwrap().as_slice::<u64>().unwrap();
     let mut result = Vec::new();
+
     if fixed {
         let regions = table.column(1).unwrap().fixed_strings().unwrap();
         let messages = table.column(2).unwrap().fixed_strings().unwrap();
+
         for (row, &score) in scores.iter().enumerate().take(end).skip(begin) {
             if regions.get(row).unwrap().unwrap() == "north"
                 && score >= 20
@@ -78,18 +91,21 @@ fn selected(table: &Table, begin: usize, end: usize, fixed: bool) -> Vec<usize> 
             .unwrap()
             .as_slice::<CompactString>()
             .unwrap();
+
         for row in begin..end {
             if regions[row] == "north" && scores[row] >= 20 && messages[row].contains("error") {
                 result.push(row);
             }
         }
     }
+
     result
 }
 
 fn transform_fixed(input: gd::FixedStrings<'_>, mut output: FixedStringsMut<'_>, start: usize) {
     // One reusable scratch buffer per worker, never one allocation per cell.
     let mut scratch = String::with_capacity(output.capacity());
+
     for (i, mut cell) in output.iter_mut().enumerate() {
         scratch.clear();
         scratch.push_str(input.get(start + i).unwrap().unwrap());
@@ -102,14 +118,17 @@ fn transform_fixed(input: gd::FixedStrings<'_>, mut output: FixedStringsMut<'_>,
 fn transform(table: &mut Table, fixed: bool, workers: usize, pool: &ThreadPool) {
     let (input, output) = table.column_pair_mut(2, 3).unwrap();
     let count = input.len();
+
     if fixed {
         let input = input.fixed_strings().unwrap();
         let output = output.fixed_strings_mut().unwrap();
+
         if workers == 1 {
             transform_fixed(input, output, 0);
         } else {
             let mut parts = Vec::with_capacity(workers);
             let mut remainder = output;
+
             for worker in 0..workers {
                 let begin = count * worker / workers;
                 let end = count * (worker + 1) / workers;
@@ -117,6 +136,7 @@ fn transform(table: &mut Table, fixed: bool, workers: usize, pool: &ThreadPool) 
                 parts.push((begin, part));
                 remainder = rest;
             }
+
             pool.install(|| {
                 parts
                     .into_par_iter()
@@ -132,12 +152,14 @@ fn transform(table: &mut Table, fixed: bool, workers: usize, pool: &ThreadPool) 
             output.make_ascii_uppercase();
             output.push_str("|ok");
         };
+
         if workers == 1 {
             input.iter().zip(output.iter_mut()).for_each(rewrite);
         } else {
             // Exactly eight static row tasks, matching the C++ pool.
             let mut parts = Vec::with_capacity(workers);
             let mut remainder = output;
+
             for worker in 0..workers {
                 let begin = count * worker / workers;
                 let end = count * (worker + 1) / workers;
@@ -145,6 +167,7 @@ fn transform(table: &mut Table, fixed: bool, workers: usize, pool: &ThreadPool) 
                 parts.push((&input[begin..end], part));
                 remainder = rest;
             }
+
             pool.install(|| {
                 parts.into_par_iter().for_each(|(input, output)| {
                     input.iter().zip(output.iter_mut()).for_each(rewrite);
@@ -185,6 +208,7 @@ fn pipeline(table: &Table, fixed: bool, workers: usize, pool: &ThreadPool) -> Ve
             table.row_count() * (worker + 1) / workers,
             fixed,
         );
+
         let mut result = table.copy_rows(&rows).unwrap();
         transform(&mut result, fixed, 1, pool);
         result
@@ -195,15 +219,18 @@ fn hash_bytes(mut hash: u64, bytes: &[u8]) -> u64 {
     for byte in bytes {
         hash = (hash ^ u64::from(*byte)).wrapping_mul(1_099_511_628_211);
     }
+
     hash
 }
 
 fn digest(tables: &[Table]) -> (usize, u64) {
     let mut hash = 14_695_981_039_346_656_037;
     let mut count = 0;
+
     for table in tables {
         for row in table.rows() {
             count += 1;
+
             for cell in row.iter() {
                 hash = match cell {
                     ValueRef::U64(n) => hash_bytes(hash, &n.to_le_bytes()),
@@ -216,16 +243,19 @@ fn digest(tables: &[Table]) -> (usize, u64) {
             }
         }
     }
+
     (count, hash)
 }
 
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+
     assert_eq!(
         args.len(),
         9,
         "mode rows length workers operation samples sample_ms verify"
     );
+
     let fixed = match args[1].as_str() {
         "compact" => false,
         "fixed" => true,
@@ -236,6 +266,7 @@ fn main() {
     let workers: usize = args[4].parse().unwrap();
     let samples: usize = args[6].parse().unwrap();
     let sample_ms: u64 = args[7].parse().unwrap();
+
     assert!(
         rows > 0
             && (16..=4096).contains(&length)
@@ -243,6 +274,7 @@ fn main() {
             && samples > 0
             && sample_ms > 0
     );
+
     let pool = ThreadPoolBuilder::new()
         .num_threads(workers)
         .build()
@@ -250,6 +282,7 @@ fn main() {
     let build_start = Instant::now();
     let mut table = fixture(rows, length, fixed);
     let build_ns = build_start.elapsed().as_nanos();
+
     // Full row/cell verification happens outside timed samples in every process.
     let verification = match args[5].as_str() {
         "filter" => {
@@ -257,9 +290,11 @@ fn main() {
                 .into_iter()
                 .flatten()
                 .collect();
-            let hash = ids.iter().fold(14_695_981_039_346_656_037, |hash, &id| {
-                hash_bytes(hash, &(id as u64).to_le_bytes())
-            });
+            let hash = ids
+                .iter()
+                .fold(14_695_981_039_346_656_037, |hash, &id| {
+                    hash_bytes(hash, &(id as u64).to_le_bytes())
+                });
             (ids.len(), hash)
         }
         "transform" => {
@@ -269,6 +304,7 @@ fn main() {
         "pipeline" => digest(&pipeline(&table, fixed, workers, &pool)),
         _ => panic!("invalid operation"),
     };
+
     if args[8] == "verify" {
         println!(
             "{}",
@@ -276,6 +312,7 @@ fn main() {
         );
         return;
     }
+
     let mut operation = || match args[5].as_str() {
         "filter" => {
             black_box(filter(black_box(&table), fixed, workers, &pool));
@@ -286,26 +323,36 @@ fn main() {
         }
         _ => unreachable!(),
     };
+
     // Calibrate then warm up at least one full batch; batches include output destruction.
     let mut iterations = 1u32;
+
     loop {
         let start = Instant::now();
+
         for _ in 0..iterations {
             operation();
         }
+
         if start.elapsed() >= Duration::from_millis(sample_ms) {
             break;
         }
+
         iterations *= 2;
     }
+
     let mut ns = Vec::with_capacity(samples);
+
     for _ in 0..samples {
         let start = Instant::now();
+
         for _ in 0..iterations {
             operation();
         }
+
         ns.push(start.elapsed().as_secs_f64() * 1e9 / f64::from(iterations));
     }
+
     println!(
         "{}",
         serde_json::json!({"samples_ns": ns, "iterations": iterations, "build_ns": build_ns.to_string(), "count": verification.0, "digest": verification.1.to_string()})

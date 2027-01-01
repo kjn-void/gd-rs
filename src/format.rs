@@ -62,21 +62,27 @@ pub fn arguments_to_json(arguments: &Arguments) -> Result<String, FormatError> {
     let mut names = AHashSet::with_capacity(arguments.len());
     let mut output = Vec::new();
     output.push(b'{');
+
     for (position, argument) in arguments.iter().enumerate() {
         let name = argument
             .name()
             .ok_or(FormatError::UnnamedArgument { position })?;
+
         if !names.insert(name) {
             return Err(FormatError::DuplicateArgumentName(name.into()));
         }
+
         if position > 0 {
             output.push(b',');
         }
+
         serde_json::to_writer(&mut output, name)?;
         output.push(b':');
         write_json_value(&mut output, argument.value_ref())?;
     }
+
     output.push(b'}');
+
     Ok(String::from_utf8(output)?)
 }
 
@@ -91,17 +97,21 @@ pub fn arguments_to_json(arguments: &Arguments) -> Result<String, FormatError> {
 /// lossless query-pair representation.
 pub fn arguments_to_uri(arguments: &Arguments) -> Result<String, FormatError> {
     let mut output = String::new();
+
     for (position, argument) in arguments.iter().enumerate() {
         let name = argument
             .name()
             .ok_or(FormatError::UnnamedArgument { position })?;
+
         if position > 0 {
             output.push('&');
         }
+
         push_percent_component(&mut output, name);
         output.push('=');
         write_uri_value(&mut output, argument.value_ref());
     }
+
     Ok(output)
 }
 
@@ -135,6 +145,7 @@ pub fn table_to_json(table: &Table) -> Result<String, FormatError> {
 /// error.
 pub fn row_order_to_json(order: &RowOrder<'_>) -> Result<String, FormatError> {
     let table = order.table();
+
     rows_to_json(
         table,
         order
@@ -157,7 +168,9 @@ pub fn row_order_to_json(order: &RowOrder<'_>) -> Result<String, FormatError> {
 pub fn selection_to_json(selection: &TableSelection<'_>) -> Result<String, FormatError> {
     rows_to_json(
         selection.table(),
-        selection.live_rows().map(crate::SelectedRow::position),
+        selection
+            .live_rows()
+            .map(crate::SelectedRow::position),
         Some(selection.columns()),
     )
 }
@@ -188,10 +201,14 @@ pub fn selection_to_csv(
 ///
 /// # Errors
 /// Returns a non-finite float or JSON/UTF-8 writer error.
-pub fn shared_selection_to_json(selection: &SharedTableSelection) -> Result<String, FormatError> {
+pub fn shared_selection_to_json(
+    selection: &SharedTableSelection,
+) -> Result<String, FormatError> {
     rows_to_json(
         selection.table(),
-        selection.live_rows().map(crate::SelectedRow::position),
+        selection
+            .live_rows()
+            .map(crate::SelectedRow::position),
         Some(selection.columns()),
     )
 }
@@ -243,22 +260,29 @@ fn rows_to_csv<'a>(
     if schema.is_empty() {
         return Err(FormatError::ZeroColumnTable);
     }
+
     let mut writer = csv::WriterBuilder::new()
         .has_headers(false)
         .from_writer(Vec::new());
+
     if headers {
         writer.write_record(schema.iter().map(crate::ColumnSpec::name))?;
     }
+
     for row in rows {
         for value in row {
             write_csv_value(&mut writer, value)?;
         }
+
         writer.write_record(None::<&[u8]>)?;
     }
+
     writer.flush()?;
+
     let bytes = writer
         .into_inner()
         .map_err(csv::IntoInnerError::into_error)?;
+
     Ok(String::from_utf8(bytes)?)
 }
 
@@ -294,16 +318,20 @@ fn rows_to_json(
     let mut output = Vec::new();
     output.push(b'[');
     let mut first_row = true;
+
     for row in rows {
         if !first_row {
             output.push(b',');
         }
+
         first_row = false;
         output.push(b'{');
+
         let row = table.row(row).ok_or(TableError::RowOutOfBounds {
             row,
             row_count: table.row_count(),
         })?;
+
         for column in 0..columns.map_or(table.column_count(), <[usize]>::len) {
             let source_column = columns.map_or(column, |columns| columns[column]);
             let spec =
@@ -314,21 +342,27 @@ fn rows_to_json(
                         column: source_column,
                         column_count: table.column_count(),
                     })?;
+
             let value = row
                 .get(source_column)
                 .ok_or(TableError::InternalInvariant {
                     detail: "JSON output cell is missing",
                 })?;
+
             if column > 0 {
                 output.push(b',');
             }
+
             serde_json::to_writer(&mut output, spec.name())?;
             output.push(b':');
             write_json_value(&mut output, value)?;
         }
+
         output.push(b'}');
     }
+
     output.push(b']');
+
     Ok(String::from_utf8(output)?)
 }
 
@@ -351,6 +385,7 @@ fn write_json_value(output: &mut Vec<u8>, value: ValueRef<'_>) -> Result<(), For
         ValueRef::Bytes(value) => serde_json::to_writer(output, &encode_hex(value))?,
         ValueRef::Uuid(value) => serde_json::to_writer(output, &value.to_string())?,
     }
+
     Ok(())
 }
 

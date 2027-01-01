@@ -16,6 +16,7 @@ pub fn two_pass<S: Send + Sync>(
         .enumerate()
         .filter_map(|(row, record)| predicate(record).then_some(row))
         .collect();
+
     SharedRecordTable::from(
         rows.par_iter()
             .map(|&row| Arc::clone(&records[row]))
@@ -42,6 +43,7 @@ pub fn fold_reduce<S: Send + Sync>(
                 if predicate(record) {
                     records.push(Arc::clone(record));
                 }
+
                 records
             })
             .reduce(Vec::new, |mut left, right| {
@@ -68,10 +70,13 @@ pub fn chunk_concat<S: Send + Sync>(
                 .collect()
         })
         .collect();
+
     let mut records = Vec::with_capacity(parts.iter().map(Vec::len).sum());
+
     for mut part in parts {
         records.append(&mut part);
     }
+
     SharedRecordTable::from(records)
 }
 
@@ -90,6 +95,7 @@ pub fn caller_rc<S: Sync>(
             .filter_map(|(row, record)| predicate(record).then_some(row))
             .collect()
     });
+
     // All reference-count changes, including target destruction, stay here.
     rows.iter().map(|&row| Rc::clone(&source[row])).collect()
 }

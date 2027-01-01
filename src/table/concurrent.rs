@@ -119,7 +119,10 @@ impl ConcurrentTableBuilder {
     /// # Panics
     ///
     /// Panics if the concurrent vector's maximum capacity is exhausted.
-    pub fn push_row<const N: usize>(&self, mut values: [Value; N]) -> Result<usize, TableError> {
+    pub fn push_row<const N: usize>(
+        &self,
+        mut values: [Value; N],
+    ) -> Result<usize, TableError> {
         prepare_row(self.schema(), &mut values)?;
         Ok(self.rows.push(PendingRow::new(values)))
     }
@@ -163,8 +166,11 @@ impl ConcurrentTableBuilder {
         V: Into<Value>,
     {
         prepare_row(self.schema(), &mut values)?;
+
         let extras = collect_extras(self.schema(), extras)?;
-        Ok(self.rows.push(PendingRow::with_extras(values, extras)))
+        Ok(self
+            .rows
+            .push(PendingRow::with_extras(values, extras)))
     }
 
     /// Validates a batch atomically and appends its rows consecutively.
@@ -186,14 +192,17 @@ impl ConcurrentTableBuilder {
         &self,
         rows: impl IntoIterator<Item = [Value; N]>,
     ) -> Result<Range<usize>, TableError> {
-        let mut pending = Vec::new();
+        let mut pending_rows = Vec::new();
+
         for mut values in rows {
             prepare_row(self.schema(), &mut values)?;
-            pending.push(PendingRow::new(values));
+            pending_rows.push(PendingRow::new(values));
         }
-        let count = pending.len();
-        let begin = self.rows.extend(pending);
-        Ok(begin..begin + count)
+
+        let batch_size = pending_rows.len();
+        let first_row = self.rows.extend(pending_rows);
+
+        Ok(first_row..first_row + batch_size)
     }
 
     /// Consumes the builder and appends all pending rows to an existing table.
@@ -213,6 +222,7 @@ impl ConcurrentTableBuilder {
         if self.schema.as_ref() != table.schema() {
             return Err(TableError::SchemaMismatch);
         }
+
         append_rows(self.rows, table)
     }
 
@@ -232,12 +242,14 @@ fn append_rows(
     rows: ConcurrentVec<PendingRow>,
     table: &mut Table,
 ) -> Result<Range<usize>, TableError> {
-    let begin = table.row_count();
+    let first_row = table.row_count();
+
     for pending in rows {
         let row = table.push_validated_row(pending.values)?;
         if let Some(extras) = pending.extras {
             table.extras.set_box(row, extras)?;
         }
     }
-    Ok(begin..table.row_count())
+
+    Ok(first_row..table.row_count())
 }

@@ -14,7 +14,9 @@ fn make_table() -> Table {
         ColumnSpec::new("qty", DataType::U32),
     ])
     .unwrap();
+
     let mut table = Table::with_capacity(schema, ROWS);
+
     for row in 0..ROWS {
         let price = 1.0 + f64::from(u32::try_from(row % 10_000).unwrap()) * 0.01;
         let tax = f64::from(u32::try_from(row % 26).unwrap());
@@ -23,16 +25,26 @@ fn make_table() -> Table {
             .push_row([Value::F64(price), Value::F64(tax), Value::U32(qty)])
             .unwrap();
     }
+
     table
 }
 
 #[inline(never)]
-fn calculate_total_costs(prices: &[f64], taxes: &[f64], quantities: &[u32], totals: &mut [f64]) {
+fn calculate_total_costs(
+    prices: &[f64],
+    taxes: &[f64],
+    quantities: &[u32],
+    totals: &mut [f64],
+) {
     assert_eq!(prices.len(), taxes.len());
     assert_eq!(prices.len(), quantities.len());
     assert_eq!(prices.len(), totals.len());
-    for (((total, &price), &tax), &quantity) in
-        totals.iter_mut().zip(prices).zip(taxes).zip(quantities)
+
+    for (((total, &price), &tax), &quantity) in totals
+        .iter_mut()
+        .zip(prices)
+        .zip(taxes)
+        .zip(quantities)
     {
         *total = f64::from(quantity) * price * (1.0 + tax / 100.0);
     }
@@ -58,6 +70,7 @@ fn price_total(criterion: &mut Criterion) {
     let mut totals = vec![0.0; ROWS];
 
     calculate_total_costs(prices, taxes, quantities, &mut totals);
+
     for row in [0, 1, 25, 9_999, ROWS - 1] {
         let expected = f64::from(quantities[row]) * prices[row] * (1.0 + taxes[row] / 100.0);
         assert_eq!(totals[row].to_bits(), expected.to_bits());

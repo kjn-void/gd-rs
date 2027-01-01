@@ -14,6 +14,7 @@ fn every_storage_family_preserves_ties_and_independent_null_placement() {
             ));
         };
     }
+
     numeric!(Bool, false, true);
     numeric!(I8, i8::MIN, i8::MAX);
     numeric!(I16, i16::MIN, i16::MAX);
@@ -27,6 +28,7 @@ fn every_storage_family_preserves_ties_and_independent_null_placement() {
     numeric!(F64, f64::NEG_INFINITY, f64::INFINITY);
     numeric!(Bytes, vec![0_u8], vec![255_u8]);
     numeric!(Uuid, uuid::Uuid::nil(), uuid::Uuid::from_u128(u128::MAX));
+
     for spec in [
         ColumnSpec::new("key", DataType::String),
         ColumnSpec::fixed_string("key", 64),
@@ -38,6 +40,7 @@ fn every_storage_family_preserves_ties_and_independent_null_placement() {
             Value::from("a long string which lives on the heap"),
         ));
     }
+
     #[cfg(feature = "german-strings")]
     cases.push((
         ColumnSpec::german_string("key"),
@@ -59,9 +62,11 @@ fn every_storage_family_preserves_ties_and_independent_null_placement() {
             } else {
                 vec![large.clone(), small.clone(), large.clone()]
             };
+
             for value in input {
                 table.push_row([value]).unwrap();
             }
+
             for direction in [SortDirection::Ascending, SortDirection::Descending] {
                 for nulls in [NullOrder::First, NullOrder::Last] {
                     let populated = match (nullable, direction) {
@@ -70,6 +75,7 @@ fn every_storage_family_preserves_ties_and_independent_null_placement() {
                         (true, SortDirection::Ascending) => vec![2, 0, 3],
                         (true, SortDirection::Descending) => vec![0, 3, 2],
                     };
+
                     let expected: Vec<_> = if !nullable {
                         populated
                     } else if nulls == NullOrder::First {
@@ -77,8 +83,12 @@ fn every_storage_family_preserves_ties_and_independent_null_placement() {
                     } else {
                         [populated, vec![1, 4]].concat()
                     };
+
                     assert_eq!(
-                        table.row_order(0, direction, nulls).unwrap().positions(),
+                        table
+                            .row_order(0, direction, nulls)
+                            .unwrap()
+                            .positions(),
                         expected,
                         "{spec:?}, {direction:?}, {nulls:?}"
                     );
@@ -94,13 +104,18 @@ fn null_only_and_empty_orders_preserve_insertion_order() {
         for kind in [DataType::Null, DataType::I64] {
             let mut table =
                 Table::new(Schema::new([ColumnSpec::new("key", kind).nullable(true)]).unwrap());
+
             for _ in 0..count {
                 table.push_row([Value::Null]).unwrap();
             }
+
             for direction in [SortDirection::Ascending, SortDirection::Descending] {
                 for nulls in [NullOrder::First, NullOrder::Last] {
                     assert_eq!(
-                        table.row_order(0, direction, nulls).unwrap().positions(),
+                        table
+                            .row_order(0, direction, nulls)
+                            .unwrap()
+                            .positions(),
                         (0..count).collect::<Vec<_>>()
                     );
                 }
@@ -122,13 +137,17 @@ fn floating_cached_keys_preserve_nan_payloads_signed_zero_and_stability() {
         Some(-0.0),
         None,
     ];
-    let mut table =
-        Table::new(Schema::new([ColumnSpec::new("key", DataType::F64).nullable(true)]).unwrap());
+
+    let mut table = Table::new(
+        Schema::new([ColumnSpec::new("key", DataType::F64).nullable(true)]).unwrap(),
+    );
+
     for value in values {
         table
             .push_row([value.map_or(Value::Null, Value::F64)])
             .unwrap();
     }
+
     for direction in [SortDirection::Ascending, SortDirection::Descending] {
         for nulls in [NullOrder::First, NullOrder::Last] {
             let mut expected: Vec<_> = (0..values.len()).collect();
@@ -156,8 +175,12 @@ fn floating_cached_keys_preserve_nan_payloads_signed_zero_and_stability() {
                     }
                 }
             });
+
             assert_eq!(
-                table.row_order(0, direction, nulls).unwrap().positions(),
+                table
+                    .row_order(0, direction, nulls)
+                    .unwrap()
+                    .positions(),
                 expected
             );
         }

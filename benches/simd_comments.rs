@@ -16,7 +16,11 @@ struct Fixture {
 
 impl Fixture {
     fn values(&self) -> &[u8] {
-        self.table.column(0).unwrap().as_slice::<u8>().unwrap()
+        self.table
+            .column(0)
+            .unwrap()
+            .as_slice::<u8>()
+            .unwrap()
     }
 }
 
@@ -77,10 +81,13 @@ fn get_code(index: usize) -> &'static str {
 #[inline]
 fn find_value_mask(pack: &[u8], value: u8) -> u64 {
     debug_assert_eq!(pack.len(), PACK_BYTES);
+
     let mut mask = 0_u64;
+
     for (position, &byte) in pack.iter().enumerate() {
         mask |= u64::from(byte == value) << position;
     }
+
     mask
 }
 
@@ -91,20 +98,25 @@ fn scan_simple(
     in_comment: &mut bool,
 ) {
     let mut position = range.start;
+
     while position < range.end {
         let byte = input[position];
+
         if *in_comment {
             position += 1;
             if byte == b'\n' {
                 *in_comment = false;
             }
+
             continue;
         }
+
         if byte == b'-' && position + 1 < input.len() && input[position + 1] == b'-' {
             *in_comment = true;
             position += 2;
             continue;
         }
+
         output.push(byte);
         position += 1;
     }
@@ -120,6 +132,7 @@ fn clean_pack_hybrid(fixture: &Fixture) -> Vec<u8> {
     for pack_start in (0..full_pack_bytes).step_by(PACK_BYTES) {
         let pack_end = pack_start + PACK_BYTES;
         let pack = &input[pack_start..pack_end];
+
         if in_comment {
             if find_value_mask(pack, b'\n') == 0 {
                 continue;
@@ -128,6 +141,7 @@ fn clean_pack_hybrid(fixture: &Fixture) -> Vec<u8> {
             output.extend_from_slice(pack);
             continue;
         }
+
         scan_simple(input, pack_start..pack_end, &mut output, &mut in_comment);
     }
 
@@ -139,6 +153,7 @@ fn clean_pack_hybrid(fixture: &Fixture) -> Vec<u8> {
             &mut in_comment,
         );
     }
+
     output
 }
 
@@ -148,16 +163,21 @@ fn clean_soa(fixture: &Fixture) -> Vec<u8> {
     let mut output = Vec::with_capacity(input.len());
     let mut in_comment = false;
     scan_simple(input, 0..input.len(), &mut output, &mut in_comment);
+
     output
 }
 
 #[inline(never)]
 fn clean_standard(fixture: &Fixture) -> Vec<u8> {
     let mut output = Vec::with_capacity(fixture.code.len());
+
     for line in fixture.code.split_inclusive('\n') {
-        let code = line.find("--").map_or(line, |comment| &line[..comment]);
+        let code = line
+            .find("--")
+            .map_or(line, |comment| &line[..comment]);
         output.extend_from_slice(code.as_bytes());
     }
+
     output
 }
 
@@ -167,12 +187,14 @@ fn iterations_for(logical_bytes: usize, corpus_bytes: usize) -> usize {
 
 fn run_iterations(cleaner: Cleaner, fixtures: &[Fixture], iterations: usize) -> usize {
     let mut checksum = 0_usize;
+
     for _ in 0..iterations {
         for fixture in fixtures {
             let output = cleaner(black_box(fixture));
             checksum = checksum.wrapping_add(black_box(output.len()));
         }
     }
+
     black_box(checksum)
 }
 
@@ -184,6 +206,7 @@ fn measure(name: &str, cleaner: Cleaner, fixtures: &[Fixture], corpus_bytes: usi
     black_box(warmup_checksum);
 
     let mut samples = [0.0_f64; SAMPLE_COUNT];
+
     for (sample, result) in samples.iter_mut().enumerate() {
         let start = Instant::now();
         let checksum = run_iterations(cleaner, fixtures, timing_iterations);
@@ -196,6 +219,7 @@ fn measure(name: &str, cleaner: Cleaner, fixtures: &[Fixture], corpus_bytes: usi
             sample + 1,
         );
     }
+
     samples.sort_by(f64::total_cmp);
     println!(
         "mode=rust-{name} median_ns_per_byte={:.6}",
@@ -209,25 +233,36 @@ fn main() {
         .map(|index| {
             let code = get_code(index);
             let mut table = Table::with_capacity(Arc::clone(&schema), code.len());
+
             for &byte in code.as_bytes() {
                 table.push_row([Value::U8(byte)]).unwrap();
             }
+
             Fixture { code, table }
         })
         .collect();
+
     for fixture in &fixtures {
         let expected = clean_standard(fixture);
         assert_eq!(clean_pack_hybrid(fixture), expected);
         assert_eq!(clean_soa(fixture), expected);
     }
+
     // Cargo runs harness-free benches during all-target tests. Keep those runs
     // bounded and avoid reporting debug timings as performance measurements.
     if cfg!(debug_assertions) || std::env::args_os().any(|argument| argument == "--test") {
         println!("validation=ok");
         return;
     }
-    let corpus_bytes = fixtures.iter().map(|fixture| fixture.code.len()).sum();
-    let mode = std::env::args().nth(1).unwrap_or_else(|| "all".to_owned());
+
+    let corpus_bytes = fixtures
+        .iter()
+        .map(|fixture| fixture.code.len())
+        .sum();
+    let mode = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "all".to_owned());
+
     match mode.as_str() {
         "all" => {
             measure("pack-hybrid", clean_pack_hybrid, &fixtures, corpus_bytes);

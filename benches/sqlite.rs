@@ -13,11 +13,13 @@ fn fixture(rows: usize) -> SqliteDatabase {
              BEGIN",
         )
         .unwrap();
+
     {
         let mut statement = database
             .connection()
             .prepare("INSERT INTO item VALUES (?1, ?2, ?3)")
             .unwrap();
+
         for row in 0..rows {
             let id = i64::try_from(row).unwrap();
             statement
@@ -25,7 +27,9 @@ fn fixture(rows: usize) -> SqliteDatabase {
                 .unwrap();
         }
     }
+
     database.execute_batch("COMMIT").unwrap();
+
     database
 }
 
@@ -40,6 +44,7 @@ fn schema() -> Schema {
 
 fn query(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("SQLite/QueryTable");
+
     for rows in [100_usize, 1_000, 10_000] {
         let database = fixture(rows);
         group.throughput(Throughput::Elements(rows as u64));
@@ -65,6 +70,7 @@ fn query(criterion: &mut Criterion) {
             });
         });
     }
+
     group.finish();
 }
 

@@ -243,6 +243,7 @@ impl<'a> TableSelection<'a> {
                     })
             })
             .collect::<Result<Vec<_>, _>>()?;
+
         self.table.select_view(&self.positions, &mapped)
     }
 
@@ -276,6 +277,7 @@ impl Table {
                 row_count: self.row_count(),
             });
         }
+
         Ok(TableSelection {
             table: self,
             positions: rows.to_vec(),

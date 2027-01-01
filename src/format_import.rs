@@ -16,7 +16,9 @@ use serde_json::value::RawValue;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::{ColumnSpec, DataType, Schema, Table, TableError, UnknownFields, Value, decode_hex};
+use crate::{
+    ColumnSpec, DataType, Schema, Table, TableError, UnknownFields, Value, decode_hex,
+};
 
 /// A failure while reconstructing a table from JSON or CSV.
 ///
@@ -129,24 +131,31 @@ impl fmt::Display for Location {
 /// assert_eq!(table.cell(0, 1), Ok(ValueRef::Null));
 /// assert_eq!(table.cell(1, 1), Ok(ValueRef::String("x")));
 /// ```
-pub fn table_from_json(schema: impl Into<Arc<Schema>>, json: &str) -> Result<Table, ImportError> {
+pub fn table_from_json(
+    schema: impl Into<Arc<Schema>>,
+    json: &str,
+) -> Result<Table, ImportError> {
     let mut table = Table::new(schema);
-    let schema_len = table.schema().len();
+    let column_count = table.schema().len();
     let mut failure = None;
+
     let mut deserializer = serde_json::Deserializer::from_str(json);
-    let parsed = RowsSeed {
+    let parse_result = RowsSeed {
         table: &mut table,
         failure: &mut failure,
-        values: vec![Value::Null; schema_len],
-        seen: vec![false; schema_len],
+        values: vec![Value::Null; column_count],
+        seen: vec![false; column_count],
         extras: Vec::new(),
     }
     .deserialize(&mut deserializer);
+
     if let Some(failure) = failure {
         return Err(failure);
     }
-    parsed?;
+
+    parse_result?;
     deserializer.end()?;
+
     Ok(table)
 }
 
@@ -200,14 +209,17 @@ pub fn table_from_csv(
 ) -> Result<Table, ImportError> {
     let mut table = Table::new(schema);
     let schema = table.schema_arc();
+
     let mut reader = csv::ReaderBuilder::new()
         .has_headers(false)
         .from_reader(csv.as_bytes());
     let mut record = csv::StringRecord::new();
+
     let layout = if headers {
         if !reader.read_record(&mut record)? {
             return Ok(table);
         }
+
         csv_header_layout(&schema, &record)?
     } else {
         (0..schema.len()).map(CsvTarget::Column).collect()
@@ -216,6 +228,7 @@ pub fn table_from_csv(
     let mut values = Vec::with_capacity(schema.len());
     let mut extras = Vec::new();
     let mut row = 0;
+
     while reader.read_record(&mut record)? {
         if record.len() != layout.len() {
             return Err(ImportError::Row {
@@ -226,9 +239,11 @@ pub fn table_from_csv(
                 },
             });
         }
+
         values.clear();
         values.resize(schema.len(), Value::Null);
         extras.clear();
+
         for (target, field) in layout.iter().zip(record.iter()) {
             match target {
                 CsvTarget::Column(column) => {
@@ -240,18 +255,23 @@ pub fn table_from_csv(
                 CsvTarget::Extra(_) => {}
             }
         }
+
         table
             .push_row_buffer_with_extras(&mut values, &mut extras)
             .map_err(|source| ImportError::Row { row, source })?;
+
         row += 1;
     }
+
     Ok(table)
 }
 
 fn schema_column(schema: &Schema, column: usize) -> Result<&ColumnSpec, ImportError> {
-    schema.column(column).ok_or(ImportError::InternalInvariant {
-        detail: "column position came from a different schema",
-    })
+    schema
+        .column(column)
+        .ok_or(ImportError::InternalInvariant {
+            detail: "column position came from a different schema",
+        })
 }
 
 enum CsvTarget {
@@ -265,15 +285,18 @@ fn csv_header_layout(
 ) -> Result<Vec<CsvTarget>, ImportError> {
     let mut seen = vec![false; schema.len()];
     let mut layout: Vec<CsvTarget> = Vec::with_capacity(header.len());
+
     for name in header {
         let duplicate = || ImportError::DuplicateField {
             row: None,
             name: name.into(),
         };
+
         if let Some(column) = schema.column_index(name) {
             if std::mem::replace(&mut seen[column], true) {
                 return Err(duplicate());
             }
+
             layout.push(CsvTarget::Column(column));
         } else if schema.unknown_fields() == UnknownFields::Reject {
             return Err(ImportError::UnknownField {
@@ -289,6 +312,7 @@ fn csv_header_layout(
             layout.push(CsvTarget::Extra(name.into()));
         }
     }
+
     Ok(layout)
 }
 
@@ -302,6 +326,7 @@ fn csv_cell(field: &str, spec: &ColumnSpec) -> Value {
             _ => Value::Null,
         };
     }
+
     let decoded = match spec.data_type() {
         DataType::Bool => match field {
             "true" => Some(Value::Bool(true)),
@@ -315,6 +340,7 @@ fn csv_cell(field: &str, spec: &ColumnSpec) -> Value {
         DataType::Null | DataType::String => None,
         integer => parse_integer(field, integer),
     };
+
     decoded.unwrap_or_else(|| Value::from(field))
 }
 
@@ -358,6 +384,7 @@ impl<'de> Visitor<'de> for RowsSeed<'_> {
 
     fn visit_seq<A: SeqAccess<'de>>(mut self, mut rows: A) -> Result<(), A::Error> {
         let mut row = 0;
+
         while rows
             .next_element_seed(RowSeed {
                 table: &mut *self.table,
@@ -371,6 +398,7 @@ impl<'de> Visitor<'de> for RowsSeed<'_> {
         {
             row += 1;
         }
+
         Ok(())
     }
 }
@@ -410,11 +438,13 @@ impl<'de> Visitor<'de> for RowSeed<'_> {
     fn visit_map<A: MapAccess<'de>>(mut self, mut fields: A) -> Result<(), A::Error> {
         let schema = self.table.schema_arc();
         let row = self.row;
+
         self.values.clear();
         self.values.resize(schema.len(), Value::Null);
         self.seen.clear();
         self.seen.resize(schema.len(), false);
         self.extras.clear();
+
         while let Some(FieldName(name)) = fields.next_key()? {
             let raw: &'de RawValue = fields.next_value()?;
             let decoded = match schema.column_index(&name) {
@@ -440,12 +470,16 @@ impl<'de> Visitor<'de> for RowSeed<'_> {
                         name,
                     })
                 }
-                None => json_natural(raw, row, &name).map(|value| self.extras.push((name, value))),
+                None => {
+                    json_natural(raw, row, &name).map(|value| self.extras.push((name, value)))
+                }
             };
+
             if let Err(failure) = decoded {
                 return Err(self.fail(failure));
             }
         }
+
         match self
             .table
             .push_row_buffer_with_extras(self.values, self.extras)
@@ -486,6 +520,7 @@ fn json_cell(
     name: &str,
 ) -> Result<Value, ImportError> {
     let text = raw.get();
+
     match text.as_bytes().first() {
         Some(b'"') => {
             let string = json_string(text)?;
@@ -494,6 +529,7 @@ fn json_cell(
                 DataType::Uuid => Uuid::parse_str(&string).ok().map(Value::Uuid),
                 _ => None,
             };
+
             Ok(decoded.unwrap_or(Value::String(string)))
         }
         Some(b'-' | b'0'..=b'9') => {
@@ -501,16 +537,17 @@ fn json_cell(
                 DataType::F32 => text
                     .parse()
                     .ok()
-                    .filter(|v: &f32| v.is_finite())
+                    .filter(|number: &f32| number.is_finite())
                     .map(Value::F32),
                 DataType::F64 => text
                     .parse()
                     .ok()
-                    .filter(|v: &f64| v.is_finite())
+                    .filter(|number: &f64| number.is_finite())
                     .map(Value::F64),
                 integer if is_json_integer(text) => parse_integer(text, integer),
                 _ => None,
             };
+
             decoded.map_or_else(|| json_number(text, row, name), Ok)
         }
         _ => json_natural(raw, row, name),
@@ -520,6 +557,7 @@ fn json_cell(
 /// Decodes one JSON field as its natural dynamic value.
 fn json_natural(raw: &RawValue, row: usize, name: &str) -> Result<Value, ImportError> {
     let text = raw.get();
+
     match text.as_bytes().first() {
         Some(b'n') => Ok(Value::Null),
         Some(b't') => Ok(Value::Bool(true)),
@@ -555,6 +593,7 @@ fn json_number(text: &str, row: usize, name: &str) -> Result<Value, ImportError>
             return Ok(Value::U64(value));
         }
     }
+
     match text.parse::<f64>() {
         Ok(value) if value.is_finite() => Ok(Value::F64(value)),
         _ => Err(ImportError::NumberOutOfRange {

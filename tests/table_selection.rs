@@ -5,11 +5,13 @@ use proptest::prelude::*;
 fn keys(values: &[Option<i64>]) -> Table {
     let schema = Schema::new([ColumnSpec::new("key", DataType::I64).nullable(true)]).unwrap();
     let mut table = Table::new(schema);
+
     for value in values {
         table
             .push_row([value.map_or(Value::Null, Value::I64)])
             .unwrap();
     }
+
     table
 }
 
@@ -19,8 +21,10 @@ fn join_preserves_duplicates_order_nulls_and_live_rows() {
     let mut right = keys(&[Some(1), None, Some(3), Some(1), Some(4)]);
     left.tombstone_row(4).unwrap();
     right.tombstone_row(2).unwrap();
+
     assert_eq!(
-        left.left_join_rows(0, &right.index(0).unwrap()).unwrap(),
+        left.left_join_rows(0, &right.index(0).unwrap())
+            .unwrap(),
         [(0, None), (1, Some(0)), (1, Some(3)), (2, None), (3, None)]
     );
     assert_eq!(
@@ -39,7 +43,9 @@ fn join_preserves_duplicates_order_nulls_and_live_rows() {
         left.left_join_rows(1, &right.index(0).unwrap()),
         Err(TableError::ColumnOutOfBounds { .. })
     ));
+
     let strings = Table::new(Schema::new([ColumnSpec::new("key", DataType::String)]).unwrap());
+
     assert!(matches!(
         left.left_join_rows(0, &strings.index(0).unwrap()),
         Err(TableError::TypeMismatch { .. })
@@ -56,10 +62,15 @@ fn selection_owns_values_and_preserves_metadata() {
     ])
     .unwrap()
     .with_unknown_fields(UnknownFields::Store);
+
     let mut table = Table::new(schema);
-    table.push_row([Value::I64(1), Value::from("Ada")]).unwrap();
+    table
+        .push_row([Value::I64(1), Value::from("Ada")])
+        .unwrap();
     table.push_row([Value::I64(2), Value::Null]).unwrap();
-    table.push_row([Value::I64(3), Value::from("Åsa")]).unwrap();
+    table
+        .push_row([Value::I64(3), Value::from("Åsa")])
+        .unwrap();
     table
         .set_named(0, "extra", Value::from("retained"))
         .unwrap();
@@ -72,6 +83,7 @@ fn selection_owns_values_and_preserves_metadata() {
             row.get(0) == Some(ValueRef::I64(1))
         })
         .unwrap();
+
     assert_eq!(calls, 2);
     assert_eq!(filtered.row_count(), 1);
     assert_eq!(
@@ -83,11 +95,17 @@ fn selection_owns_values_and_preserves_metadata() {
         &table.schema_arc(),
         &filtered.schema_arc()
     ));
+
     let mut projected = table.select(&[2, 0, 2, 1], &[1, 0]).unwrap();
+
     assert_eq!(projected.schema().column_index("label"), Some(0));
     assert_eq!(projected.live_row_count(), 3);
     assert!(projected.row(3).unwrap().is_tombstoned());
-    projected.set_cell(1, 0, Value::from("changed")).unwrap();
+
+    projected
+        .set_cell(1, 0, Value::from("changed"))
+        .unwrap();
+
     assert_eq!(table.cell(0, 1).unwrap(), ValueRef::String("Ada"));
     assert_eq!(projected.cell(0, 0).unwrap(), ValueRef::String("Åsa"));
     assert_eq!(table.project(&[]).unwrap().row_count(), 3);

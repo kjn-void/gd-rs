@@ -181,7 +181,11 @@ impl_column_element!(numeric, f64, F64, F64);
 impl_column_element!(option, Uuid, Uuid, Uuid);
 
 /// Builds the error for a typed slice request against a column of another kind.
-fn mismatch(storage: &ColumnStorage, expected: DataType, spec: &ColumnSpec) -> ColumnSliceError {
+fn mismatch(
+    storage: &ColumnStorage,
+    expected: DataType,
+    spec: &ColumnSpec,
+) -> ColumnSliceError {
     match storage {
         ColumnStorage::FixedString(_) | ColumnStorage::InternedString(_)
             if expected == DataType::String =>
@@ -432,10 +436,13 @@ impl<'a, T: Copy> NullableValuesMut<'a, T> {
         let Some(valid) = self.valid.get_mut(row) else {
             return false;
         };
+
         *valid = value.is_some();
+
         if let Some(value) = value {
             self.values[row] = value;
         }
+
         true
     }
 
@@ -563,7 +570,9 @@ impl<'a> Column<'a> {
     /// schema type, or [`ColumnSliceError::Required`] for a required column.
     /// Returns [`ColumnSliceError::FixedStringBuffer`] for fixed,
     /// interned, or German string storage requested as `CompactString` descriptors.
-    pub fn as_nullable_slice<T: ColumnElement>(self) -> Result<T::Nullable<'a>, ColumnSliceError> {
+    pub fn as_nullable_slice<T: ColumnElement>(
+        self,
+    ) -> Result<T::Nullable<'a>, ColumnSliceError> {
         T::nullable_values(self)
     }
 
@@ -910,6 +919,7 @@ impl<'a> Row<'a> {
         // Selecting the column instead of the value keeps a single write of the
         // cell; see `ColumnStorage::get_or_null`.
         const EMPTY: &ColumnStorage = &ColumnStorage::Null(0);
+
         self.table
             .columns
             .get(column)

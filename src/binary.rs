@@ -167,38 +167,41 @@ impl<'a> BinaryReader<'a> {
                 length: self.len(),
             });
         }
+
         self.position = position;
         Ok(())
     }
 
-    /// Advances by exactly `count` bytes.
+    /// Advances by exactly `byte_count` bytes.
     ///
     /// # Errors
     ///
     /// Returns [`BinaryError::UnexpectedEof`] without advancing when too few
     /// bytes remain.
-    pub fn skip(&mut self, count: usize) -> Result<(), BinaryError> {
-        let _ = self.read_exact(count)?;
+    pub fn skip(&mut self, byte_count: usize) -> Result<(), BinaryError> {
+        let _ = self.read_exact(byte_count)?;
         Ok(())
     }
 
-    /// Borrows and advances past exactly `count` bytes.
+    /// Borrows and advances past exactly `byte_count` bytes.
     ///
     /// # Errors
     ///
     /// Returns [`BinaryError::UnexpectedEof`] without advancing when too few
     /// bytes remain.
-    pub fn read_exact(&mut self, count: usize) -> Result<&'a [u8], BinaryError> {
+    pub fn read_exact(&mut self, byte_count: usize) -> Result<&'a [u8], BinaryError> {
         let end = self
             .position
-            .checked_add(count)
+            .checked_add(byte_count)
             .filter(|end| *end <= self.len());
         let Some(end) = end else {
-            return Err(self.eof_error(count));
+            return Err(self.eof_error(byte_count));
         };
-        let result = &self.bytes[self.position..end];
+
+        let bytes = &self.bytes[self.position..end];
         self.position = end;
-        Ok(result)
+
+        Ok(bytes)
     }
 
     /// Reads one unsigned byte.
@@ -318,13 +321,15 @@ impl<'a> BinaryReader<'a> {
     pub fn read_bytes_u32(&mut self, endian: Endian) -> Result<&'a [u8], BinaryError> {
         let start = self.position;
         let result = (|| {
-            let length =
-                usize::try_from(self.read_u32(endian)?).map_err(|_| BinaryError::LengthOverflow)?;
-            self.read_exact(length)
+            let payload_bytes = usize::try_from(self.read_u32(endian)?)
+                .map_err(|_| BinaryError::LengthOverflow)?;
+            self.read_exact(payload_bytes)
         })();
+
         if result.is_err() {
             self.position = start;
         }
+
         result
     }
 
@@ -338,9 +343,11 @@ impl<'a> BinaryReader<'a> {
         let result = self
             .read_bytes_u32(endian)
             .and_then(|bytes| Ok(str::from_utf8(bytes)?));
+
         if result.is_err() {
             self.position = start;
         }
+
         result
     }
 
@@ -365,6 +372,7 @@ fn read_array<T, const N: usize>(
         .map_err(|_| BinaryError::InternalInvariant {
             detail: "read_array received a slice whose length differs from N",
         })?;
+
     Ok(match endian {
         Endian::Big => big_endian(array),
         Endian::Little => little_endian(array),
@@ -439,6 +447,7 @@ impl<'a> BinaryWriter<'a> {
                 length: self.len(),
             });
         }
+
         self.position = position;
         Ok(())
     }
@@ -457,8 +466,10 @@ impl<'a> BinaryWriter<'a> {
         let Some(end) = end else {
             return Err(self.eof_error(value.len()));
         };
+
         self.bytes[self.position..end].copy_from_slice(value);
         self.position = end;
+
         Ok(())
     }
 
@@ -559,14 +570,18 @@ impl<'a> BinaryWriter<'a> {
     /// Returns [`BinaryError::LengthOverflow`] or [`BinaryError::UnexpectedEof`]
     /// without changing the cursor or buffer.
     pub fn write_bytes_u32(&mut self, value: &[u8], endian: Endian) -> Result<(), BinaryError> {
-        let length = u32::try_from(value.len()).map_err(|_| BinaryError::LengthOverflow)?;
-        let needed = 4_usize
+        let payload_bytes =
+            u32::try_from(value.len()).map_err(|_| BinaryError::LengthOverflow)?;
+        let total_bytes = 4_usize
             .checked_add(value.len())
             .ok_or(BinaryError::LengthOverflow)?;
-        if needed > self.remaining() {
-            return Err(self.eof_error(needed));
+
+        if total_bytes > self.remaining() {
+            return Err(self.eof_error(total_bytes));
         }
-        self.write_u32(length, endian)?;
+
+        self.write_u32(payload_bytes, endian)?;
+
         self.write_exact(value)
     }
 

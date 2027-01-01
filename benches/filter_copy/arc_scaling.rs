@@ -20,6 +20,7 @@ struct Record {
 
 fn fixture(rows: usize, length: usize) -> SharedRecordTable<Record> {
     let mut table = SharedRecordTable::with_capacity(rows);
+
     for row in 0..rows {
         let text = |label| {
             let mut text = format!("{:08}-{label}-", row % 100_000_000);
@@ -34,6 +35,7 @@ fn fixture(rows: usize, length: usize) -> SharedRecordTable<Record> {
             message: text("text"),
         });
     }
+
     table
 }
 
@@ -49,10 +51,16 @@ fn construct(
     if workers == 1 {
         return source.filter(|record| record.selector < percent);
     }
+
     pool.install(|| match strategy {
         "current" | "fused-par-drop" => source.par_filter(|r| r.selector < percent),
         "chunks" | "chunks-par-drop" | "chunks4-par-drop" => {
-            let chunks = workers * if strategy == "chunks4-par-drop" { 4 } else { 1 };
+            let chunks = workers
+                * if strategy == "chunks4-par-drop" {
+                    4
+                } else {
+                    1
+                };
             source.par_filter_chunked(source.row_count().div_ceil(chunks).max(1), |r| {
                 r.selector < percent
             })
@@ -64,6 +72,7 @@ fn construct(
                 .enumerate()
                 .filter_map(|(row, record)| (record.selector < percent).then_some(row))
                 .collect();
+
             SharedRecordTable::from(
                 rows.par_iter()
                     .map(|&row| Arc::clone(&records[row]))
@@ -87,13 +96,17 @@ fn digest(records: &[Arc<Record>]) -> (usize, u64) {
         for byte in bytes {
             hash = (hash ^ u64::from(*byte)).wrapping_mul(1_099_511_628_211);
         }
+
         hash
     }
+
     let mut hash = 14_695_981_039_346_656_037;
+
     for record in records {
         for value in [record.id, record.selector, record.amount] {
             hash = bytes(hash, &value.to_le_bytes());
         }
+
         for value in [&record.name, &record.message] {
             hash = bytes(
                 bytes(hash, &(value.len() as u64).to_le_bytes()),
@@ -101,6 +114,7 @@ fn digest(records: &[Arc<Record>]) -> (usize, u64) {
             );
         }
     }
+
     (records.len(), hash)
 }
 
@@ -109,12 +123,15 @@ fn cpu_time() -> Duration {
         tv_sec: 0,
         tv_nsec: 0,
     };
+
     // SAFETY: stamp is initialized and writable for the whole call. The OS writes
     // a timespec to this correctly aligned pointer; success is checked before use.
     // Rust's standard library has no process-wide CPU clock. No unsafe table or
     // Arc operations are used; this call is outside the timed wall-clock interval.
     let result = unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut stamp) };
+
     assert_eq!(result, 0);
+
     Duration::new(
         u64::try_from(stamp.tv_sec).unwrap(),
         u32::try_from(stamp.tv_nsec).unwrap(),
@@ -134,6 +151,7 @@ fn batch(
     let start = Instant::now();
     let mut construction = Duration::ZERO;
     let mut cleanup = Duration::ZERO;
+
     for _ in 0..iterations {
         if phases {
             let begin = Instant::now();
@@ -144,6 +162,7 @@ fn batch(
                 strategy,
                 pool,
             ));
+
             construction += begin.elapsed();
             let begin = Instant::now();
             destroy(target, workers, strategy, pool);
@@ -159,8 +178,10 @@ fn batch(
             destroy(target, workers, strategy, pool);
         }
     }
+
     let wall = start.elapsed();
     let cpu = cpu_time() - cpu;
+
     json!({"wall_ns": wall.as_secs_f64()*1e9/f64::from(iterations),
            "cpu_ns": cpu.as_secs_f64()*1e9/f64::from(iterations),
            "cpu_cores": cpu.as_secs_f64()/wall.as_secs_f64(),
@@ -174,21 +195,26 @@ fn verify(source: &SharedRecordTable<Record>, target: &Target, percent: u64) -> 
         .iter()
         .filter(|r| r.selector < percent)
         .collect();
+
     assert_eq!(target.as_slice().len(), expected.len());
+
     for (actual, expected) in target.as_slice().iter().zip(expected) {
         assert!(Arc::ptr_eq(actual, expected));
         assert_eq!(Arc::strong_count(actual), 2);
     }
+
     digest(target.as_slice())
 }
 
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+
     assert_eq!(
         args.len(),
         11,
         "rows length workers percent rounds samples sample_ms offset strategies verify|time"
     );
+
     let rows: usize = args[1].parse().unwrap();
     let length: usize = args[2].parse().unwrap();
     let workers: usize = args[3].parse().unwrap();
@@ -198,6 +224,7 @@ fn main() {
     let sample_ms: u64 = args[7].parse().unwrap();
     let offset: usize = args[8].parse().unwrap();
     let strategies: Vec<_> = args[9].split(',').collect();
+
     assert!(rows <= 100_000_000 && [16, 128].contains(&length) && (1..=64).contains(&workers));
     assert!(percent <= 100 && rounds > 0 && samples > 0 && sample_ms > 0);
     assert!(strategies.iter().all(|s| {
@@ -211,44 +238,67 @@ fn main() {
         ]
         .contains(s)
     }));
+
     let pool = ThreadPoolBuilder::new()
         .num_threads(workers)
         .build()
         .unwrap();
     let source = fixture(rows, length);
     let mut verification = Vec::new();
+
     for strategy in &strategies {
         let target = construct(&source, percent, workers, strategy, &pool);
         let (count, hash) = verify(&source, &target, percent);
         destroy(target, workers, strategy, &pool);
-        assert!(source.as_slice().iter().all(|r| Arc::strong_count(r) == 1));
+
+        assert!(
+            source
+                .as_slice()
+                .iter()
+                .all(|r| Arc::strong_count(r) == 1)
+        );
+
         verification.push(json!({"strategy": strategy, "count":count,"digest":hash.to_string(),"refcounts_restored":true}));
     }
+
     if args[10] == "verify" {
         // Each strategy gets an independent source-drop test, including final
         // payload destruction in parallel (outside performance measurements).
         drop(source);
+
         for strategy in &strategies {
             let source = fixture(rows, length);
             let target = construct(&source, percent, workers, strategy, &pool);
             let before = digest(target.as_slice());
             drop(source);
+
             assert_eq!(digest(target.as_slice()), before);
-            assert!(target.as_slice().iter().all(|r| Arc::strong_count(r) == 1));
+            assert!(
+                target
+                    .as_slice()
+                    .iter()
+                    .all(|r| Arc::strong_count(r) == 1)
+            );
+
             destroy(target, workers, strategy, &pool);
         }
+
         println!(
             "{}",
             json!({"verification":verification,"source_drop_checked":true})
         );
         return;
     }
+
     assert_eq!(args[10], "time");
+
     let mut measurements = Vec::new();
+
     for round in 0..rounds {
         for position in 0..strategies.len() {
             let strategy = strategies[(position + offset + round) % strategies.len()];
             let mut iterations = 1u32;
+
             loop {
                 let result = batch(
                     &source, percent, workers, strategy, &pool, iterations, false,
@@ -258,8 +308,10 @@ fn main() {
                 {
                     break;
                 }
+
                 iterations *= 2;
             }
+
             let batches: Vec<_> = (0..samples)
                 .map(|_| {
                     batch(
@@ -267,18 +319,28 @@ fn main() {
                     )
                 })
                 .collect();
+
             measurements.push(json!({"strategy":strategy,"round":round+1,"iterations":iterations,"batches":batches}));
         }
     }
+
     // Diagnostic stage timing is retained separately from the primary samples.
     let mut phases = Vec::new();
+
     for strategy in &strategies {
         let batches: Vec<_> = (0..7)
             .map(|_| batch(&source, percent, workers, strategy, &pool, 1, true))
             .collect();
         phases.push(json!({"strategy":strategy,"batches":batches}));
     }
-    assert!(source.as_slice().iter().all(|r| Arc::strong_count(r) == 1));
+
+    assert!(
+        source
+            .as_slice()
+            .iter()
+            .all(|r| Arc::strong_count(r) == 1)
+    );
+
     println!(
         "{}",
         json!({"verification":verification,"measurements":measurements,"phases":phases,
@@ -296,10 +358,12 @@ mod tests {
                 .num_threads(workers)
                 .build()
                 .unwrap();
+
             for rows in [0, 1, 31, 1001] {
                 for length in [16, 128] {
                     for percent in [0, 10, 50, 90, 100] {
                         let source = fixture(rows, length);
+
                         for strategy in [
                             "current",
                             "fused-par-drop",
@@ -311,19 +375,27 @@ mod tests {
                             let target = construct(&source, percent, workers, strategy, &pool);
                             verify(&source, &target, percent);
                             destroy(target, workers, strategy, &pool);
-                            assert!(source.as_slice().iter().all(|r| Arc::strong_count(r) == 1));
+                            assert!(
+                                source
+                                    .as_slice()
+                                    .iter()
+                                    .all(|r| Arc::strong_count(r) == 1)
+                            );
                         }
                     }
                 }
             }
         }
     }
+
     #[test]
     fn cpu_clock_advances() {
         let start = cpu_time();
+
         for i in 0..100_000 {
             black_box(i);
         }
+
         assert!(cpu_time() > start);
     }
 }

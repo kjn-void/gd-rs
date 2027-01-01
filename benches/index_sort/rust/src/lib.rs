@@ -49,15 +49,15 @@ pub struct SourceRow {
 /// Same distributions and draw order as the C++ test, with every column set: C4 a
 /// double like C3, and C5 and C6 a draw like C1 modulo 1000. The engine differs, so
 /// the values do too.
-pub fn generate_rows(count: usize) -> Vec<SourceRow> {
+pub fn generate_rows(row_count: usize) -> Vec<SourceRow> {
     let mut rng = StdRng::seed_from_u64(42);
-    let letters = |rng: &mut StdRng, count: usize| -> String {
-        (0..count)
+    let letters = |rng: &mut StdRng, letter_count: usize| -> String {
+        (0..letter_count)
             .map(|_| char::from(rng.random_range(b'a'..=b'z')))
             .collect()
     };
 
-    (0..count)
+    (0..row_count)
         .map(|_| {
             let c2 = letters(&mut rng, 8);
             let suffix = letters(&mut rng, 25);
@@ -67,6 +67,7 @@ pub fn generate_rows(count: usize) -> Vec<SourceRow> {
             let c4 = rng.random_range(0.0..1_000.0);
             let c5 = (rng.random_range(0..=1_000_000u64) % 1000) as i32;
             let c6 = (rng.random_range(0..=1_000_000u64) % 1000) as u32;
+
             SourceRow {
                 c1,
                 c2,
@@ -110,6 +111,7 @@ impl Table {
     pub fn from_source(source: &[SourceRow]) -> Self {
         let string = |value: &str| SharedString::try_from(value).expect("string fits strumbra");
         let mut table = Self::with_capacity(source.len());
+
         for row in source {
             table.c1.push(row.c1);
             table.c2.push(string(&row.c2));
@@ -119,6 +121,7 @@ impl Table {
             table.c6.push(Some(row.c6));
             table.c7.push(string(&row.c7));
         }
+
         table
     }
 
@@ -137,6 +140,7 @@ impl Table {
             target.clear();
             target.extend_from_slice(source);
         }
+
         copy(&mut self.c1, &source.c1);
         copy(&mut self.c2, &source.c2);
         copy(&mut self.c3, &source.c3);
@@ -147,15 +151,19 @@ impl Table {
     }
 
     /// Compares two rows on one column, in the order [`key_sort`] sorts by.
-    pub fn compare_rows<const COLUMN: usize>(&self, a: usize, b: usize) -> Ordering {
+    pub fn compare_rows<const COLUMN: usize>(
+        &self,
+        left_row: usize,
+        right_row: usize,
+    ) -> Ordering {
         match COLUMN {
-            C1 => self.c1[a].cmp(&self.c1[b]),
-            C2 => self.c2[a].cmp(&self.c2[b]),
-            C3 => self.c3[a].total_cmp(&self.c3[b]),
-            C4 => f64::total_cmp(&key(&self.c4[a]), &key(&self.c4[b])),
-            C5 => key(&self.c5[a]).cmp(&key(&self.c5[b])),
-            C6 => key(&self.c6[a]).cmp(&key(&self.c6[b])),
-            C7 => self.c7[a].cmp(&self.c7[b]),
+            C1 => self.c1[left_row].cmp(&self.c1[right_row]),
+            C2 => self.c2[left_row].cmp(&self.c2[right_row]),
+            C3 => self.c3[left_row].total_cmp(&self.c3[right_row]),
+            C4 => f64::total_cmp(&key(&self.c4[left_row]), &key(&self.c4[right_row])),
+            C5 => key(&self.c5[left_row]).cmp(&key(&self.c5[right_row])),
+            C6 => key(&self.c6[left_row]).cmp(&key(&self.c6[right_row])),
+            C7 => self.c7[left_row].cmp(&self.c7[right_row]),
             _ => unreachable!("table has no column {COLUMN}"),
         }
     }
@@ -175,26 +183,26 @@ pub fn key_sort<const COLUMN: usize>(table: &mut Table) {
         return;
     }
 
-    let index = match COLUMN {
+    let row_order = match COLUMN {
         C1 => sorted_rows(table.c1.iter().copied(), u64::cmp),
-        C2 => sorted_rows(table.c2.iter(), |a, b| a.cmp(b)),
+        C2 => sorted_rows(table.c2.iter(), |left, right| left.cmp(right)),
         C3 => sorted_rows(table.c3.iter().copied(), f64::total_cmp),
         C4 => sorted_rows(table.c4.iter().map(key), f64::total_cmp),
         C5 => sorted_rows(table.c5.iter().map(key), i32::cmp),
         C6 => sorted_rows(table.c6.iter().map(key), u32::cmp),
-        C7 => sorted_rows(table.c7.iter(), |a, b| a.cmp(b)),
+        C7 => sorted_rows(table.c7.iter(), |left, right| left.cmp(right)),
         _ => unreachable!("table has no column {COLUMN}"),
     };
 
-    let old = std::mem::replace(table, Table::with_capacity(0));
+    let unsorted = std::mem::replace(table, Table::with_capacity(0));
     *table = Table {
-        c1: gather(old.c1, &index),
-        c2: gather(old.c2, &index),
-        c3: gather(old.c3, &index),
-        c4: gather(old.c4, &index),
-        c5: gather(old.c5, &index),
-        c6: gather(old.c6, &index),
-        c7: gather(old.c7, &index),
+        c1: gather(unsorted.c1, &row_order),
+        c2: gather(unsorted.c2, &row_order),
+        c3: gather(unsorted.c3, &row_order),
+        c4: gather(unsorted.c4, &row_order),
+        c5: gather(unsorted.c5, &row_order),
+        c6: gather(unsorted.c6, &row_order),
+        c7: gather(unsorted.c7, &row_order),
     };
 }
 
@@ -211,28 +219,34 @@ fn sorted_rows<K: Copy>(
     keys: impl Iterator<Item = K>,
     compare: impl Fn(&K, &K) -> Ordering,
 ) -> Vec<usize> {
-    let mut pairs: Vec<_> = keys.enumerate().map(|(row, key)| (key, row)).collect();
+    let mut pairs: Vec<_> = keys
+        .enumerate()
+        .map(|(row, key)| (key, row))
+        .collect();
     pairs.sort_unstable_by(|left, right| compare(&left.0, &right.0));
     pairs.into_iter().map(|(_, row)| row).collect()
 }
 
-/// Moves `column`'s values into a new vector in `index` order. `index` must be a
+/// Moves values into the requested order. `row_order` must be a
 /// permutation of the column's row numbers.
-fn gather<T>(column: Vec<T>, index: &[usize]) -> Vec<T> {
-    assert_eq!(column.len(), index.len());
+fn gather<T>(column: Vec<T>, row_order: &[usize]) -> Vec<T> {
+    assert_eq!(column.len(), row_order.len());
+
     let mut column = ManuallyDrop::new(column);
-    let sorted = index
+    let sorted = row_order
         .iter()
-        // SAFETY: `index` is a permutation, so each value is read exactly once.
+        // SAFETY: `row_order` is a permutation, so each value is read exactly once.
         // `column` never drops its values, so none is dropped twice, even if
         // indexing panics.
         .map(|&row| unsafe { std::ptr::read(&column[row]) })
         .collect();
+
     // SAFETY: every value has been moved out; this frees only the buffer.
     unsafe {
         column.set_len(0);
         ManuallyDrop::drop(&mut column);
     }
+
     sorted
 }
 
@@ -262,21 +276,26 @@ mod tests {
         for variant in 0..3 {
             let mut sorted = source.clone();
             let mut workspace = reused::Workspace::new(source.len());
+
             for _ in 0..2 {
                 sorted.append_from(source);
+
                 if variant == 0 {
                     key_sort::<COLUMN>(&mut sorted);
                 } else {
                     workspace.sort::<COLUMN>(&mut sorted, variant == 2);
                 }
+
                 assert!(
                     (1..sorted.len())
                         .all(|row| sorted.compare_rows::<COLUMN>(row - 1, row).is_le()),
                     "column {COLUMN}, variant {variant} is not sorted"
                 );
+
                 let (mut before, mut after) = (rows(source), rows(&sorted));
                 before.sort();
                 after.sort();
+
                 assert_eq!(
                     after, before,
                     "column {COLUMN}, variant {variant} split or lost rows"
@@ -303,12 +322,15 @@ mod tests {
     #[test]
     fn key_sort_handles_duplicates_and_short_tables() {
         let rows = generate_rows(1000);
-        for count in [0, 1, 2, 3, 16, 17, 100, 1000] {
+
+        for row_count in [0, 1, 2, 3, 16, 17, 100, 1000] {
             // C5 and C6 hold only 1,000 distinct values, and C1 is reduced to three.
-            let mut source = Table::from_source(&rows[..count]);
+            let mut source = Table::from_source(&rows[..row_count]);
+
             for value in &mut source.c1 {
                 *value %= 3;
             }
+
             check_every_column(&source);
         }
     }
@@ -330,18 +352,21 @@ mod tests {
             assert!(row.c6 < 1000);
         }
     }
+
     #[test]
     fn reused_sorts_reject_null_keys() {
         for cache in [false, true] {
             for column in [C4, C5, C6] {
                 let mut table = Table::from_source(&generate_rows(2));
                 let mut workspace = reused::Workspace::new(2);
+
                 match column {
                     C4 => table.c4[0] = None,
                     C5 => table.c5[0] = None,
                     C6 => table.c6[0] = None,
                     _ => unreachable!(),
                 }
+
                 assert!(
                     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match column {
                         C4 => workspace.sort::<C4>(&mut table, cache),
@@ -358,13 +383,17 @@ mod tests {
     #[test]
     fn gd_order_is_a_stable_permutation_with_mixed_string_storage() {
         let mut input = generate_rows(1000);
+
         for row in &mut input {
             row.c1 %= 3;
         }
+
         let reference = Table::from_source(&input);
         let table = gd_order::from_source(&input);
+
         assert!(table.schema().column(C2).unwrap().is_german_string());
         assert!(!table.schema().column(C7).unwrap().is_german_string());
+
         let compare: [fn(&Table, usize, usize) -> Ordering; 7] = [
             Table::compare_rows::<C1>,
             Table::compare_rows::<C2>,
@@ -374,11 +403,13 @@ mod tests {
             Table::compare_rows::<C6>,
             Table::compare_rows::<C7>,
         ];
+
         for (column, compare) in compare.into_iter().enumerate() {
             let order = table
                 .row_order(column, gd::SortDirection::Ascending, gd::NullOrder::Last)
                 .unwrap();
             let materialized = table.copy_rows(order.positions()).unwrap();
+
             for (position, &original) in order.positions().iter().enumerate() {
                 for column in 0..7 {
                     assert_eq!(
@@ -387,17 +418,23 @@ mod tests {
                     );
                 }
             }
+
             let mut positions = order.positions().to_vec();
             positions.sort_unstable();
+
             assert_eq!(positions, (0..input.len()).collect::<Vec<_>>());
+
             for pair in order.positions().windows(2) {
                 let result = compare(&reference, pair[0], pair[1]);
+
                 assert!(result.is_le());
+
                 if result.is_eq() {
                     assert!(pair[0] < pair[1]);
                 }
             }
         }
+
         for (row, value) in input.iter().enumerate() {
             assert_eq!(table.cell(row, C1).unwrap(), gd::ValueRef::U64(value.c1));
             assert_eq!(

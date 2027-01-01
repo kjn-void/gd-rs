@@ -195,11 +195,11 @@ A `DataType::Null` column is always nullable. Other columns are non-nullable unl
 
 Ordinary `DataType::String` columns retain `CompactString` storage: short UTF-8
 values fit inside their descriptors, and longer values own separate allocations.
-Use `ColumnSpec::fixed_string(name, capacity)` to select fixed-capacity storage.
-The logical type remains `DataType::String`. Each string column owns one byte
-buffer and an offset/length descriptor per physical row; every row reserves
-`capacity` bytes, including null and empty cells. Capacity is measured in UTF-8
-bytes. Zero capacity or a capacity above `isize::MAX` panics at schema construction.
+Use `ColumnSpec::fixed_string(name, slot_bytes)` to select fixed-capacity storage.
+The logical type remains `DataType::String`. Each column owns one byte buffer
+and an offset/length descriptor per physical row. Each row reserves `slot_bytes`
+bytes of UTF-8 storage, including null and empty cells. Schema construction
+panics if `slot_bytes` is zero or exceeds `isize::MAX`.
 
 ```rust
 use gd::{ColumnSpec, DataType, FixedStringError, Schema, Table, Value};

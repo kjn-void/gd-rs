@@ -62,6 +62,7 @@ impl Drop for InternedValue {
     fn drop(&mut self) {
         if let Some(interner) = self.interner.upgrade() {
             let mut entries = interner.entries();
+
             // Another thread may have found this dead weak entry and replaced
             // it while this destructor waited for the lock. Only remove ours.
             if entries
@@ -78,14 +79,18 @@ impl fmt::Debug for Interner {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         // Formatting can invoke application-provided writers. Never hold the
         // pool lock while formatting; the owning column already prints its cells.
-        formatter.debug_struct("Interner").finish_non_exhaustive()
+        formatter
+            .debug_struct("Interner")
+            .finish_non_exhaustive()
     }
 }
 
 impl Interner {
     fn entries(&self) -> MutexGuard<'_, AHashMap<Arc<str>, Weak<InternedValue>>> {
         // No user callbacks or fallible validation run while this lock is held.
-        self.entries.lock().expect("interned string pool poisoned")
+        self.entries
+            .lock()
+            .expect("interned string pool poisoned")
     }
 
     fn intern(self: &Arc<Self>, text: &str) -> Arc<InternedValue> {
@@ -106,17 +111,20 @@ impl Interner {
             if let Some(value) = entry.upgrade() {
                 return value;
             }
+
             // Reuse the cached payload if the last entry's destructor has not
             // acquired the lock yet. That destructor must not remove this entry.
             Arc::clone(text)
         } else {
             create()
         };
+
         let value = Arc::new(InternedValue {
             text,
             interner: Arc::downgrade(self),
         });
         entries.insert(Arc::clone(&value.text), Arc::downgrade(&value));
+
         value
     }
 }
@@ -165,6 +173,7 @@ impl InternedStringData {
             ColumnData::Required(values) => StringSlotsMut::Required(values),
             ColumnData::Nullable(values) => StringSlotsMut::Nullable(values),
         };
+
         InternedStringsMut {
             values,
             interner: &self.interner,
@@ -181,6 +190,7 @@ impl InternedStringData {
                 values.push(value.map(|text| self.interner.intern(text)));
             }
         }
+
         Ok(())
     }
 
@@ -209,13 +219,16 @@ impl InternedStringData {
 
     pub(super) fn copy_rows(&self, rows: &[usize]) -> Self {
         let values = match &self.values {
-            ColumnData::Required(values) => {
-                ColumnData::Required(rows.iter().map(|&row| Arc::clone(&values[row])).collect())
-            }
+            ColumnData::Required(values) => ColumnData::Required(
+                rows.iter()
+                    .map(|&row| Arc::clone(&values[row]))
+                    .collect(),
+            ),
             ColumnData::Nullable(values) => {
                 ColumnData::Nullable(rows.iter().map(|&row| values[row].clone()).collect())
             }
         };
+
         self.with_values(values)
     }
 
@@ -226,6 +239,7 @@ impl InternedStringData {
     pub(super) fn append_from(&mut self, other: &Self) -> Result<(), TableError> {
         let Self { values, interner } = self;
         let same_pool = Arc::ptr_eq(interner, &other.interner);
+
         match (values, &other.values) {
             (ColumnData::Required(left), ColumnData::Required(right)) => {
                 if same_pool {
@@ -255,11 +269,13 @@ impl InternedStringData {
                 });
             }
         }
+
         Ok(())
     }
 
     pub(super) fn append(&mut self, mut other: Self) -> Result<(), TableError> {
         let same_pool = Arc::ptr_eq(&self.interner, &other.interner);
+
         match (&mut self.values, &mut other.values) {
             (ColumnData::Required(left), ColumnData::Required(right)) => {
                 if same_pool {
@@ -289,6 +305,7 @@ impl InternedStringData {
                 });
             }
         }
+
         Ok(())
     }
 }
@@ -404,6 +421,7 @@ impl InternedStringsMut<'_> {
             StringSlotsMut::Required(values) => StringSlotMut::Required(values.get_mut(row)?),
             StringSlotsMut::Nullable(values) => StringSlotMut::Nullable(values.get_mut(row)?),
         };
+
         Some(InternedStringCellMut {
             value,
             interner: self.interner,
@@ -430,6 +448,7 @@ impl InternedStringsMut<'_> {
         let (left, right) = match self.values {
             StringSlotsMut::Required(values) => {
                 let (left, right) = values.split_at_mut(mid);
+
                 (
                     StringSlotsMut::Required(left),
                     StringSlotsMut::Required(right),
@@ -437,12 +456,14 @@ impl InternedStringsMut<'_> {
             }
             StringSlotsMut::Nullable(values) => {
                 let (left, right) = values.split_at_mut(mid);
+
                 (
                     StringSlotsMut::Nullable(left),
                     StringSlotsMut::Nullable(right),
                 )
             }
         };
+
         (
             Self {
                 values: left,
@@ -496,6 +517,7 @@ impl InternedStringCellMut<'_> {
                 std::mem::replace(*value, text.map(|text| self.interner.intern(text)))
             }
         };
+
         drop(old);
         Ok(())
     }
@@ -512,12 +534,14 @@ mod tests {
             pool: &'a Interner,
             locked: bool,
         }
+
         impl Write for Probe<'_> {
             fn write_str(&mut self, _: &str) -> fmt::Result {
                 self.locked |= self.pool.entries.try_lock().is_err();
                 Ok(())
             }
         }
+
         let mut data = InternedStringData::new(false, 1);
         data.push(Some("value")).unwrap();
         let mut probe = Probe {
@@ -525,6 +549,7 @@ mod tests {
             locked: false,
         };
         write!(&mut probe, "{data:?}").unwrap();
+
         assert!(!probe.locked);
     }
 
@@ -537,16 +562,25 @@ mod tests {
         let pool = Arc::clone(&data.interner);
         let clone = data.clone();
         let selected = data.copy_rows(&[1]);
+
         assert_eq!(pool.entries().get("a").unwrap().strong_count(), 5);
+
         drop(clone);
         data.pop();
+
         assert!(!pool.entries().contains_key("b"));
+
         data.view_mut().set(0, Some("c")).unwrap();
+
         assert_eq!(pool.entries().get("a").unwrap().strong_count(), 2);
+
         drop(data);
+
         assert_eq!(pool.entries().len(), 1);
         assert_eq!(pool.entries().get("a").unwrap().strong_count(), 1);
+
         drop(selected);
+
         assert!(pool.entries().is_empty());
     }
 
@@ -561,15 +595,22 @@ mod tests {
         right.push(None).unwrap();
         let right_pool = Arc::clone(&right.interner);
         left.append(right).unwrap();
+
         assert!(right_pool.entries().is_empty());
         assert_eq!(left_pool.entries().get("a").unwrap().strong_count(), 2);
+
         let same_pool = left.copy_range(0..2);
         left.append(same_pool).unwrap();
+
         assert_eq!(left_pool.entries().get("a").unwrap().strong_count(), 4);
+
         left.retain_live(&[true, true, true, true, false, false]);
+
         assert_eq!(left_pool.entries().get("a").unwrap().strong_count(), 2);
         assert!(!left_pool.entries().contains_key("b"));
+
         drop(left);
+
         assert!(left_pool.entries().is_empty());
     }
 
@@ -578,6 +619,7 @@ mod tests {
         use super::super::storage::ColumnStorage;
         use super::super::{ColumnSpec, Schema, Table};
         use crate::DataType;
+
         let mut source = Table::new(
             Schema::new([
                 ColumnSpec::interned_string("text"),
@@ -585,12 +627,14 @@ mod tests {
             ])
             .unwrap(),
         );
+
         source
             .push_row(["shared".into(), "invalid integer".into()])
             .unwrap();
         let ColumnStorage::InternedString(data) = &source.columns[0] else {
             unreachable!()
         };
+
         let pool = Arc::clone(&data.interner);
         let mut target = Table::new(
             Schema::new([
@@ -599,9 +643,11 @@ mod tests {
             ])
             .unwrap(),
         );
+
         for _ in 0..8 {
             assert!(target.append(&source).is_err());
         }
+
         assert_eq!(pool.entries().get("shared").unwrap().strong_count(), 1);
         assert_eq!(target.row_count(), 0);
     }
@@ -616,9 +662,11 @@ mod tests {
             data.push(Some(&long)).unwrap();
             data.push(Some(&long)).unwrap();
             data.push(Some("other")).unwrap();
+
             if nullable {
                 data.push(None).unwrap();
             }
+
             let pool = Arc::clone(&data.interner);
             let cache = pool.entries();
             let (send, receive) = mpsc::channel();
@@ -628,19 +676,29 @@ mod tests {
                 let rows = data.copy_rows(&[2, 0, 0]);
                 send.send((data, full, range, rows)).unwrap();
             });
+
             // Copying must neither hash strings nor acquire the lookup-cache
             // mutex. Release it even on failure so a regression cannot hang CI.
             let result = receive.recv_timeout(Duration::from_secs(5));
             drop(cache);
             worker.join().unwrap();
             let (data, full, range, rows) = result.expect("copy accessed the locked cache");
+
             assert_eq!(full, data);
             assert_eq!(range.view().get(0).unwrap(), Some(long.as_str()));
             assert_eq!(rows.view().get(0).unwrap(), Some("other"));
             assert_eq!(rows.view().get(1).unwrap(), Some(long.as_str()));
             assert_eq!(rows.view().get(2).unwrap(), Some(long.as_str()));
-            assert_eq!(pool.entries().get(long.as_str()).unwrap().strong_count(), 8);
+            assert_eq!(
+                pool.entries()
+                    .get(long.as_str())
+                    .unwrap()
+                    .strong_count(),
+                8
+            );
+
             drop((data, full, range, rows));
+
             assert!(pool.entries().is_empty());
         }
     }
@@ -658,10 +716,12 @@ mod tests {
         let mut cache = pool.entries();
         let worker = thread::spawn(move || drop(old));
         let start = Instant::now();
+
         while old_weak.strong_count() != 0 {
             assert!(start.elapsed() < Duration::from_secs(5));
             thread::yield_now();
         }
+
         // The destructor is waiting for this lock. Model an acquire that wins
         // it first: reuse the payload and publish a new entry under the same key.
         let text = Arc::clone(cache.get_key_value("shared").unwrap().0);
@@ -673,9 +733,12 @@ mod tests {
         drop(cache);
         worker.join().unwrap();
         let acquired = pool.intern("shared");
+
         assert!(Arc::ptr_eq(&replacement, &acquired));
         assert_eq!(pool.entries().len(), 1);
+
         drop((acquired, replacement));
+
         assert!(pool.entries().is_empty());
         assert!(old_weak.upgrade().is_none());
     }
@@ -687,16 +750,23 @@ mod tests {
         let left_value = left.intern("shared");
         let payload = Arc::downgrade(&left_value.text);
         let right_value = right.intern_shared(&left_value.text);
+
         assert!(Arc::ptr_eq(&left_value.text, &right_value.text));
         assert!(!Arc::ptr_eq(&left_value, &right_value));
+
         drop(left_value);
+
         assert!(left.entries().is_empty());
         assert_eq!(right.entries().len(), 1);
+
         drop(right_value);
+
         assert!(right.entries().is_empty());
         assert!(payload.upgrade().is_none());
+
         let weak_pool = Arc::downgrade(&right);
         drop(right);
+
         assert!(
             weak_pool.upgrade().is_none(),
             "entry/cache ownership formed a cycle"

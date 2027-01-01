@@ -25,8 +25,11 @@ struct Config {
 
 #[inline(never)]
 fn calculate(prices: &[f64], taxes: &[f64], quantities: &[u32], totals: &mut [f64]) {
-    for (((total, &price), &tax), &quantity) in
-        totals.iter_mut().zip(prices).zip(taxes).zip(quantities)
+    for (((total, &price), &tax), &quantity) in totals
+        .iter_mut()
+        .zip(prices)
+        .zip(taxes)
+        .zip(quantities)
     {
         *total = f64::from(quantity) * price + tax;
     }
@@ -39,7 +42,9 @@ fn make_table(rows: usize) -> Table {
         ColumnSpec::new("qty", DataType::U32),
     ])
     .unwrap();
+
     let mut table = Table::with_capacity(schema, rows);
+
     for row in 0..rows {
         let price = 1.0 + f64::from(u32::try_from(row % 10_000).unwrap()) * 0.01;
         let tax = f64::from(u32::try_from(row % 26).unwrap());
@@ -48,6 +53,7 @@ fn make_table(rows: usize) -> Table {
             .push_row([Value::F64(price), Value::F64(tax), Value::U32(quantity)])
             .unwrap();
     }
+
     table
 }
 
@@ -59,17 +65,20 @@ fn parse_config() -> Result<Config, String> {
         Some("perf") => Mode::Perf,
         _ => return Err("usage: price_total_500k {timing|perf} [ROWS]".to_owned()),
     };
+
     let rows = args
         .next()
         .map(|value| value.parse::<usize>())
         .transpose()
         .map_err(|_| "ROWS must be an unsigned integer".to_owned())?
         .unwrap_or(DEFAULT_ROWS);
+
     if args.next().is_some() || rows < MINIMUM_ROWS {
         return Err(format!(
             "usage: price_total_500k {{timing|perf}} [ROWS >= {MINIMUM_ROWS}]"
         ));
     }
+
     Ok(Config { mode, rows })
 }
 
@@ -125,12 +134,15 @@ fn main() -> ExitCode {
     assert_eq!(prices.len(), config.rows);
     assert_eq!(taxes.len(), config.rows);
     assert_eq!(quantities.len(), config.rows);
+
     let warmups = iterations_for(WARMUP_LOGICAL_ROWS, config.rows);
+
     match config.mode {
         Mode::Check => run_iterations(1, prices, taxes, quantities, &mut totals),
         Mode::Timing => {
             let iterations = iterations_for(TIMING_LOGICAL_ROWS, config.rows);
             run_iterations(warmups, prices, taxes, quantities, &mut totals);
+
             for _ in 0..TIMING_SAMPLES {
                 let start = Instant::now();
                 run_iterations(iterations, prices, taxes, quantities, &mut totals);
@@ -156,5 +168,6 @@ fn main() -> ExitCode {
     let checksum =
         totals[0] + totals[1] + totals[25] + totals[checksum_row] + totals[config.rows - 1];
     eprintln!("mode=rust-soa rows={} checksum={checksum:.17}", config.rows);
+
     ExitCode::SUCCESS
 }

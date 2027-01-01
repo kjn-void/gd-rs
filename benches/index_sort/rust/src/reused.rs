@@ -28,6 +28,7 @@ impl Workspace {
 
     pub fn sort<const COLUMN: usize>(&mut self, table: &mut Table, cache_keys: bool) {
         self.index.clear();
+
         if cache_keys {
             match COLUMN {
                 C1 => cached(
@@ -66,6 +67,7 @@ impl Workspace {
         } else {
             self.sort_index::<COLUMN>(table);
         }
+
         copy_column(&mut table.c1, &mut self.spare.c1, &self.index);
         move_strings(&mut table.c2, &mut self.spare.c2, &self.index);
         copy_column(&mut table.c3, &mut self.spare.c3, &self.index);
@@ -84,19 +86,21 @@ impl Workspace {
             C6 => assert!(table.c6.iter().all(Option::is_some), "sort key is null"),
             _ => (),
         }
+
         self.index.extend(0..table.len());
-        self.index.sort_unstable_by(|&a, &b| match COLUMN {
-            C4 => table.c4[a]
-                .unwrap_or_default()
-                .total_cmp(&table.c4[b].unwrap_or_default()),
-            C5 => table.c5[a]
-                .unwrap_or_default()
-                .cmp(&table.c5[b].unwrap_or_default()),
-            C6 => table.c6[a]
-                .unwrap_or_default()
-                .cmp(&table.c6[b].unwrap_or_default()),
-            _ => table.compare_rows::<COLUMN>(a, b),
-        });
+        self.index
+            .sort_unstable_by(|&left_row, &right_row| match COLUMN {
+                C4 => table.c4[left_row]
+                    .unwrap_or_default()
+                    .total_cmp(&table.c4[right_row].unwrap_or_default()),
+                C5 => table.c5[left_row]
+                    .unwrap_or_default()
+                    .cmp(&table.c5[right_row].unwrap_or_default()),
+                C6 => table.c6[left_row]
+                    .unwrap_or_default()
+                    .cmp(&table.c6[right_row].unwrap_or_default()),
+                _ => table.compare_rows::<COLUMN>(left_row, right_row),
+            });
     }
 }
 
@@ -108,7 +112,7 @@ fn cached<K: Copy>(
 ) {
     pairs.clear();
     pairs.extend(keys.enumerate().map(|(row, key)| (key, row)));
-    pairs.sort_unstable_by(|a, b| compare(&a.0, &b.0));
+    pairs.sort_unstable_by(|left, right| compare(&left.0, &right.0));
     index.extend(pairs.iter().map(|&(_, row)| row));
 }
 
@@ -118,14 +122,19 @@ fn copy_column<T: Copy>(column: &mut Vec<T>, spare: &mut Vec<T>, index: &[usize]
     std::mem::swap(column, spare);
 }
 
-fn move_strings(column: &mut Vec<SharedString>, spare: &mut Vec<SharedString>, index: &[usize]) {
+fn move_strings(
+    column: &mut Vec<SharedString>,
+    spare: &mut Vec<SharedString>,
+    index: &[usize],
+) {
     spare.clear();
+
     // Taking each descriptor leaves an empty inline string behind. This moves
     // ownership safely without another Arc increment or new unsafe code.
     spare.extend(
-        index
-            .iter()
-            .map(|&row| std::mem::replace(&mut column[row], SharedString::try_from("").unwrap())),
+        index.iter().map(|&row| {
+            std::mem::replace(&mut column[row], SharedString::try_from("").unwrap())
+        }),
     );
     std::mem::swap(column, spare);
 }

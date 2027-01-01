@@ -21,6 +21,7 @@ fn validates_utf8_and_utf16_at_byte_boundaries() {
 fn json_handles_controls_and_astral_characters() {
     let input = "quote: \" nul: \0 emoji: 😀";
     let encoded = encode_json_string(input);
+
     assert_eq!(decode_json_string(&encoded).unwrap(), input);
     assert!(encoded.contains("\\u0000"));
     assert!(matches!(
@@ -32,6 +33,7 @@ fn json_handles_controls_and_astral_characters() {
 #[test]
 fn percent_codec_matches_component_policy() {
     let encoded = encode_percent_component("hello world/é~!");
+
     assert_eq!(encoded, "hello%20world%2F%C3%A9%7E!");
     assert_eq!(
         decode_percent_component(&encoded).unwrap(),

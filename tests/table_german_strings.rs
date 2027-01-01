@@ -26,17 +26,21 @@ fn german_columns_round_trip_inline_heap_null_and_utf8_values() {
         "line\n2",
         "a\0b",
     ];
+
     for value in values {
         table.push_row([Value::from(value)]).unwrap();
     }
+
     table.push_row([Value::Null]).unwrap();
 
     for (row, value) in values.into_iter().enumerate() {
         assert_eq!(table.cell(row, 0), Ok(ValueRef::String(value)));
     }
+
     assert_eq!(table.cell(values.len(), 0), Ok(ValueRef::Null));
 
     let strings = table.column(0).unwrap().german_strings().unwrap();
+
     assert_eq!(strings.len(), values.len() + 1);
     assert_eq!(strings.get(0), Some(Some("")));
     assert_eq!(strings.get(2), Some(Some("abcdefghijkl")));
@@ -59,6 +63,7 @@ fn german_columns_round_trip_inline_heap_null_and_utf8_values() {
         strings.set(1, Some("abcdefghijklmnop")).unwrap();
         strings.set(2, None).unwrap();
         let row_count = strings.len();
+
         assert_eq!(
             strings.set(row_count, Some("out of bounds")),
             Err(GermanStringError::RowOutOfBounds {
@@ -67,11 +72,13 @@ fn german_columns_round_trip_inline_heap_null_and_utf8_values() {
             })
         );
     }
+
     assert_eq!(table.cell(0, 0), Ok(ValueRef::String("changed")));
     assert_eq!(table.cell(1, 0), Ok(ValueRef::String("abcdefghijklmnop")));
     assert_eq!(table.cell(2, 0), Ok(ValueRef::Null));
 
     let required = Table::new(string_schema(false));
+
     assert!(
         required
             .column(0)
@@ -81,10 +88,12 @@ fn german_columns_round_trip_inline_heap_null_and_utf8_values() {
             .get(0)
             .is_none()
     );
+
     let mut required = required;
     required.push_row(["value".into()]).unwrap();
     let (_, [column]) = required.columns_io([], [0]).unwrap();
     let mut strings = column.german_strings_mut().unwrap();
+
     assert_eq!(strings.set(0, None), Err(GermanStringError::NullNotAllowed));
 }
 
@@ -100,7 +109,9 @@ fn german_order_and_index_keep_interior_nul_values_distinct() {
         "é",
         "😀",
     ];
+
     let mut table = Table::new(string_schema(false));
+
     for value in values {
         table.push_row([Value::from(value)]).unwrap();
     }
@@ -110,9 +121,11 @@ fn german_order_and_index_keep_interior_nul_values_distinct() {
         .unwrap();
     let mut expected: Vec<_> = (0..values.len()).collect();
     expected.sort_by(|&left, &right| values[left].cmp(values[right]));
+
     assert_eq!(order.positions(), expected);
 
     let index = table.index(0).unwrap();
+
     assert_eq!(index.distinct_key_count(), values.len());
     assert_eq!(index.rows(IndexKeyRef::from("a")), &[0]);
     assert_eq!(index.rows(IndexKeyRef::from("a\0")), &[1]);
@@ -125,16 +138,23 @@ fn german_columns_work_with_row_mut_and_interchange() {
     let mut table = Table::new(string_schema(true));
     table.push_row(["first".into()]).unwrap();
     table.push_row(["a longer value".into()]).unwrap();
-    table.row_mut(0).unwrap().set(0, "changed".into()).unwrap();
+    table
+        .row_mut(0)
+        .unwrap()
+        .set(0, "changed".into())
+        .unwrap();
+
     assert_eq!(table.cell(0, 0), Ok(ValueRef::String("changed")));
 
     let json = table_to_json(&table).unwrap();
     let from_json = table_from_json(table.schema_arc(), &json).unwrap();
+
     assert_eq!(from_json.cell(0, 0), Ok(ValueRef::String("changed")));
     assert_eq!(from_json.cell(1, 0), Ok(ValueRef::String("a longer value")));
 
     let csv = table_to_csv(&table, true).unwrap();
     let from_csv = table_from_csv(table.schema_arc(), &csv, true).unwrap();
+
     assert_eq!(from_csv.cell(0, 0), Ok(ValueRef::String("changed")));
     assert_eq!(from_csv.cell(1, 0), Ok(ValueRef::String("a longer value")));
 }
@@ -147,33 +167,45 @@ fn german_columns_copy_append_project_and_compact_independently() {
     ])
     .unwrap();
     let mut source = Table::new(schema.clone());
-    for (id, text) in ["first", "a longer value", "third"].into_iter().enumerate() {
+
+    for (id, text) in ["first", "a longer value", "third"]
+        .into_iter()
+        .enumerate()
+    {
         source
             .push_row([Value::from(text), Value::U64(id as u64)])
             .unwrap();
     }
+
     source.tombstone_row(1).unwrap();
 
     let copied = source.copy_rows(&[2, 1, 0]).unwrap();
+
     assert_eq!(copied.cell(0, 0), Ok(ValueRef::String("third")));
     assert_eq!(copied.cell(2, 0), Ok(ValueRef::String("first")));
     assert!(copied.is_tombstoned(1).unwrap());
 
     let projected = source.project(&[0]).unwrap();
+
     assert_eq!(projected.column_count(), 1);
     assert_eq!(projected.cell(1, 0), Ok(ValueRef::String("a longer value")));
 
     let mut target = Table::new(schema);
-    target.push_row(["target".into(), Value::U64(9)]).unwrap();
+    target
+        .push_row(["target".into(), Value::U64(9)])
+        .unwrap();
+
     assert_eq!(target.append(&source).unwrap(), 1..4);
     assert_eq!(target.cell(1, 0), Ok(ValueRef::String("first")));
     assert_eq!(target.cell(2, 0), Ok(ValueRef::String("a longer value")));
     assert!(target.is_tombstoned(2).unwrap());
 
     source.set_cell(0, 0, "changed".into()).unwrap();
+
     assert_eq!(target.cell(1, 0), Ok(ValueRef::String("first")));
 
     let compaction = target.compact();
+
     assert_eq!(compaction.removed_rows(), &[2]);
     assert_eq!(target.row_count(), 3);
     assert_eq!(target.cell(2, 0), Ok(ValueRef::String("third")));
@@ -188,6 +220,7 @@ fn german_storage_coexists_with_other_string_layouts() {
         ColumnSpec::new("ordinary", DataType::String),
     ])
     .unwrap();
+
     let mut source = Table::new(schema.clone());
     source
         .push_row([

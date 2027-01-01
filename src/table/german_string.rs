@@ -116,10 +116,12 @@ impl<'a> GermanStringsMut<'a> {
         if row >= row_count {
             return Err(GermanStringError::RowOutOfBounds { row, row_count });
         }
+
         let value = if let Some(text) = value {
             if text.len() > u32::MAX as usize {
                 return Err(GermanStringError::TooLong { actual: text.len() });
             }
+
             Some(
                 GermanStr::new(text)
                     .map_err(|_| GermanStringError::TooLong { actual: text.len() })?,
@@ -128,8 +130,10 @@ impl<'a> GermanStringsMut<'a> {
             if matches!(self.values, ColumnData::Required(_)) {
                 return Err(GermanStringError::NullNotAllowed);
             }
+
             None
         };
+
         self.values
             .set(row, value)
             .map_err(|_| GermanStringError::RowOutOfBounds { row, row_count })

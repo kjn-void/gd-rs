@@ -80,8 +80,12 @@ fn digest(table: &Table) -> u64 {
         }
     };
 
-    add(&u64::try_from(table.row_count()).unwrap().to_le_bytes());
-    add(&u64::try_from(table.column_count()).unwrap().to_le_bytes());
+    add(&u64::try_from(table.row_count())
+        .unwrap()
+        .to_le_bytes());
+    add(&u64::try_from(table.column_count())
+        .unwrap()
+        .to_le_bytes());
 
     for row in table.rows() {
         for value in row.iter() {

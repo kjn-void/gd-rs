@@ -45,9 +45,11 @@ fn recursive_fibonacci(value: u32) -> u32 {
 
 fn expected_fibonacci(value: u32) -> u32 {
     let (mut previous, mut current) = (0_u32, 1_u32);
+
     for _ in 0..value {
         (previous, current) = (current, previous + current);
     }
+
     previous
 }
 
@@ -89,15 +91,24 @@ fn run() -> Result<(), String> {
         cfg!(debug_assertions) || env::args_os().any(|argument| argument == "--test");
     let rows = setting(
         "GD_PAR_ROWS",
-        if cargo_test_mode { 400 } else { DEFAULT_ROWS },
+        if cargo_test_mode {
+            400
+        } else {
+            DEFAULT_ROWS
+        },
     )?;
     let max_arg = setting(
         "GD_PAR_MAX_ARG",
-        if cargo_test_mode { 20 } else { DEFAULT_MAX_ARG },
+        if cargo_test_mode {
+            20
+        } else {
+            DEFAULT_MAX_ARG
+        },
     )?;
     let operation = Operation::from_environment()?;
     let warmups = setting("GD_PAR_WARMUPS", 0_usize)?;
     let repetitions = setting("GD_PAR_REPETITIONS", 1_usize)?;
+
     if rows == 0 {
         return Err("GD_PAR_ROWS must be greater than zero".into());
     }
@@ -116,29 +127,37 @@ fn run() -> Result<(), String> {
 
     let build_started = Instant::now();
     let mut table = Table::with_capacity(schema, rows);
+
     for row in 0..rows {
         let arg = u32::try_from(row % max_arg as usize).unwrap() + 1;
         table
             .push_row([Value::U32(arg), Value::U32(0)])
             .map_err(|error| error.to_string())?;
     }
+
     let build_seconds = build_started.elapsed().as_secs_f64();
 
     let transform_seconds = {
         let (args, results) = table
             .column_pair_mut(0, 1)
             .ok_or("arg and result columns must be distinct")?;
-        let args = args.as_slice::<u32>().map_err(|error| error.to_string())?;
+        let args = args
+            .as_slice::<u32>()
+            .map_err(|error| error.to_string())?;
         let results = results
             .as_mut_slice::<u32>()
             .map_err(|error| error.to_string())?;
+
         for _ in 0..warmups {
             transform(args, results, operation);
         }
+
         let transform_started = Instant::now();
+
         for _ in 0..repetitions {
             transform(args, results, operation);
         }
+
         transform_started.elapsed().as_secs_f64()
     };
 
@@ -152,6 +171,7 @@ fn run() -> Result<(), String> {
         .unwrap()
         .as_slice::<u32>()
         .map_err(|error| error.to_string())?;
+
     if !args
         .par_iter()
         .zip(results.par_iter())
@@ -179,6 +199,7 @@ fn run() -> Result<(), String> {
         rows as f64 * repetitions as f64 / transform_seconds
     );
     println!("validation=ok");
+
     Ok(())
 }
 

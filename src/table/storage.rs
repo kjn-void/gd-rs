@@ -82,6 +82,7 @@ impl RowExtras {
                     *current = value;
                     return;
                 }
+
                 if entries.len() < ROW_EXTRAS_HASH_THRESHOLD {
                     entries.push((name, value));
                     return;
@@ -107,6 +108,7 @@ impl RowExtras {
             Self::Hashed(entries) => Some(entries),
             Self::Inline(_) => None,
         };
+
         inline
             .into_iter()
             .flat_map(|entries| entries.iter())
@@ -151,13 +153,18 @@ impl ExtrasStorage {
         self.set_box(row, Box::new(extras))
     }
 
-    pub(super) fn set_box(&mut self, row: usize, extras: Box<RowExtras>) -> Result<(), TableError> {
+    pub(super) fn set_box(
+        &mut self,
+        row: usize,
+        extras: Box<RowExtras>,
+    ) -> Result<(), TableError> {
         match self {
             Self::Enabled(rows) => {
                 let row_count = rows.len();
                 let Some(slot) = rows.get_mut(row) else {
                     return Err(TableError::RowOutOfBounds { row, row_count });
                 };
+
                 *slot = Some(extras);
                 Ok(())
             }
@@ -191,6 +198,7 @@ impl ExtrasStorage {
                 });
             }
         }
+
         Ok(())
     }
 
@@ -201,6 +209,7 @@ impl ExtrasStorage {
                 let Some(slot) = rows.get_mut(row) else {
                     return Err(TableError::RowOutOfBounds { row, row_count });
                 };
+
                 Ok(slot
                     .get_or_insert_with(|| Box::new(RowExtras::default()))
                     .as_mut())
@@ -240,9 +249,12 @@ impl ExtrasStorage {
     pub(super) fn copy_rows(&self, selected_rows: &[usize]) -> Self {
         match self {
             Self::Disabled => Self::Disabled,
-            Self::Enabled(rows) => {
-                Self::Enabled(selected_rows.iter().map(|&row| rows[row].clone()).collect())
-            }
+            Self::Enabled(rows) => Self::Enabled(
+                selected_rows
+                    .iter()
+                    .map(|&row| rows[row].clone())
+                    .collect(),
+            ),
         }
     }
 }
@@ -304,6 +316,7 @@ impl<T> ColumnData<T> {
                 let Some(value) = value else {
                     return Err("null was pushed into a required column");
                 };
+
                 values.push(value);
                 Ok(())
             }
@@ -324,11 +337,13 @@ impl<T> ColumnData<T> {
                         row_count: values.len(),
                     });
                 };
+
                 let Some(value) = value else {
                     return Err(TableError::InternalInvariant {
                         detail: "null was assigned to a required column",
                     });
                 };
+
                 *slot = value;
                 Ok(())
             }
@@ -339,6 +354,7 @@ impl<T> ColumnData<T> {
                         row_count: values.len(),
                     });
                 };
+
                 *slot = value;
                 Ok(())
             }
@@ -364,6 +380,7 @@ impl<T> ColumnData<T> {
 /// Keeps the elements whose position is not flagged, preserving order and capacity.
 fn retain_live<T>(values: &mut Vec<T>, tombstoned: &[bool]) {
     debug_assert_eq!(values.len(), tombstoned.len());
+
     let mut flags = tombstoned.iter();
     // `Vec::retain` visits every element exactly once in original order.
     values.retain(|_| !flags.next().copied().unwrap_or(false));
@@ -458,6 +475,7 @@ impl<T: Copy + Default> NumericData<T> {
                 let Some(value) = value else {
                     return Err("null was pushed into a required column");
                 };
+
                 values.push(value);
             }
             Self::Nullable(numbers) => {
@@ -465,12 +483,14 @@ impl<T: Copy + Default> NumericData<T> {
                 numbers.values.push(value.unwrap_or_default());
             }
         }
+
         Ok(())
     }
 
     #[inline]
     pub(super) fn set(&mut self, row: usize, value: Option<T>) -> Result<(), TableError> {
         let row_count = self.len();
+
         match self {
             Self::Required(values) => {
                 let slot = values
@@ -481,19 +501,23 @@ impl<T: Copy + Default> NumericData<T> {
                         detail: "null was assigned to a required column",
                     });
                 };
+
                 *slot = value;
             }
             Self::Nullable(numbers) => {
                 let Some(valid) = numbers.valid.get_mut(row) else {
                     return Err(TableError::RowOutOfBounds { row, row_count });
                 };
+
                 *valid = value.is_some();
+
                 // A null only clears validity; equality ignores invalid slots.
                 if let (Some(value), Some(slot)) = (value, numbers.values.get_mut(row)) {
                     *slot = value;
                 }
             }
         }
+
         Ok(())
     }
 
@@ -559,6 +583,7 @@ impl<T: Copy + Default> NumericData<T> {
                 });
             }
         }
+
         Ok(())
     }
 
@@ -575,6 +600,7 @@ impl<T: Copy + Default> NumericData<T> {
                 });
             }
         }
+
         Ok(())
     }
 }
@@ -590,6 +616,7 @@ impl<T: Clone> ColumnData<T> {
                 });
             }
         }
+
         Ok(())
     }
 
@@ -669,6 +696,7 @@ impl ColumnStorage {
         if spec.is_german_string() {
             return Self::GermanString(ColumnData::with_capacity(spec.is_nullable(), capacity));
         }
+
         if spec.is_interned_string() {
             Self::InternedString(InternedStringData::new(spec.is_nullable(), capacity))
         } else if let Some(bytes) = spec.fixed_string_capacity() {
@@ -735,6 +763,7 @@ impl ColumnStorage {
                 }
             };
         }
+
         match self {
             Self::Null(len) => {
                 if row < *len {
@@ -757,9 +786,11 @@ impl ColumnStorage {
             Self::FixedString(values) => values.view().get(row).map_or_else(missing, |value| {
                 present(value.map_or(ValueRef::Null, ValueRef::String))
             }),
-            Self::InternedString(values) => values.view().get(row).map_or_else(missing, |value| {
-                present(value.map_or(ValueRef::Null, ValueRef::String))
-            }),
+            Self::InternedString(values) => {
+                values.view().get(row).map_or_else(missing, |value| {
+                    present(value.map_or(ValueRef::Null, ValueRef::String))
+                })
+            }
             Self::String(values) => match values.get(row) {
                 CellValue::OutOfBounds => missing(),
                 CellValue::Null => present(ValueRef::Null),
@@ -798,11 +829,13 @@ impl ColumnStorage {
                 })
             };
         }
+
         match self {
             Self::Null(len) => {
                 if value != Value::Null {
                     return Err("non-null value was pushed into a null column");
                 }
+
                 *len += 1;
                 Ok(())
             }
@@ -844,11 +877,13 @@ impl ColumnStorage {
                 )
             };
         }
+
         match self {
             Self::Null(_) => {
                 if value != Value::Null {
                     return Err(invariant("non-null value was assigned to a null column"));
                 }
+
                 Ok(())
             }
             Self::Bool(values) => set!(values, value, Bool),
@@ -988,8 +1023,12 @@ impl ColumnStorage {
         macro_rules! append {
             ($left:expr, $right:expr) => {
                 match ($left, $right) {
-                    (ColumnData::Required(left), ColumnData::Required(right)) => left.extend(right),
-                    (ColumnData::Nullable(left), ColumnData::Nullable(right)) => left.extend(right),
+                    (ColumnData::Required(left), ColumnData::Required(right)) => {
+                        left.extend(right)
+                    }
+                    (ColumnData::Nullable(left), ColumnData::Nullable(right)) => {
+                        left.extend(right)
+                    }
                     _ => {
                         return Err(TableError::InternalInvariant {
                             detail: "append nullability differs",
@@ -998,6 +1037,7 @@ impl ColumnStorage {
                 }
             };
         }
+
         match (self, other) {
             (Self::Null(left), Self::Null(right)) => *left += right,
             (Self::Bool(left), Self::Bool(right)) => append!(left, right),
@@ -1015,7 +1055,9 @@ impl ColumnStorage {
             #[cfg(feature = "german-strings")]
             (Self::GermanString(left), Self::GermanString(right)) => append!(left, right),
             (Self::FixedString(left), Self::FixedString(right)) => left.append(right),
-            (Self::InternedString(left), Self::InternedString(right)) => left.append(right)?,
+            (Self::InternedString(left), Self::InternedString(right)) => {
+                left.append(right)?;
+            }
             (Self::Bytes(left), Self::Bytes(right)) => append!(left, right),
             (Self::Uuid(left), Self::Uuid(right)) => append!(left, right),
             _ => {
@@ -1024,6 +1066,7 @@ impl ColumnStorage {
                 });
             }
         }
+
         Ok(())
     }
 
@@ -1043,7 +1086,9 @@ impl ColumnStorage {
             (Self::F64(left), Self::F64(right)) => left.append_from(right)?,
             (Self::String(left), Self::String(right)) => left.append_from(right)?,
             #[cfg(feature = "german-strings")]
-            (Self::GermanString(left), Self::GermanString(right)) => left.append_from(right)?,
+            (Self::GermanString(left), Self::GermanString(right)) => {
+                left.append_from(right)?;
+            }
             (Self::FixedString(left), Self::FixedString(right)) => left.append_from(right),
             (Self::InternedString(left), Self::InternedString(right)) => {
                 left.append_from(right)?;
@@ -1056,6 +1101,7 @@ impl ColumnStorage {
                 });
             }
         }
+
         Ok(())
     }
 
@@ -1065,6 +1111,7 @@ impl ColumnStorage {
                 Self::$variant($values.copy_range(range))
             };
         }
+
         match self {
             Self::Null(_) => Self::Null(range.len()),
             Self::Bool(values) => copy!(values, Bool),
@@ -1096,6 +1143,7 @@ impl ColumnStorage {
                 Self::$variant($values.copy_rows(selected_rows))
             };
         }
+
         match self {
             Self::Null(_) => Self::Null(selected_rows.len()),
             Self::Bool(values) => copy!(values, Bool),
@@ -1112,7 +1160,9 @@ impl ColumnStorage {
             Self::String(values) => copy!(values, String),
             #[cfg(feature = "german-strings")]
             Self::GermanString(values) => copy!(values, GermanString),
-            Self::InternedString(values) => Self::InternedString(values.copy_rows(selected_rows)),
+            Self::InternedString(values) => {
+                Self::InternedString(values.copy_rows(selected_rows))
+            }
             Self::FixedString(values) => Self::FixedString(
                 values.copy_rows(selected_rows.iter().copied(), selected_rows.len()),
             ),

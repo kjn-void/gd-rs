@@ -21,7 +21,9 @@ fn table(rows: usize) -> Table {
         ColumnSpec::new("value", DataType::I64),
     ])
     .unwrap();
+
     let mut table = Table::with_capacity(schema, rows);
+
     for row in 0..rows {
         table
             .push_row([
@@ -31,11 +33,13 @@ fn table(rows: usize) -> Table {
             ])
             .unwrap();
     }
+
     table
 }
 
 fn formatting(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("Format/Table");
+
     for rows in [100_usize, 1_000, 10_000] {
         let table = table(rows);
         group.throughput(Throughput::Elements(rows as u64));
@@ -46,6 +50,7 @@ fn formatting(criterion: &mut Criterion) {
             bencher.iter(|| table_to_csv(black_box(table), true).unwrap());
         });
     }
+
     group.finish();
 }
 
@@ -62,6 +67,7 @@ fn arguments() -> Arguments {
     values.push_named("secure", true);
     values.push_named("timeout", 5_000_i32);
     values.push_named("retry_count", 3_i32);
+
     values
 }
 

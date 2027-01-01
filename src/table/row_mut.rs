@@ -16,8 +16,8 @@ use super::storage::{
     validated_text,
 };
 use super::{
-    FixedStringCellMut, FixedStringsMut, InternedStringCellMut, InternedStringsMut, Schema, Table,
-    TableError, UnknownFields, prepare_cell,
+    FixedStringCellMut, FixedStringsMut, InternedStringCellMut, InternedStringsMut, Schema,
+    Table, TableError, UnknownFields, prepare_cell,
 };
 
 enum ColumnSliceMut<'a, T> {
@@ -44,6 +44,7 @@ impl<T> ColumnSliceMut<'_, T> {
             Self::Split { values, valid } => {
                 let (left_values, right_values) = values.split_at_mut(mid);
                 let (left_valid, right_valid) = valid.split_at_mut(mid);
+
                 (
                     Self::Split {
                         values: left_values,
@@ -127,6 +128,7 @@ impl<T> CellSlotMut<'_, T> {
                         detail: "null was assigned to a required cell",
                     });
                 };
+
                 **current = value;
                 Ok(())
             }
@@ -137,9 +139,11 @@ impl<T> CellSlotMut<'_, T> {
             Self::Split { value: slot, valid } => {
                 // A null keeps the previous slot contents; only validity is observable.
                 **valid = value.is_some();
+
                 if let Some(value) = value {
                     **slot = value;
                 }
+
                 Ok(())
             }
         }
@@ -179,11 +183,13 @@ impl CellMut<'_> {
                 })
             };
         }
+
         match self {
             Self::Null => {
                 if value != Value::Null {
                     return Err(invariant("non-null value was assigned to a null cell"));
                 }
+
                 Ok(())
             }
             Self::Bool(slot) => set!(slot, Bool),
@@ -242,6 +248,7 @@ impl ColumnRangeMut<'_> {
                 (Self::$variant(left), Self::$variant(right))
             }};
         }
+
         match self {
             Self::Null(len) => (Self::Null(mid), Self::Null(len - mid)),
             Self::Bool(values) => split!(values, Bool),
@@ -275,6 +282,7 @@ impl ColumnRangeMut<'_> {
                 }
             };
         }
+
         match self {
             Self::Null(len) => (row < *len).then_some(ValueRef::Null),
             Self::Bool(values) => copied!(values, Bool),
@@ -320,6 +328,7 @@ impl ColumnRangeMut<'_> {
                 $values.cell_mut(row).map(CellMut::$variant)
             };
         }
+
         match self {
             Self::Null(len) => (row < *len).then_some(CellMut::Null),
             Self::Bool(values) => cell!(values, Bool),
@@ -351,6 +360,7 @@ impl ColumnStorage {
                 ColumnRangeMut::$variant($values.row_slice_mut())
             };
         }
+
         match self {
             Self::Null(len) => ColumnRangeMut::Null(*len),
             Self::Bool(values) => range!(values, Bool),
@@ -474,6 +484,7 @@ impl RowCells for Vec<ColumnStorage> {
         value: Value,
     ) -> Result<(), TableError> {
         let column_count = self.len();
+
         self.get_mut(column)
             .ok_or(TableError::ColumnOutOfBounds {
                 column,
@@ -499,6 +510,7 @@ impl RowCells for Vec<ColumnRangeMut<'_>> {
         value: Value,
     ) -> Result<(), TableError> {
         let column_count = self.len();
+
         self.get_mut(column)
             .ok_or(TableError::ColumnOutOfBounds {
                 column,
@@ -578,6 +590,7 @@ impl RowMut<'_> {
         if let Some(column) = self.schema.column_index(name_or_alias) {
             return self.get(column);
         }
+
         self.extras.get(name_or_alias).map(Value::as_ref)
     }
 
@@ -595,7 +608,9 @@ impl RowMut<'_> {
                 column,
                 column_count: self.cells.column_count(),
             })?;
+
         prepare_cell(spec, &mut value, column)?;
+
         self.cells.set_cell_validated(self.row, column, value)
     }
 
@@ -611,13 +626,16 @@ impl RowMut<'_> {
         value: impl Into<Value>,
     ) -> Result<(), TableError> {
         let value = value.into();
+
         if let Some(column) = self.schema.column_index(name_or_alias) {
             return self.set(column, value);
         }
         if self.schema.unknown_fields() == UnknownFields::Reject {
             return Err(TableError::ColumnNotFound(name_or_alias.into()));
         }
+
         self.extras.set(name_or_alias.into(), value)?;
+
         Ok(())
     }
 }
@@ -672,12 +690,14 @@ impl RowsMut<'_> {
         if row >= self.len {
             return None;
         }
+
         let extras = self.extras.row_mut(row)?;
         let tombstoned = self
             .tombstones
             .and_then(|flags| flags.get(row))
             .copied()
             .unwrap_or(false);
+
         Some(RowMut {
             schema: self.schema,
             cells: &mut self.columns,
@@ -696,13 +716,16 @@ impl RowsMut<'_> {
     #[must_use]
     pub fn split_at(self, mid: usize) -> (Self, Self) {
         assert!(mid <= self.len, "row split index is out of bounds");
+
         let mut left_columns = Vec::with_capacity(self.columns.len());
         let mut right_columns = Vec::with_capacity(self.columns.len());
+
         for column in self.columns {
             let (left, right) = column.split_at(mid);
             left_columns.push(left);
             right_columns.push(right);
         }
+
         let (left_extras, right_extras) = self.extras.split_at(mid);
         let (left_tombstones, right_tombstones) = match self.tombstones {
             Some(flags) => {
@@ -711,6 +734,7 @@ impl RowsMut<'_> {
             }
             None => (None, None),
         };
+
         (
             Self {
                 schema: self.schema,
@@ -771,6 +795,7 @@ impl RowsMut<'_> {
             self.for_each(operation);
             return;
         }
+
         let mid = self.len / 2;
         let (left, right) = self.split_at(mid);
         rayon::join(
@@ -790,7 +815,9 @@ impl Table {
         if row >= self.row_count {
             return None;
         }
+
         let extras = self.extras.row_cell_mut(row)?;
+
         Some(RowMut {
             schema: &self.schema,
             cells: &mut self.columns,

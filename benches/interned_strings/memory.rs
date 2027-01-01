@@ -26,10 +26,12 @@ unsafe fn block_size(pointer: *mut u8) -> usize {
     unsafe {
         malloc_size(pointer.cast())
     }
+
     #[cfg(target_os = "linux")]
     unsafe {
         malloc_usable_size(pointer.cast())
     }
+
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = pointer;
@@ -51,6 +53,7 @@ unsafe impl GlobalAlloc for CountingAllocator {
             if !pointer.is_null() {
                 LIVE.fetch_add(block_size(pointer), Ordering::Relaxed);
             }
+
             pointer
         }
     }
@@ -62,6 +65,7 @@ unsafe impl GlobalAlloc for CountingAllocator {
             if !pointer.is_null() {
                 LIVE.fetch_add(block_size(pointer), Ordering::Relaxed);
             }
+
             pointer
         }
     }
@@ -81,10 +85,12 @@ unsafe impl GlobalAlloc for CountingAllocator {
         unsafe {
             let previous = block_size(pointer);
             let result = System.realloc(pointer, layout, size);
+
             if !result.is_null() {
                 LIVE.fetch_sub(previous, Ordering::Relaxed);
                 LIVE.fetch_add(block_size(result), Ordering::Relaxed);
             }
+
             result
         }
     }
@@ -104,10 +110,12 @@ mod tests {
         // rather than global totals, since the test harness allocates in parallel.
         for alignment in [8, 16, 64, 4096] {
             let layout = Layout::from_size_align(128, alignment).unwrap();
+
             // SAFETY: matching layouts, non-zero sizes, bounds-checked accesses,
             // and successful realloc pointers replace their invalidated originals.
             unsafe {
                 let pointer = CountingAllocator.alloc_zeroed(layout);
+
                 assert!(!pointer.is_null());
                 assert_eq!(pointer as usize % alignment, 0);
                 assert!(block_size(pointer) >= 128);
@@ -116,12 +124,15 @@ mod tests {
                         .iter()
                         .all(|&b| b == 0)
                 );
+
                 pointer.write(73);
                 let pointer = CountingAllocator.realloc(pointer, layout, 1024);
+
                 assert!(!pointer.is_null());
                 assert_eq!(pointer as usize % alignment, 0);
                 assert_eq!(pointer.read(), 73);
                 assert!(block_size(pointer) >= 1024);
+
                 CountingAllocator
                     .dealloc(pointer, Layout::from_size_align(1024, alignment).unwrap());
             }

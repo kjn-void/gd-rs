@@ -101,7 +101,9 @@ pub enum SqliteError {
     #[error("NaN cannot be bound to SQLite because SQLite stores it as NULL")]
     NanFloat,
     /// `execute` was given a statement that produces result columns.
-    #[error("SQLite execute requires a statement that does not return rows; use a query method")]
+    #[error(
+        "SQLite execute requires a statement that does not return rows; use a query method"
+    )]
     ExecuteReturnedResults,
     /// A query returned a different number of columns than the requested schema.
     #[error("SQLite query returns {actual} columns, schema contains {expected}")]
@@ -227,7 +229,9 @@ impl SqliteDatabase {
         if statement.column_count() != 0 {
             return Err(SqliteError::ExecuteReturnedResults);
         }
+
         bind_arguments(&mut statement, arguments)?;
+
         Ok(statement.raw_execute()?)
     }
 
@@ -259,21 +263,24 @@ impl SqliteDatabase {
     pub fn query_table(&self, sql: &str, arguments: &Arguments) -> Result<Table, SqliteError> {
         let mut statement = self.connection.prepare(sql)?;
         let column_count = statement.column_count();
-        let names: Vec<String> = statement
+        let column_names: Vec<String> = statement
             .column_names()
             .into_iter()
             .map(str::to_owned)
             .collect();
         bind_arguments(&mut statement, arguments)?;
 
-        let mut inferred = vec![None; column_count];
-        let mut buffered = Vec::new();
+        let mut inferred_types = vec![None; column_count];
+        let mut buffered_rows = Vec::new();
         let mut rows = statement.raw_query();
+
         while let Some(row) = rows.next()? {
             let mut values = Vec::with_capacity(column_count);
-            for (column, inferred_type) in inferred.iter_mut().enumerate() {
-                let raw = row.get_ref(column)?;
-                let storage = storage_class(raw);
+
+            for (column, inferred_type) in inferred_types.iter_mut().enumerate() {
+                let raw_value = row.get_ref(column)?;
+                let storage = storage_class(raw_value);
+
                 if storage != SqliteStorageClass::Null {
                     match *inferred_type {
                         None => *inferred_type = Some(storage),
@@ -287,21 +294,30 @@ impl SqliteDatabase {
                         Some(_) => {}
                     }
                 }
-                values.push(inferred_value(column, raw)?);
+
+                values.push(inferred_value(column, raw_value)?);
             }
-            buffered.push(values);
+
+            buffered_rows.push(values);
         }
+
         drop(rows);
         drop(statement);
 
-        let columns = names.into_iter().zip(inferred).map(|(name, storage)| {
-            ColumnSpec::new(name, storage.map_or(DataType::Null, inferred_data_type)).nullable(true)
-        });
+        let columns = column_names
+            .into_iter()
+            .zip(inferred_types)
+            .map(|(name, storage)| {
+                ColumnSpec::new(name, storage.map_or(DataType::Null, inferred_data_type))
+                    .nullable(true)
+            });
         let schema = Schema::new(columns)?;
-        let mut table = Table::with_capacity(schema, buffered.len());
-        for row in buffered {
+        let mut table = Table::with_capacity(schema, buffered_rows.len());
+
+        for row in buffered_rows {
             table.push_row_vec(row)?;
         }
+
         Ok(table)
     }
 
@@ -327,23 +343,28 @@ impl SqliteDatabase {
     ) -> Result<Table, SqliteError> {
         let mut statement = self.connection.prepare(sql)?;
         let actual = statement.column_count();
+
         if actual != schema.len() {
             return Err(SqliteError::ColumnCount {
                 expected: schema.len(),
                 actual,
             });
         }
+
         bind_arguments(&mut statement, arguments)?;
 
         let mut values = Vec::with_capacity(schema.len());
         let mut table = Table::new(schema);
         let mut rows = statement.raw_query();
+
         while let Some(row) = rows.next()? {
             for (column, spec) in table.schema().iter().enumerate() {
                 values.push(typed_value(column, spec.data_type(), row.get_ref(column)?)?);
             }
+
             table.push_row_buffer(&mut values)?;
         }
+
         Ok(table)
     }
 
@@ -373,24 +394,30 @@ impl SqliteDatabase {
         )?;
         let mut rows = statement.query([table_name])?;
         let mut columns = Vec::new();
+
         while let Some(row) = rows.next()? {
             let name: String = row.get(0)?;
-            let declared: String = row.get(1)?;
+            let declared_type: String = row.get(1)?;
             let not_null: bool = row.get(2)?;
-            let primary_key: i64 = row.get(3)?;
+            let primary_key_position: i64 = row.get(3)?;
             let hidden: i64 = row.get(4)?;
+
             if hidden == 1 {
                 continue;
             }
-            let data_type = declared_data_type(&name, &declared)?;
-            let rowid_alias = primary_key == 1
-                && declared.trim().eq_ignore_ascii_case("INTEGER")
+
+            let data_type = declared_data_type(&name, &declared_type)?;
+            let is_rowid_alias = primary_key_position == 1
+                && declared_type.trim().eq_ignore_ascii_case("INTEGER")
                 && !has_primary_key_index;
-            columns.push(ColumnSpec::new(name, data_type).nullable(!not_null && !rowid_alias));
+            columns
+                .push(ColumnSpec::new(name, data_type).nullable(!not_null && !is_rowid_alias));
         }
+
         if columns.is_empty() {
             return Err(SqliteError::TableNotFound(table_name.into()));
         }
+
         Ok(Schema::new(columns)?)
     }
 
@@ -480,7 +507,10 @@ impl ParameterMode {
     }
 }
 
-fn bind_arguments(statement: &mut Statement<'_>, arguments: &Arguments) -> Result<(), SqliteError> {
+fn bind_arguments(
+    statement: &mut Statement<'_>,
+    arguments: &Arguments,
+) -> Result<(), SqliteError> {
     let statement_mode = statement_parameter_mode(statement)?;
     let argument_mode = argument_mode(arguments)?;
     if statement_mode != argument_mode {
@@ -500,12 +530,14 @@ fn bind_arguments(statement: &mut Statement<'_>, arguments: &Arguments) -> Resul
 fn statement_parameter_mode(statement: &Statement<'_>) -> Result<ParameterMode, SqliteError> {
     let mut named = false;
     let mut positional = false;
+
     for index in 1..=statement.parameter_count() {
         match statement.parameter_name(index) {
             Some(name) if !name.starts_with('?') => named = true,
             _ => positional = true,
         }
     }
+
     match (named, positional) {
         (false, false) => Ok(ParameterMode::None),
         (false, true) => Ok(ParameterMode::Positional),
@@ -515,8 +547,13 @@ fn statement_parameter_mode(statement: &Statement<'_>) -> Result<ParameterMode, 
 }
 
 fn argument_mode(arguments: &Arguments) -> Result<ParameterMode, SqliteError> {
-    let named = arguments.iter().any(|argument| argument.name().is_some());
-    let positional = arguments.iter().any(|argument| argument.name().is_none());
+    let named = arguments
+        .iter()
+        .any(|argument| argument.name().is_some());
+    let positional = arguments
+        .iter()
+        .any(|argument| argument.name().is_none());
+
     match (named, positional) {
         (false, false) => Ok(ParameterMode::None),
         (false, true) => Ok(ParameterMode::Positional),
@@ -536,37 +573,50 @@ fn bind_positional(
             actual: arguments.len(),
         });
     }
+
     for (position, argument) in arguments.iter().enumerate() {
         let value = sql_value_ref(argument.value())?;
         statement.raw_bind_parameter(position + 1, ToSqlOutput::Borrowed(value))?;
     }
+
     Ok(())
 }
 
 fn bind_named(statement: &mut Statement<'_>, arguments: &Arguments) -> Result<(), SqliteError> {
-    let mut supplied = AHashMap::with_capacity(arguments.len());
+    let mut values_by_name = AHashMap::with_capacity(arguments.len());
+
     for argument in arguments.iter() {
-        let name = normalized_parameter_name(argument.name().ok_or(SqliteError::MixedArguments)?);
-        if supplied.insert(name, argument.value()).is_some() {
+        let name =
+            normalized_parameter_name(argument.name().ok_or(SqliteError::MixedArguments)?);
+        if values_by_name
+            .insert(name, argument.value())
+            .is_some()
+        {
             return Err(SqliteError::DuplicateParameter(name.into()));
         }
     }
 
-    let mut used = AHashSet::with_capacity(statement.parameter_count());
+    let mut bound_names = AHashSet::with_capacity(statement.parameter_count());
+
     for index in 1..=statement.parameter_count() {
         let raw_name = statement
             .parameter_name(index)
             .ok_or(SqliteError::MixedStatementParameters)?;
         let name = normalized_parameter_name(raw_name);
-        let (supplied_name, value) = supplied
+        let (supplied_name, value) = values_by_name
             .get_key_value(name)
             .ok_or_else(|| SqliteError::MissingParameter(name.into()))?;
-        used.insert(*supplied_name);
+        bound_names.insert(*supplied_name);
         statement.raw_bind_parameter(index, ToSqlOutput::Borrowed(sql_value_ref(value)?))?;
     }
-    if let Some(unused) = supplied.keys().find(|name| !used.contains(**name)) {
+
+    if let Some(unused) = values_by_name
+        .keys()
+        .find(|name| !bound_names.contains(**name))
+    {
         return Err(SqliteError::UnknownParameter((*unused).into()));
     }
+
     Ok(())
 }
 
@@ -586,18 +636,21 @@ fn sql_value_ref(value: &Value) -> Result<SqlValueRef<'_>, SqliteError> {
         Value::U16(value) => SqlValueRef::Integer(i64::from(*value)),
         Value::U32(value) => SqlValueRef::Integer(i64::from(*value)),
         Value::U64(value) => SqlValueRef::Integer(
-            i64::try_from(*value).map_err(|_| SqliteError::UnsignedOutOfRange { value: *value })?,
+            i64::try_from(*value)
+                .map_err(|_| SqliteError::UnsignedOutOfRange { value: *value })?,
         ),
         Value::F32(value) => {
             if value.is_nan() {
                 return Err(SqliteError::NanFloat);
             }
+
             SqlValueRef::Real(f64::from(*value))
         }
         Value::F64(value) => {
             if value.is_nan() {
                 return Err(SqliteError::NanFloat);
             }
+
             SqlValueRef::Real(*value)
         }
         Value::String(value) => SqlValueRef::Text(value.as_bytes()),
@@ -641,6 +694,7 @@ fn inferred_value(column: usize, value: SqlValueRef<'_>) -> Result<Value, Sqlite
 
 fn declared_data_type(column: &str, declared: &str) -> Result<DataType, SqliteError> {
     let normalized = declared.trim().to_ascii_uppercase();
+
     match normalized.as_str() {
         "INTEGER_I8" | "INT8" | "TINYINT" => Ok(DataType::I8),
         "INTEGER_I16" | "INT16" | "SMALLINT" => Ok(DataType::I16),
@@ -651,7 +705,9 @@ fn declared_data_type(column: &str, declared: &str) -> Result<DataType, SqliteEr
         "INTEGER_U32" | "UINT32" | "UNSIGNED INT" | "UNSIGNED INTEGER" => Ok(DataType::U32),
         "INTEGER_U64" | "UINT64" | "UNSIGNED BIGINT" | "UNSIGNED BIG INT" => Ok(DataType::U64),
         "REAL_F32" | "F32" => Ok(DataType::F32),
-        "REAL_F64" | "F64" | "REAL" | "FLOAT" | "DOUBLE" | "DOUBLE PRECISION" => Ok(DataType::F64),
+        "REAL_F64" | "F64" | "REAL" | "FLOAT" | "DOUBLE" | "DOUBLE PRECISION" => {
+            Ok(DataType::F64)
+        }
         "BOOL" | "BOOLEAN" => Ok(DataType::Bool),
         "TEXT" | "STRING" | "VARCHAR" => Ok(DataType::String),
         "BLOB" | "BYTES" => Ok(DataType::Bytes),
@@ -666,13 +722,16 @@ fn declared_data_type(column: &str, declared: &str) -> Result<DataType, SqliteEr
 fn quote_identifier(identifier: &str) -> String {
     let mut quoted = String::with_capacity(identifier.len() + 2);
     quoted.push('"');
+
     for character in identifier.chars() {
         quoted.push(character);
         if character == '"' {
             quoted.push('"');
         }
     }
+
     quoted.push('"');
+
     quoted
 }
 
@@ -687,6 +746,7 @@ fn typed_value(
     if matches!(value, SqlValueRef::Null) {
         return Ok(Value::Null);
     }
+
     match expected {
         DataType::Null => Err(column_type(column, expected, value)),
         DataType::Bool => match value {
@@ -744,6 +804,7 @@ fn typed_value(
                 SqlValueRef::Text(value) => Uuid::parse_str(text(column, value)?),
                 _ => return Err(column_type(column, expected, value)),
             };
+
             uuid.map(Value::Uuid)
                 .map_err(|source| SqliteError::InvalidUuid { column, source })
         }
@@ -765,6 +826,7 @@ fn real_to_f32(column: usize, value: f64) -> Result<f32, SqliteError> {
             target: DataType::F32,
         });
     }
+
     Ok(converted)
 }
 
@@ -778,11 +840,13 @@ where
     F: FnOnce(i64) -> Result<Value, T>,
 {
     match value {
-        SqlValueRef::Integer(value) => convert(value).map_err(|_| SqliteError::ValueOutOfRange {
-            column,
-            value: value.to_string(),
-            target: expected,
-        }),
+        SqlValueRef::Integer(value) => {
+            convert(value).map_err(|_| SqliteError::ValueOutOfRange {
+                column,
+                value: value.to_string(),
+                target: expected,
+            })
+        }
         _ => Err(column_type(column, expected, value)),
     }
 }

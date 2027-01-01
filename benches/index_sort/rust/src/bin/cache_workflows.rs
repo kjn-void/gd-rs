@@ -20,7 +20,9 @@ fn configure_qos() {
         fn pthread_set_qos_class_self_np(class: u32, relative_priority: i32) -> i32;
         fn qos_class_self() -> u32;
     }
+
     const USER_INTERACTIVE: u32 = 0x21;
+
     // SAFETY: these are the documented scalar-only Darwin C signatures. The
     // class is a valid SDK constant, relative priority zero is in range, and
     // neither call accepts pointers or transfers ownership. Failure is checked
@@ -31,8 +33,10 @@ fn configure_qos() {
             qos_class_self(),
         )
     };
+
     assert_eq!(status, 0, "Cannot set user-interactive QoS");
     assert_eq!(actual, USER_INTERACTIVE, "QoS read-back differs");
+
     println!("# workload_qos=user_interactive");
 }
 
@@ -55,6 +59,7 @@ impl Eviction {
                 *cell = cell.wrapping_add(1);
             }
         }
+
         black_box(&mut self.0);
     }
 }
@@ -71,9 +76,11 @@ struct Stats {
 impl Stats {
     fn add(&mut self, duration: f64) {
         self.n += 1;
+
         if self.n == 1 {
             self.min = duration;
         }
+
         self.min = self.min.min(duration);
         self.max = self.max.max(duration);
         let delta = duration - self.mean;
@@ -89,7 +96,11 @@ impl Stats {
         };
         println!(
             "{method},{column},{},{},{:.3},{:.3},{:.3},{sd:.3}",
-            if cold { "cold" } else { "warm" },
+            if cold {
+                "cold"
+            } else {
+                "warm"
+            },
             self.n,
             self.mean,
             self.min,
@@ -107,27 +118,34 @@ fn measure<S>(
     samples: usize,
 ) -> Stats {
     let mut stats = Stats::default();
+
     for iteration in 0..WARMUPS + samples {
         prepare(state);
+
         if cold {
             eviction.walk();
         }
+
         fence(AtomicOrdering::SeqCst);
         let start = Instant::now();
         run(state);
         let duration = start.elapsed().as_nanos() as f64;
+
         if iteration >= WARMUPS {
             stats.add(duration);
         }
     }
+
     stats
 }
 
 fn text(value: &str) {
     let bytes = value.as_bytes();
+
     for value in bytes.iter().step_by(64) {
         black_box(*value);
     }
+
     if let Some(last) = bytes.last() {
         black_box(*last);
     }
@@ -149,6 +167,7 @@ fn warm_gd(table: &gd::Table) {
     for row in 0..table.row_count() {
         for column in 0..7 {
             let value = table.cell(row, column).unwrap();
+
             if let ValueRef::String(value) = value {
                 text(value);
             } else {
@@ -182,10 +201,14 @@ fn verify_gd(table: &gd::Table, source: &Table, column: usize, materialize: bool
         .unwrap();
     let mut expected: Vec<_> = (0..source.len()).collect();
     expected.sort_by(|&a, &b| compare(source, column, a, b));
+
     assert_eq!(order.positions(), expected);
+
     if materialize {
         let result = table.copy_rows(order.positions()).unwrap();
+
         assert_eq!(result.row_count(), source.len());
+
         for (row, &original) in expected.iter().enumerate() {
             for column in 0..7 {
                 assert_eq!(result.cell(row, column), table.cell(original, column));
@@ -194,15 +217,15 @@ fn verify_gd(table: &gd::Table, source: &Table, column: usize, materialize: bool
     }
 }
 
-fn compare(table: &Table, column: usize, a: usize, b: usize) -> Ordering {
+fn compare(table: &Table, column: usize, left_row: usize, right_row: usize) -> Ordering {
     match column {
-        C1 => table.compare_rows::<C1>(a, b),
-        C2 => table.compare_rows::<C2>(a, b),
-        C3 => table.compare_rows::<C3>(a, b),
-        C4 => table.compare_rows::<C4>(a, b),
-        C5 => table.compare_rows::<C5>(a, b),
-        C6 => table.compare_rows::<C6>(a, b),
-        C7 => table.compare_rows::<C7>(a, b),
+        C1 => table.compare_rows::<C1>(left_row, right_row),
+        C2 => table.compare_rows::<C2>(left_row, right_row),
+        C3 => table.compare_rows::<C3>(left_row, right_row),
+        C4 => table.compare_rows::<C4>(left_row, right_row),
+        C5 => table.compare_rows::<C5>(left_row, right_row),
+        C6 => table.compare_rows::<C6>(left_row, right_row),
+        C7 => table.compare_rows::<C7>(left_row, right_row),
         _ => unreachable!(),
     }
 }
@@ -210,26 +233,35 @@ fn compare(table: &Table, column: usize, a: usize, b: usize) -> Ordering {
 fn probe(eviction: &mut Eviction, samples: usize, rotation: usize) {
     const COUNT: usize = 512;
     const STRIDE: usize = 16;
+
     let mut order: Vec<_> = (0..COUNT).collect();
+
     // Small deterministic Fisher-Yates shuffle, independent of fixture RNG.
     let mut random = 42u64;
+
     for i in (1..COUNT).rev() {
         random = random
             .wrapping_mul(6_364_136_223_846_793_005)
             .wrapping_add(1);
         order.swap(i, (random as usize) % (i + 1));
     }
+
     let mut data = vec![0usize; COUNT * STRIDE];
+
     for i in 0..COUNT {
         data[order[i] * STRIDE] = order[(i + 1) % COUNT] * STRIDE;
     }
+
     let traverse = |data: &[usize]| {
         let mut position = 0;
+
         for _ in 0..COUNT {
             position = data[position];
         }
+
         black_box(position);
     };
+
     for n in 0..2 {
         let cold = (n + rotation) % 2 != 0;
         let stats = measure(
@@ -244,6 +276,7 @@ fn probe(eviction: &mut Eviction, samples: usize, rotation: usize) {
             eviction,
             samples,
         );
+
         stats.print("rust_probe", 0, cold);
     }
 }
@@ -252,8 +285,11 @@ fn main() {
     #[cfg(target_os = "macos")]
     configure_qos();
     let mut args = std::env::args().skip(1);
-    let samples = args.next().map_or(100, |s| s.parse::<usize>().unwrap());
+    let samples = args
+        .next()
+        .map_or(100, |s| s.parse::<usize>().unwrap());
     let rotation = args.next().map_or(0, |s| s.parse::<usize>().unwrap());
+
     // The size GD's all_s() flusher walks, from `cache_workflows_benchmark
     // --eviction-bytes`, so both languages evict the same amount.
     let eviction_bytes = args
@@ -261,8 +297,12 @@ fn main() {
         .expect("usage: cache_workflows SAMPLES ROTATION EVICTION_BYTES")
         .parse::<usize>()
         .unwrap();
+
     assert!(samples > 0 && eviction_bytes > 0);
-    println!("# rows={ROWS} eviction_bytes={eviction_bytes} passes=2 stride=64 warmups={WARMUPS}");
+
+    println!(
+        "# rows={ROWS} eviction_bytes={eviction_bytes} passes=2 stride=64 warmups={WARMUPS}"
+    );
     println!("method,column,mode,samples,mean_ns,min_ns,max_ns,sd_ns");
     let mut eviction = Eviction::new(eviction_bytes);
     probe(&mut eviction, samples, rotation);
@@ -281,9 +321,11 @@ fn main() {
         key_sort::<C6>,
         key_sort::<C7>,
     ];
+
     for (column, sort) in sorts.into_iter().enumerate() {
         for m in 0..3 {
             let method = (m + rotation) % 3;
+
             for n in 0..2 {
                 let cold = (n + rotation + column + method) % 2 != 0;
                 let stats = if method == 0 {
@@ -309,6 +351,7 @@ fn main() {
                             let order = gd_source
                                 .row_order(column, SortDirection::Ascending, NullOrder::Last)
                                 .unwrap();
+
                             if method == 1 {
                                 black_box(order);
                             } else {
@@ -320,13 +363,17 @@ fn main() {
                         samples,
                     )
                 };
+
                 stats.print(
                     ["rust_key", "gd_rs_view", "gd_rs_materialize"][method],
                     column,
                     cold,
                 );
+
                 if method == 0 {
-                    assert!((1..target.len()).all(|r| compare(&target, column, r - 1, r).is_le()));
+                    assert!(
+                        (1..target.len()).all(|r| compare(&target, column, r - 1, r).is_le())
+                    );
                     let mut actual = raw_rows(&target);
                     actual.sort_unstable();
                     assert_eq!(actual, reference);
@@ -336,5 +383,6 @@ fn main() {
             }
         }
     }
+
     println!("# full-row and stable-view verification passed");
 }

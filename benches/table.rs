@@ -32,6 +32,7 @@ fn schema() -> Schema {
 
 fn make_table(rows: usize) -> Table {
     let mut table = Table::with_capacity(schema(), rows);
+
     for row in 0..rows {
         table
             .push_row([
@@ -41,6 +42,7 @@ fn make_table(rows: usize) -> Table {
             ])
             .unwrap();
     }
+
     table
 }
 
@@ -49,6 +51,7 @@ fn make_table_prepared(rows: usize) -> Table {
         .map(|group| Value::from(format!("group-{group}")))
         .collect();
     let mut table = Table::with_capacity(schema(), rows);
+
     for row in 0..rows {
         table
             .push_row([
@@ -58,6 +61,7 @@ fn make_table_prepared(rows: usize) -> Table {
             ])
             .unwrap();
     }
+
     table
 }
 
@@ -69,28 +73,39 @@ fn open_schema() -> Schema {
 
 fn make_open_table(rows: usize) -> Table {
     let mut table = Table::with_capacity(open_schema(), rows);
+
     for row in 0..rows {
         let row_index = table.push_row([Value::U64(row as u64)]).unwrap();
         table
             .set_named(
                 row_index,
                 "custom_category",
-                if row % 2 == 0 { "binary" } else { "text" },
+                if row % 2 == 0 {
+                    "binary"
+                } else {
+                    "text"
+                },
             )
             .unwrap();
         table
             .set_named(
                 row_index,
                 "custom_region",
-                if row % 3 == 0 { "north" } else { "south" },
+                if row % 3 == 0 {
+                    "north"
+                } else {
+                    "south"
+                },
             )
             .unwrap();
     }
+
     table
 }
 
 fn make_open_table_atomic(rows: usize) -> Table {
     let mut table = Table::with_capacity(open_schema(), rows);
+
     for row in 0..rows {
         table
             .push_row_with_extras(
@@ -98,21 +113,31 @@ fn make_open_table_atomic(rows: usize) -> Table {
                 [
                     (
                         "custom_category",
-                        Value::from(if row % 2 == 0 { "binary" } else { "text" }),
+                        Value::from(if row % 2 == 0 {
+                            "binary"
+                        } else {
+                            "text"
+                        }),
                     ),
                     (
                         "custom_region",
-                        Value::from(if row % 3 == 0 { "north" } else { "south" }),
+                        Value::from(if row % 3 == 0 {
+                            "north"
+                        } else {
+                            "south"
+                        }),
                     ),
                 ],
             )
             .unwrap();
     }
+
     table
 }
 
 fn make_wide_open_table(names: &[String], atomic: bool) -> Table {
     let mut table = Table::with_capacity(open_schema(), 1_000);
+
     for row in 0..1_000_usize {
         if atomic {
             table
@@ -126,6 +151,7 @@ fn make_wide_open_table(names: &[String], atomic: bool) -> Table {
                 .unwrap();
         } else {
             let row_index = table.push_row([Value::U64(row as u64)]).unwrap();
+
             for (field, name) in names.iter().enumerate() {
                 table
                     .set_named(row_index, name, Value::U64((row + field) as u64))
@@ -133,6 +159,7 @@ fn make_wide_open_table(names: &[String], atomic: bool) -> Table {
             }
         }
     }
+
     table
 }
 
@@ -151,6 +178,7 @@ fn mixed_numeric_schema() -> Schema {
 #[allow(clippy::cast_precision_loss)] // Fixture values stay within exact f32/f64 integer ranges.
 fn make_mixed_numeric_table(rows: usize) -> Table {
     let mut table = Table::with_capacity(mixed_numeric_schema(), rows);
+
     for row in 0..rows {
         let value = (u64::try_from(row).unwrap() * 48_271) % u64::try_from(rows).unwrap();
         let centered = i64::try_from(value).unwrap() - 5_000_000;
@@ -165,6 +193,7 @@ fn make_mixed_numeric_table(rows: usize) -> Table {
             ])
             .unwrap();
     }
+
     table
 }
 
@@ -180,6 +209,7 @@ where
     let mut sum = 0_i128;
     let mut minimum = None;
     let mut maximum = None;
+
     for value in values {
         sum += convert(value);
         minimum = Some(minimum.map_or(value, |current| std::cmp::min(current, value)));
@@ -192,6 +222,7 @@ where
     let (lower, upper_middle, _) = collected.select_nth_unstable(middle);
     let lower_middle = *lower.iter().max().unwrap();
     let upper_middle = *upper_middle;
+
     NumericSummary {
         average: sum as f64 / count as f64,
         minimum: convert(minimum.unwrap()) as f64,
@@ -213,6 +244,7 @@ where
     let mut sum = 0.0_f64;
     let mut minimum = None;
     let mut maximum = None;
+
     for value in values {
         sum += convert(value);
         minimum = Some(minimum.map_or(value, |current| {
@@ -240,6 +272,7 @@ where
         .max_by(|left, right| compare(left, right))
         .unwrap();
     let upper_middle = *upper_middle;
+
     NumericSummary {
         average: sum / count as f64,
         minimum: convert(minimum.unwrap()),
@@ -251,47 +284,71 @@ where
 fn summarize_mixed_numeric_table(table: &Table) -> [NumericSummary; 6] {
     [
         summarize_integer(
-            table.column(0).unwrap().iter().map(|value| match value {
-                ValueRef::U8(value) => value,
-                _ => unreachable!(),
-            }),
+            table
+                .column(0)
+                .unwrap()
+                .iter()
+                .map(|value| match value {
+                    ValueRef::U8(value) => value,
+                    _ => unreachable!(),
+                }),
             i128::from,
         ),
         summarize_float(
-            table.column(1).unwrap().iter().map(|value| match value {
-                ValueRef::F64(value) => value,
-                _ => unreachable!(),
-            }),
+            table
+                .column(1)
+                .unwrap()
+                .iter()
+                .map(|value| match value {
+                    ValueRef::F64(value) => value,
+                    _ => unreachable!(),
+                }),
             |value| value,
             f64::total_cmp,
         ),
         summarize_integer(
-            table.column(2).unwrap().iter().map(|value| match value {
-                ValueRef::U16(value) => value,
-                _ => unreachable!(),
-            }),
+            table
+                .column(2)
+                .unwrap()
+                .iter()
+                .map(|value| match value {
+                    ValueRef::U16(value) => value,
+                    _ => unreachable!(),
+                }),
             i128::from,
         ),
         summarize_integer(
-            table.column(3).unwrap().iter().map(|value| match value {
-                ValueRef::U64(value) => value,
-                _ => unreachable!(),
-            }),
+            table
+                .column(3)
+                .unwrap()
+                .iter()
+                .map(|value| match value {
+                    ValueRef::U64(value) => value,
+                    _ => unreachable!(),
+                }),
             i128::from,
         ),
         summarize_float(
-            table.column(4).unwrap().iter().map(|value| match value {
-                ValueRef::F32(value) => value,
-                _ => unreachable!(),
-            }),
+            table
+                .column(4)
+                .unwrap()
+                .iter()
+                .map(|value| match value {
+                    ValueRef::F32(value) => value,
+                    _ => unreachable!(),
+                }),
             f64::from,
             f32::total_cmp,
         ),
         summarize_integer(
-            table.column(5).unwrap().iter().map(|value| match value {
-                ValueRef::I32(value) => value,
-                _ => unreachable!(),
-            }),
+            table
+                .column(5)
+                .unwrap()
+                .iter()
+                .map(|value| match value {
+                    ValueRef::I32(value) => value,
+                    _ => unreachable!(),
+                }),
             i128::from,
         ),
     ]
@@ -385,7 +442,10 @@ where
 }
 
 #[allow(clippy::cast_precision_loss)] // The row count is exactly representable as f64.
-fn average_float<T>(values: impl ExactSizeIterator<Item = T>, convert: impl Fn(T) -> f64) -> f64 {
+fn average_float<T>(
+    values: impl ExactSizeIterator<Item = T>,
+    convert: impl Fn(T) -> f64,
+) -> f64 {
     let count = values.len();
     let sum = values.map(convert).sum::<f64>();
     sum / count as f64
@@ -591,7 +651,11 @@ macro_rules! benchmark_float_maximum {
             |table| {
                 let mut maximum = <$type>::NEG_INFINITY;
                 for value in value_ref_values!(table, $column, $variant) {
-                    maximum = if value > maximum { value } else { maximum };
+                    maximum = if value > maximum {
+                        value
+                    } else {
+                        maximum
+                    };
                 }
                 maximum
             },
@@ -600,7 +664,11 @@ macro_rules! benchmark_float_maximum {
                 let mut maximum = <$type>::NEG_INFINITY;
                 column.for_each_value(|value| match value {
                     ValueRef::$variant(value) => {
-                        maximum = if value > maximum { value } else { maximum };
+                        maximum = if value > maximum {
+                            value
+                        } else {
+                            maximum
+                        };
                     }
                     _ => unreachable!(),
                 });
@@ -609,7 +677,11 @@ macro_rules! benchmark_float_maximum {
             |table| {
                 let mut maximum = <$type>::NEG_INFINITY;
                 for value in typed_values!(table, $column, $type) {
-                    maximum = if value > maximum { value } else { maximum };
+                    maximum = if value > maximum {
+                        value
+                    } else {
+                        maximum
+                    };
                 }
                 maximum
             },
@@ -683,6 +755,7 @@ fn verify_mixed_numeric_summary(summaries: [NumericSummary; 6]) {
             median: -0.5,
         },
     ];
+
     for (actual, expected) in summaries.into_iter().zip(expected) {
         assert!((actual.average - expected.average).abs() <= 0.000_001);
         assert!((actual.minimum - expected.minimum).abs() <= 0.000_001);
@@ -702,6 +775,7 @@ fn mixed_numeric_table_bytes(rows: usize) -> usize {
 
 fn append_rows(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("Table/AppendRows");
+
     for rows in [10_usize, 100, 1_000, 10_000] {
         group.throughput(Throughput::Elements(rows as u64));
         group.bench_with_input(
@@ -712,6 +786,7 @@ fn append_rows(criterion: &mut Criterion) {
             },
         );
     }
+
     group.finish();
 
     let rows = 10_000_usize;
@@ -732,6 +807,7 @@ fn scans(criterion: &mut Criterion) {
                     _ => unreachable!(),
                 })
                 .sum();
+
             black_box(sum)
         });
     });
@@ -744,6 +820,7 @@ fn scans(criterion: &mut Criterion) {
                     _ => unreachable!(),
                 })
                 .sum();
+
             black_box(sum)
         });
     });
@@ -755,6 +832,7 @@ fn scans(criterion: &mut Criterion) {
                     _ => unreachable!(),
                 })
                 .sum();
+
             black_box(sum)
         });
     });
@@ -762,6 +840,7 @@ fn scans(criterion: &mut Criterion) {
 
 fn open_schema_fields(criterion: &mut Criterion) {
     let mut append = criterion.benchmark_group("Table/OpenSchema/AppendTwoFields");
+
     for rows in [100_usize, 1_000, 10_000] {
         append.throughput(Throughput::Elements(rows as u64));
         append.bench_with_input(
@@ -772,9 +851,11 @@ fn open_schema_fields(criterion: &mut Criterion) {
             },
         );
     }
+
     append.finish();
 
     let mut atomic_append = criterion.benchmark_group("Table/OpenSchema/AppendTwoFieldsAtomic");
+
     for rows in [100_usize, 1_000, 10_000] {
         atomic_append.throughput(Throughput::Elements(rows as u64));
         atomic_append.bench_with_input(
@@ -785,9 +866,11 @@ fn open_schema_fields(criterion: &mut Criterion) {
             },
         );
     }
+
     atomic_append.finish();
 
     let mut lookup = criterion.benchmark_group("Table/OpenSchema/LookupTwoFields");
+
     for rows in [100_usize, 1_000, 10_000, 100_000] {
         let table = make_open_table(rows);
         lookup.throughput(Throughput::Elements(rows as u64));
@@ -806,10 +889,12 @@ fn open_schema_fields(criterion: &mut Criterion) {
                         category + region
                     })
                     .sum();
+
                 black_box(total_length)
             });
         });
     }
+
     lookup.finish();
 }
 
@@ -834,6 +919,7 @@ fn wide_open_schema(criterion: &mut Criterion) {
     group.bench_function("LookupAll", |bencher| {
         bencher.iter(|| {
             let mut sum = 0_u64;
+
             for row in 0..table.row_count() {
                 for name in &names {
                     match table.cell_named(row, name).unwrap() {
@@ -842,6 +928,7 @@ fn wide_open_schema(criterion: &mut Criterion) {
                     }
                 }
             }
+
             black_box(sum)
         });
     });
@@ -936,6 +1023,7 @@ fn mixed_numeric_statistics(criterion: &mut Criterion) {
 
 fn indexes(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("Table/Index");
+
     for rows in [100_usize, 1_000, 10_000, 100_000] {
         let table = make_table(rows);
         group.bench_with_input(BenchmarkId::new("build", rows), &rows, |bencher, _| {
@@ -954,18 +1042,22 @@ fn indexes(criterion: &mut Criterion) {
             },
         );
     }
+
     group.finish();
 }
 
 fn row_order(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("Table/RowOrder");
+
     for rows in [100_usize, 1_000, 5_000, 10_000, 100_000] {
         let schema = Schema::new([ColumnSpec::new("key", DataType::U64)]).unwrap();
         let mut table = Table::with_capacity(schema, rows);
+
         for row in 0..rows {
             let key = (row as u64).wrapping_mul(48_271) % rows as u64;
             table.push_row([Value::U64(key)]).unwrap();
         }
+
         group.throughput(Throughput::Elements(rows as u64));
         group.bench_with_input(BenchmarkId::from_parameter(rows), &rows, |bencher, _| {
             bencher.iter(|| {
@@ -977,6 +1069,7 @@ fn row_order(criterion: &mut Criterion) {
             });
         });
     }
+
     group.finish();
 }
 

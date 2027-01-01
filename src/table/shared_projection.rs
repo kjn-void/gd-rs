@@ -148,6 +148,7 @@ impl SharedTableProjection {
             source_schema: Arc::clone(&schema),
             schema,
         });
+
         Self { source, plan }
     }
 
@@ -200,8 +201,10 @@ impl SharedTableProjection {
                 )
             })
             .collect::<Result<Vec<_>, _>>()?;
+
         let schema =
             Schema::new(specs)?.with_unknown_fields(self.plan.source_schema.unknown_fields());
+
         Ok(Self {
             source: Arc::clone(&self.source),
             plan: Arc::new(ProjectionPlan {
@@ -225,6 +228,7 @@ impl SharedTableProjection {
             .read()
             .map_err(|_| SharedProjectionError::LockPoisoned)?;
         self.plan.validate_schema(&table)?;
+
         Ok(TableProjectionReadGuard {
             table,
             plan: &self.plan,
@@ -245,6 +249,7 @@ impl SharedTableProjection {
             .write()
             .map_err(|_| SharedProjectionError::LockPoisoned)?;
         self.plan.validate_schema(&table)?;
+
         Ok(TableProjectionWriteGuard {
             table,
             plan: &self.plan,

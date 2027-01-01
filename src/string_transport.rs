@@ -48,6 +48,7 @@ impl<'a> StringTransport<'a> {
         if let Some(first) = buffer.first_mut() {
             *first = 0;
         }
+
         Self {
             storage: Storage::Borrowed(buffer),
             length: 0,
@@ -82,26 +83,30 @@ impl<'a> StringTransport<'a> {
     #[inline(always)]
     pub fn append(&mut self, text: &str) {
         // Each length is at most isize::MAX, so their sum fits usize.
-        let end = self.length + text.len();
+        let new_length = self.length + text.len();
+
         match &mut self.storage {
-            Storage::Borrowed(buffer) if end < buffer.len() => {
-                buffer[self.length..end].copy_from_slice(text.as_bytes());
-                buffer[end] = 0;
+            Storage::Borrowed(buffer) if new_length < buffer.len() => {
+                buffer[self.length..new_length].copy_from_slice(text.as_bytes());
+                buffer[new_length] = 0;
             }
-            _ => self.append_owned(text, end),
+            _ => self.append_owned(text, new_length),
         }
+
         // Keep this update visible to callers across the allocation helper.
-        self.length = end;
+        self.length = new_length;
     }
 
     #[cold]
     #[inline(never)]
-    fn append_owned(&mut self, text: &str, end: usize) {
-        let required = end.checked_add(1).expect("String too long");
-        let mut next = vec![0_u8; required].into_boxed_slice();
-        next[..self.length].copy_from_slice(self.as_bytes());
-        next[self.length..end].copy_from_slice(text.as_bytes());
-        self.storage = Storage::Owned(next);
+    fn append_owned(&mut self, text: &str, new_length: usize) {
+        let required_bytes = new_length.checked_add(1).expect("String too long");
+        let mut new_buffer = vec![0_u8; required_bytes].into_boxed_slice();
+
+        new_buffer[..self.length].copy_from_slice(self.as_bytes());
+        new_buffer[self.length..new_length].copy_from_slice(text.as_bytes());
+
+        self.storage = Storage::Owned(new_buffer);
     }
 
     /// Returns the text length in UTF-8 bytes, excluding the terminator.

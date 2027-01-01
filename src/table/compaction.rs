@@ -54,6 +54,7 @@ impl RowCompaction {
         if previous_position >= self.previous_row_count {
             return None;
         }
+
         match self.removed.binary_search(&previous_position) {
             Ok(_) => None,
             Err(removed_before) => Some(previous_position - removed_before),

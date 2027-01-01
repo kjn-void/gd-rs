@@ -20,9 +20,12 @@ fn sort_methods(criterion: &mut Criterion) {
     let source = Table::from_source(&generate_rows(rows));
     let mut target = Table::with_capacity(rows);
     let mut group = criterion.benchmark_group("sort_methods");
+
     if rows > 100_000 {
         // An iteration takes seconds: one per sample, ten samples.
-        group.sampling_mode(SamplingMode::Flat).sample_size(10);
+        group
+            .sampling_mode(SamplingMode::Flat)
+            .sample_size(10);
     }
 
     let columns: [fn(&mut Table); 7] = [
@@ -34,6 +37,7 @@ fn sort_methods(criterion: &mut Criterion) {
         key_sort::<C6>,
         key_sort::<C7>,
     ];
+
     let reused: [fn(&mut Workspace, &mut Table, bool); 7] = [
         Workspace::sort::<C1>,
         Workspace::sort::<C2>,
@@ -43,17 +47,20 @@ fn sort_methods(criterion: &mut Criterion) {
         Workspace::sort::<C6>,
         Workspace::sort::<C7>,
     ];
+
     for (column, sort) in columns.into_iter().enumerate() {
         for (variant, mode) in [("key", 0), ("reuse_index", 1), ("reuse_key", 2)] {
             let mut workspace = Workspace::new(rows);
             group.bench_function(BenchmarkId::new(variant, column), |bencher| {
                 bencher.iter(|| {
                     target.append_from(&source);
+
                     if mode == 0 {
                         sort(&mut target);
                     } else {
                         reused[column](&mut workspace, &mut target, mode == 2);
                     }
+
                     black_box(&target);
                     black_box(target.len())
                 });
@@ -68,9 +75,13 @@ fn gd_orders(criterion: &mut Criterion) {
     let rows = benchmark_row_count();
     let source = gd_order::from_source(&generate_rows(rows));
     let mut group = criterion.benchmark_group("gd_rs");
+
     if rows > 100_000 {
-        group.sampling_mode(SamplingMode::Flat).sample_size(10);
+        group
+            .sampling_mode(SamplingMode::Flat)
+            .sample_size(10);
     }
+
     for column in 0..7 {
         group.bench_function(BenchmarkId::new("order_view", column), |bencher| {
             bencher.iter(|| {
@@ -90,6 +101,7 @@ fn gd_orders(criterion: &mut Criterion) {
             });
         });
     }
+
     group.finish();
 }
 

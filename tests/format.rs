@@ -1,10 +1,10 @@
 //! Integration tests for argument and table interchange formats.
 
 use gd::{
-    Arguments, ColumnConverter, ColumnSpec, DataType, FormatError, ImportError, NullOrder, Schema,
-    SortDirection, Table, TableError, UnknownFields, Value, ValueRef, arguments_to_json,
-    arguments_to_uri, row_order_to_json, table_from_csv, table_from_json, table_to_csv,
-    table_to_json,
+    Arguments, ColumnConverter, ColumnSpec, DataType, FormatError, ImportError, NullOrder,
+    Schema, SortDirection, Table, TableError, UnknownFields, Value, ValueRef,
+    arguments_to_json, arguments_to_uri, row_order_to_json, table_from_csv, table_from_json,
+    table_to_csv, table_to_json,
 };
 use proptest::prelude::*;
 use std::sync::Arc;
@@ -17,6 +17,7 @@ fn table() -> Table {
         ColumnSpec::new("note", DataType::String).nullable(true),
     ])
     .unwrap();
+
     let mut table = Table::new(schema);
     table
         .push_row([Value::U64(2), Value::from("A, B"), Value::Null])
@@ -28,6 +29,7 @@ fn table() -> Table {
             Value::from("line\n2"),
         ])
         .unwrap();
+
     table
 }
 
@@ -38,6 +40,7 @@ fn arguments_have_explicit_json_and_uri_representability() {
     arguments.push_named("limit", 10_u32);
     let json: serde_json::Value =
         serde_json::from_str(&arguments_to_json(&arguments).unwrap()).unwrap();
+
     assert_eq!(json["query name"], "café & tea");
     assert_eq!(json["limit"], 10);
     assert_eq!(
@@ -46,13 +49,19 @@ fn arguments_have_explicit_json_and_uri_representability() {
     );
 
     arguments.push_named("limit", 20_u32);
+
     assert!(matches!(
         arguments_to_json(&arguments),
         Err(FormatError::DuplicateArgumentName(_))
     ));
-    assert!(arguments_to_uri(&arguments).unwrap().ends_with("&limit=20"));
+    assert!(
+        arguments_to_uri(&arguments)
+            .unwrap()
+            .ends_with("&limit=20")
+    );
 
     arguments.push_positional(true);
+
     assert!(matches!(
         arguments_to_uri(&arguments),
         Err(FormatError::UnnamedArgument { position: 3 })
@@ -62,7 +71,9 @@ fn arguments_have_explicit_json_and_uri_representability() {
 #[test]
 fn table_json_and_csv_escape_values() {
     let table = table();
-    let json: serde_json::Value = serde_json::from_str(&table_to_json(&table).unwrap()).unwrap();
+    let json: serde_json::Value =
+        serde_json::from_str(&table_to_json(&table).unwrap()).unwrap();
+
     assert_eq!(json[0]["id"], 2);
     assert_eq!(json[0]["name"], "A, B");
     assert!(json[0]["note"].is_null());
@@ -82,6 +93,7 @@ fn ordered_json_uses_the_borrowed_permutation() {
         .unwrap();
     let json: serde_json::Value =
         serde_json::from_str(&row_order_to_json(&order).unwrap()).unwrap();
+
     assert_eq!(json[0]["id"], 1);
     assert_eq!(json[1]["id"], 2);
 }
@@ -91,7 +103,9 @@ fn interchange_formats_exclude_tombstoned_rows() {
     let mut table = table();
     table.tombstone_row(0).unwrap();
 
-    let json: serde_json::Value = serde_json::from_str(&table_to_json(&table).unwrap()).unwrap();
+    let json: serde_json::Value =
+        serde_json::from_str(&table_to_json(&table).unwrap()).unwrap();
+
     assert_eq!(json.as_array().unwrap().len(), 1);
     assert_eq!(json[0]["id"], 1);
 
@@ -103,13 +117,17 @@ fn interchange_formats_exclude_tombstoned_rows() {
     let order = table
         .row_order_named("id", SortDirection::Ascending, NullOrder::Last)
         .unwrap();
+
     assert_eq!(order.positions(), &[1, 0]);
+
     let ordered: serde_json::Value =
         serde_json::from_str(&row_order_to_json(&order).unwrap()).unwrap();
+
     assert_eq!(ordered.as_array().unwrap().len(), 1);
     assert_eq!(ordered[0]["id"], 1);
 
     table.restore_row(0).unwrap();
+
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&table_to_json(&table).unwrap())
             .unwrap()
@@ -125,6 +143,7 @@ fn json_rejects_non_finite_numbers() {
     let schema = Schema::new([ColumnSpec::new("value", DataType::F64)]).unwrap();
     let mut table = Table::new(schema);
     table.push_row([Value::F64(f64::NAN)]).unwrap();
+
     assert!(matches!(
         table_to_json(&table),
         Err(FormatError::NonFiniteFloat)
@@ -198,11 +217,13 @@ fn every_type_table() -> Table {
             Value::Null,
         ])
         .unwrap();
+
     table
 }
 
 fn assert_same_cells(actual: &Table, expected: &Table) {
     assert_eq!(actual.row_count(), expected.row_count());
+
     for row in 0..expected.row_count() {
         assert_eq!(actual.row(row).unwrap().iter().collect::<Vec<_>>(), {
             expected.row(row).unwrap().iter().collect::<Vec<_>>()
@@ -215,9 +236,11 @@ fn zero_column_tables_round_trip_through_json_and_reject_csv() {
     let schema = Schema::new([]).unwrap();
     let mut table = Table::new(schema.clone());
     table.push_row_vec(Vec::new()).unwrap();
+
     assert_eq!(table_to_json(&table).unwrap(), "[{}]");
 
     let restored = table_from_json(schema.clone(), "[{},{}]").unwrap();
+
     assert_eq!(restored.row_count(), 2);
     assert_eq!(restored.column_count(), 0);
 
@@ -235,17 +258,21 @@ fn json_round_trips_every_column_type_exactly() {
     let json = table_to_json(&table).unwrap();
     let imported = table_from_json(table.schema_arc(), &json).unwrap();
     assert_same_cells(&imported, &table);
+
     assert_eq!(table_to_json(&imported).unwrap(), json);
 }
 
 #[test]
 fn csv_round_trips_every_column_type_with_and_without_headers() {
     let table = every_type_table();
+
     for headers in [true, false] {
         let csv = table_to_csv(&table, headers).unwrap();
         let imported = table_from_csv(table.schema_arc(), &csv, headers).unwrap();
+
         // A required string keeps its empty value; a nullable one would read null.
         assert_same_cells(&imported, &table);
+
         assert_eq!(table_to_csv(&imported, headers).unwrap(), csv);
     }
 }
@@ -254,6 +281,7 @@ fn csv_round_trips_every_column_type_with_and_without_headers() {
 fn csv_round_trips_non_finite_floats_and_single_column_nulls() {
     let schema = Schema::new([ColumnSpec::new("value", DataType::F64).nullable(true)]).unwrap();
     let mut table = Table::new(schema);
+
     for value in [
         Value::F64(f64::NAN),
         Value::F64(f64::INFINITY),
@@ -262,8 +290,10 @@ fn csv_round_trips_non_finite_floats_and_single_column_nulls() {
     ] {
         table.push_row([value]).unwrap();
     }
+
     let csv = table_to_csv(&table, false).unwrap();
     let imported = table_from_csv(table.schema_arc(), &csv, false).unwrap();
+
     assert_eq!(imported.row_count(), 4);
     assert!(matches!(imported.cell(0, 0), Ok(ValueRef::F64(value)) if value.is_nan()));
     assert_eq!(imported.cell(1, 0), Ok(ValueRef::F64(f64::INFINITY)));
@@ -283,6 +313,7 @@ fn csv_reads_empty_nullable_strings_as_null() {
         true,
     )
     .unwrap();
+
     assert_eq!(imported.cell(0, 0), Ok(ValueRef::String("")));
     assert_eq!(imported.cell(0, 1), Ok(ValueRef::Null));
 }
@@ -297,6 +328,7 @@ fn imports_resolve_aliases_order_and_missing_nullable_fields() {
         ])
         .unwrap(),
     );
+
     let json = table_from_json(
         Arc::clone(&schema),
         r#"[{"display_name":"Ada","id":1},{"note":null,"name":"Grace","id":2}]"#,
@@ -308,6 +340,7 @@ fn imports_resolve_aliases_order_and_missing_nullable_fields() {
         true,
     )
     .unwrap();
+
     for table in [&json, &csv] {
         assert_eq!(table.row_count(), 2);
         assert_eq!(table.cell_named(0, "name"), Ok(ValueRef::String("Ada")));
@@ -324,6 +357,7 @@ fn imports_resolve_aliases_order_and_missing_nullable_fields() {
             source: TableError::NullNotAllowed { column: 0 }
         })
     ));
+
     assert!(matches!(
         table_from_csv(schema, "name\nAda\n", true),
         Err(ImportError::Row {
@@ -336,6 +370,7 @@ fn imports_resolve_aliases_order_and_missing_nullable_fields() {
 #[test]
 fn unknown_fields_follow_the_schema_policy() {
     let strict = people();
+
     assert!(matches!(
         table_from_json(strict.clone(), r#"[{"id":1,"name":"Ada","extra":true}]"#),
         Err(ImportError::UnknownField { row: Some(0), name }) if name == "extra"
@@ -351,6 +386,7 @@ fn unknown_fields_follow_the_schema_policy() {
         r#"[{"id":1,"name":"Ada","visits":3,"big":18446744073709551615,"ratio":0.5,"tag":"x","gone":null}]"#,
     )
     .unwrap();
+
     assert_eq!(json.cell_named(0, "visits"), Ok(ValueRef::I64(3)));
     assert_eq!(json.cell_named(0, "big"), Ok(ValueRef::U64(u64::MAX)));
     assert_eq!(json.cell_named(0, "ratio"), Ok(ValueRef::F64(0.5)));
@@ -358,6 +394,7 @@ fn unknown_fields_follow_the_schema_policy() {
     assert_eq!(json.cell_named(0, "gone"), Ok(ValueRef::Null));
 
     let csv = table_from_csv(open, "id,name,tag\n1,Ada,x\n2,Grace,\n", true).unwrap();
+
     assert_eq!(csv.cell_named(0, "tag"), Ok(ValueRef::String("x")));
     assert_eq!(
         csv.cell_named(1, "tag"),
@@ -368,6 +405,7 @@ fn unknown_fields_follow_the_schema_policy() {
 #[test]
 fn repeated_fields_are_rejected() {
     let schema = Arc::new(people().with_unknown_fields(UnknownFields::Store));
+
     assert!(matches!(
         table_from_json(Arc::clone(&schema), r#"[{"id":1,"name":"Ada","display_name":"Ada"}]"#),
         Err(ImportError::DuplicateField { row: Some(0), name }) if name == "display_name"
@@ -389,6 +427,7 @@ fn repeated_fields_are_rejected() {
 #[test]
 fn undecodable_fields_reach_schema_validation_and_converters() {
     let schema = Schema::new([ColumnSpec::new("small", DataType::U8)]).unwrap();
+
     assert!(matches!(
         table_from_json(schema.clone(), r#"[{"small":300}]"#),
         Err(ImportError::Row {
@@ -400,6 +439,7 @@ fn undecodable_fields_reach_schema_validation_and_converters() {
             }
         })
     ));
+
     assert!(matches!(
         table_from_json(schema.clone(), r#"[{"small":1},{"small":"2"}]"#),
         Err(ImportError::Row {
@@ -410,6 +450,7 @@ fn undecodable_fields_reach_schema_validation_and_converters() {
             }
         })
     ));
+
     assert!(matches!(
         table_from_csv(schema, "300\n", false),
         Err(ImportError::Row {
@@ -432,8 +473,10 @@ fn undecodable_fields_reach_schema_validation_and_converters() {
         }),
     )])
     .unwrap();
+
     let json = table_from_json(converted.clone(), r#"[{"count":" 42 "}]"#).unwrap();
     let csv = table_from_csv(converted, "count\n\" 7 \"\n", true).unwrap();
+
     assert_eq!(json.cell(0, 0), Ok(ValueRef::U32(42)));
     assert_eq!(csv.cell(0, 0), Ok(ValueRef::U32(7)));
 }
@@ -441,6 +484,7 @@ fn undecodable_fields_reach_schema_validation_and_converters() {
 #[test]
 fn malformed_inputs_return_errors() {
     let schema = Arc::new(people());
+
     for json in [
         "",
         "{}",
@@ -456,6 +500,7 @@ fn malformed_inputs_return_errors() {
             "{json}"
         );
     }
+
     assert!(matches!(
         table_from_json(Arc::clone(&schema), r#"[{"id":1,"name":["Ada"]}]"#),
         Err(ImportError::NestedJsonValue { row: 0, name }) if name == "name"

@@ -25,11 +25,13 @@ impl LaneFloat for f64 {
 pub(super) fn sum_required<T: LaneFloat>(values: &[T]) -> T {
     let mut lanes = [T::ZERO; LANES];
     let mut chunks = values.chunks_exact(LANES);
+
     for chunk in &mut chunks {
         for (lane, &value) in lanes.iter_mut().zip(chunk) {
             *lane = *lane + value;
         }
     }
+
     combine(lanes, chunks.remainder().iter().copied())
 }
 
@@ -45,21 +47,25 @@ macro_rules! sum_nullable {
     ($name:ident, $float:ty, $bits:ty) => {
         pub(super) fn $name(values: &[$float], valid: &[bool]) -> $float {
             let mut lanes = [0.0; LANES];
-            let chunks = values.chunks_exact(LANES);
-            let flags = valid.chunks_exact(LANES);
-            let (value_tail, valid_tail) = (chunks.remainder(), flags.remainder());
-            for (chunk, flags) in chunks.zip(flags) {
+            let value_chunks = values.chunks_exact(LANES);
+            let validity_chunks = valid.chunks_exact(LANES);
+            let value_tail = value_chunks.remainder();
+            let valid_tail = validity_chunks.remainder();
+
+            for (chunk, flags) in value_chunks.zip(validity_chunks) {
                 let (Ok(chunk), Ok(flags)) = (
                     <&[$float; LANES]>::try_from(chunk),
                     <&[bool; LANES]>::try_from(flags),
                 ) else {
                     unreachable!("chunks_exact yields LANES elements");
                 };
+
                 for lane in 0..LANES {
                     let mask = <$bits>::MIN.wrapping_sub(<$bits>::from(flags[lane]));
                     lanes[lane] += <$float>::from_bits(chunk[lane].to_bits() & mask);
                 }
             }
+
             let tail = value_tail
                 .iter()
                 .zip(valid_tail)

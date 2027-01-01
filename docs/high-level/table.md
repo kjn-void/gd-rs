@@ -53,9 +53,9 @@ The default string column remains a vector of `CompactString` descriptors. On a
 longer text separately allocated. Typed descriptor slices allow bulk reads and
 mutation without a dynamic value wrapper for each cell.
 
-`ColumnSpec::fixed_string(name, capacity)` instead gives each string column one
-contiguous byte buffer containing fixed-capacity slots. A parallel descriptor
-vector stores each row's byte offset and length; a reserved length represents
+`ColumnSpec::fixed_string(name, slot_bytes)` gives each string column one
+contiguous buffer with a slot of `slot_bytes` bytes per row. A parallel descriptor
+vector stores each row's byte offset and length. A reserved length represents
 null and zero represents an empty string. On a 64-bit host descriptors use
 16 bytes per cell, in addition to the reserved slot bytes. Each column owns its
 buffer independently, preserving disjoint input/output column borrows.

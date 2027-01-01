@@ -154,7 +154,7 @@ impl ColumnSpec {
     /// Creates a required UTF-8 column with fixed-capacity slots in one shared buffer.
     ///
     /// Each row stores a byte offset and length. Writes reject strings larger
-    /// than `capacity` bytes instead of truncating them. Nullability, conversion,
+    /// than `slot_bytes` bytes instead of truncating them. Nullability, conversion,
     /// row views, selection, append, and compaction retain their usual semantics.
     ///
     /// ```
@@ -172,15 +172,16 @@ impl ColumnSpec {
     /// ```
     ///
     /// # Panics
-    /// Panics when `capacity` is zero or exceeds `isize::MAX`.
+    /// Panics when `slot_bytes` is zero or exceeds `isize::MAX`.
     #[must_use]
-    pub fn fixed_string(name: impl Into<CompactString>, capacity: usize) -> Self {
+    pub fn fixed_string(name: impl Into<CompactString>, slot_bytes: usize) -> Self {
         assert!(
-            capacity > 0 && isize::try_from(capacity).is_ok(),
+            slot_bytes > 0 && isize::try_from(slot_bytes).is_ok(),
             "invalid fixed string capacity"
         );
+
         Self {
-            fixed_string_capacity: Some(capacity),
+            fixed_string_capacity: Some(slot_bytes),
             ..Self::new(name, DataType::String)
         }
     }
@@ -337,12 +338,14 @@ impl Schema {
     pub fn new(columns: impl IntoIterator<Item = ColumnSpec>) -> Result<Self, TableError> {
         let columns: Vec<_> = columns.into_iter().collect();
         let mut by_name = AHashMap::with_capacity(columns.len().saturating_mul(2));
+
         for (position, column) in columns.iter().enumerate() {
             insert_schema_name(&mut by_name, column.name(), position)?;
             if let Some(alias) = column.alias() {
                 insert_schema_name(&mut by_name, alias, position)?;
             }
         }
+
         Ok(Self {
             columns,
             by_name,
@@ -403,8 +406,10 @@ fn insert_schema_name(
         if *previous != position {
             return Err(TableError::DuplicateColumnName(name.into()));
         }
+
         return Ok(());
     }
+
     names.insert(name.into(), position);
     Ok(())
 }

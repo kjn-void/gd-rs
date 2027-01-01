@@ -49,9 +49,9 @@ impl<S> SharedRecordTable<S> {
 
     /// Reserves space for the specified number of record handles.
     #[must_use]
-    pub fn with_capacity(rows: usize) -> Self {
+    pub fn with_capacity(row_capacity: usize) -> Self {
         Self {
-            records: Vec::with_capacity(rows),
+            records: Vec::with_capacity(row_capacity),
         }
     }
 
@@ -100,6 +100,7 @@ impl<S> SharedRecordTable<S> {
                 row_count: self.row_count(),
             });
         }
+
         Ok(())
     }
 
@@ -109,6 +110,7 @@ impl<S> SharedRecordTable<S> {
     /// Returns [`TableError::RowOutOfBounds`] for the first invalid position.
     pub fn copy_rows(&self, rows: &[usize]) -> Result<Self, TableError> {
         self.validate_rows(rows)?;
+
         Ok(Self::from(
             rows.iter()
                 .map(|&row| Arc::clone(&self.records[row]))
@@ -123,11 +125,13 @@ impl<S> SharedRecordTable<S> {
     #[must_use]
     pub fn filter(&self, mut predicate: impl FnMut(&S) -> bool) -> Self {
         let mut records = Vec::with_capacity(self.row_count());
+
         for record in &self.records {
             if predicate(record) {
                 records.push(Arc::clone(record));
             }
         }
+
         Self::from(records)
     }
 }
@@ -142,7 +146,9 @@ impl<S: Send + Sync> SharedRecordTable<S> {
     /// Returns [`TableError::RowOutOfBounds`] for the first invalid position.
     pub fn par_copy_rows(&self, rows: &[usize]) -> Result<Self, TableError> {
         use rayon::prelude::*;
+
         self.validate_rows(rows)?;
+
         Ok(Self::from(
             rows.par_iter()
                 .map(|&row| Arc::clone(&self.records[row]))
@@ -158,6 +164,7 @@ impl<S: Send + Sync> SharedRecordTable<S> {
     #[must_use]
     pub fn par_filter(&self, predicate: impl Fn(&S) -> bool + Send + Sync) -> Self {
         use rayon::prelude::*;
+
         Self::from(
             self.records
                 .par_iter()
@@ -183,27 +190,34 @@ impl<S: Send + Sync> SharedRecordTable<S> {
         predicate: impl Fn(&S) -> bool + Send + Sync,
     ) -> Self {
         use rayon::prelude::*;
+
         assert!(
             chunk_rows > 0,
             "parallel filter chunk size must be non-zero"
         );
+
         let parts: Vec<Vec<_>> = self
             .records
             .par_chunks(chunk_rows)
             .map(|part| {
                 let mut records = Vec::with_capacity(part.len());
+
                 for record in part {
                     if predicate(record) {
                         records.push(Arc::clone(record));
                     }
                 }
+
                 records
             })
             .collect();
+
         let mut records = Vec::with_capacity(parts.iter().map(Vec::len).sum());
+
         for mut part in parts {
             records.append(&mut part);
         }
+
         Self::from(records)
     }
 
@@ -215,6 +229,7 @@ impl<S: Send + Sync> SharedRecordTable<S> {
     /// Pools belong to the caller. Small tables are released on the caller.
     pub fn par_drop(self) {
         use rayon::prelude::*;
+
         if self.records.len() < 4096 {
             drop(self);
         } else {

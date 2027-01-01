@@ -13,6 +13,7 @@ fn construct_integer(criterion: &mut Criterion) {
 
 fn dynamic_strings(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("ValueString");
+
     for size in [8_usize, 64, 512, 4096, 32_768] {
         let source = "x".repeat(size);
         group.throughput(Throughput::Bytes(size as u64));
@@ -31,6 +32,7 @@ fn dynamic_strings(criterion: &mut Criterion) {
             },
         );
     }
+
     group.finish();
 }
 

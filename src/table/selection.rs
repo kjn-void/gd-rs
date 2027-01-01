@@ -21,7 +21,10 @@ impl Table {
     /// # Errors
     ///
     /// Returns a table error if gathering the selected rows fails.
-    pub fn filter_rows(&self, predicate: impl FnMut(Row<'_>) -> bool) -> Result<Self, TableError> {
+    pub fn filter_rows(
+        &self,
+        predicate: impl FnMut(Row<'_>) -> bool,
+    ) -> Result<Self, TableError> {
         self.copy_rows(&self.select_rows(predicate))
     }
 
@@ -38,6 +41,7 @@ impl Table {
     /// [`TableError::DuplicateColumnName`] for repeated columns.
     pub fn project(&self, columns: &[usize]) -> Result<Self, TableError> {
         let schema = self.projection_schema(columns)?;
+
         Ok(Self {
             schema: schema.into(),
             columns: columns
@@ -68,6 +72,7 @@ impl Table {
                 row_count: self.row_count,
             });
         }
+
         Ok(Self {
             schema: schema.into(),
             columns: columns
@@ -94,6 +99,7 @@ impl Table {
                     })
             })
             .collect::<Result<Vec<_>, _>>()?;
+
         Ok(Schema::new(specs)?.with_unknown_fields(self.schema.unknown_fields()))
     }
 
@@ -144,6 +150,7 @@ impl Table {
                 column,
                 column_count: self.column_count(),
             })?;
+
         let expected = right
             .table()
             .schema()
@@ -152,6 +159,7 @@ impl Table {
                 detail: "index column is missing",
             })?
             .data_type();
+
         if spec.data_type() != expected {
             return Err(TableError::TypeMismatch {
                 column,
@@ -159,12 +167,14 @@ impl Table {
                 actual: spec.data_type(),
             });
         }
+
         Ok(self.live_rows().flat_map(move |row| {
             let matches = row
                 .get(column)
                 .and_then(IndexKeyRef::from_value)
                 .map_or(&[][..], |key| right.rows(key));
             let unmatched = matches.is_empty().then_some((row, None));
+
             unmatched.into_iter().chain(
                 matches
                     .iter()

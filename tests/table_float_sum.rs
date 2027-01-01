@@ -9,58 +9,74 @@ const LANES: usize = 16;
 fn model_f64(values: &[Option<f64>]) -> f64 {
     let split = values.len() - values.len() % LANES;
     let mut lanes = [0.0_f64; LANES];
+
     for (row, value) in values[..split].iter().enumerate() {
         if let Some(value) = value {
             lanes[row % LANES] += value;
         }
     }
+
     let mut total = 0.0;
+
     for lane in lanes {
         total += lane;
     }
+
     for value in values[split..].iter().flatten() {
         total += value;
     }
+
     total
 }
 
 fn model_f32(values: &[Option<f32>]) -> f32 {
     let split = values.len() - values.len() % LANES;
     let mut lanes = [0.0_f32; LANES];
+
     for (row, value) in values[..split].iter().enumerate() {
         if let Some(value) = value {
             lanes[row % LANES] += value;
         }
     }
+
     let mut total = 0.0;
+
     for lane in lanes {
         total += lane;
     }
+
     for value in values[split..].iter().flatten() {
         total += value;
     }
+
     total
 }
 
 fn f64_table(nullable: bool, values: &[Option<f64>]) -> Table {
-    let schema = Schema::new([ColumnSpec::new("value", DataType::F64).nullable(nullable)]).unwrap();
+    let schema =
+        Schema::new([ColumnSpec::new("value", DataType::F64).nullable(nullable)]).unwrap();
     let mut table = Table::new(schema);
+
     for value in values {
         table
             .push_row([value.map_or(Value::Null, Value::F64)])
             .unwrap();
     }
+
     table
 }
 
 fn f32_table(nullable: bool, values: &[Option<f32>]) -> Table {
-    let schema = Schema::new([ColumnSpec::new("value", DataType::F32).nullable(nullable)]).unwrap();
+    let schema =
+        Schema::new([ColumnSpec::new("value", DataType::F32).nullable(nullable)]).unwrap();
     let mut table = Table::new(schema);
+
     for value in values {
         table
             .push_row([value.map_or(Value::Null, Value::F32)])
             .unwrap();
     }
+
     table
 }
 
@@ -78,8 +94,11 @@ fn integer_valued_sums_are_exact_across_chunk_boundaries() {
         // Every partial sum stays below 2^24, so both orders are exact in f32 too.
         let expected = u32::from(len) * (u32::from(len) + 1) / 2;
 
-        let values: Vec<Option<f64>> = (1..=len).map(|value| Some(f64::from(value))).collect();
+        let values: Vec<Option<f64>> = (1..=len)
+            .map(|value| Some(f64::from(value)))
+            .collect();
         let expected_f64 = f64::from(expected);
+
         assert_eq!(
             sum_f64(&f64_table(false, &values)),
             expected_f64,
@@ -91,8 +110,11 @@ fn integer_valued_sums_are_exact_across_chunk_boundaries() {
             "nullable f64 len {len}"
         );
 
-        let values: Vec<Option<f32>> = (1..=len).map(|value| Some(f32::from(value))).collect();
+        let values: Vec<Option<f32>> = (1..=len)
+            .map(|value| Some(f32::from(value)))
+            .collect();
         let expected_f32: f32 = values.iter().flatten().sum();
+
         assert_eq!(f64::from(expected_f32), expected_f64);
         assert_eq!(
             sum_f32(&f32_table(false, &values)),
@@ -115,12 +137,14 @@ fn nulls_contribute_nothing() {
         .map(|row| (row % 3 != 0).then_some(f64::from(row)))
         .collect();
     let expected: f64 = values.iter().flatten().sum();
+
     assert_eq!(sum_f64(&f64_table(true, &values)), expected);
 
     let values: Vec<Option<f32>> = rows
         .map(|row| (row % 3 != 0).then_some(f32::from(row)))
         .collect();
     let expected: f32 = values.iter().flatten().sum();
+
     assert_eq!(sum_f32(&f32_table(true, &values)), expected);
 }
 
@@ -129,6 +153,7 @@ fn empty_and_all_null_columns_sum_to_positive_zero() {
     for table in [f64_table(false, &[]), f64_table(true, &[None; 20])] {
         assert_eq!(sum_f64(&table).to_bits(), 0.0_f64.to_bits());
     }
+
     for table in [f32_table(false, &[]), f32_table(true, &[None; 20])] {
         assert_eq!(sum_f32(&table).to_bits(), 0.0_f32.to_bits());
     }
@@ -138,12 +163,15 @@ fn empty_and_all_null_columns_sum_to_positive_zero() {
 fn nan_and_infinities_propagate() {
     let mut values = vec![Some(1.0); 40];
     values[5] = Some(f64::NAN);
+
     assert!(sum_f64(&f64_table(false, &values)).is_nan());
 
     values[5] = Some(f64::INFINITY);
+
     assert_eq!(sum_f64(&f64_table(false, &values)), f64::INFINITY);
 
     values[37] = Some(f64::NEG_INFINITY);
+
     assert!(sum_f64(&f64_table(true, &values)).is_nan());
 }
 
@@ -155,6 +183,7 @@ fn rounding_follows_the_documented_lane_order() {
     values[0] = Some(1e16);
     let lane_sum = sum_f64(&f64_table(false, &values));
     let sequential: f64 = values.iter().flatten().sum();
+
     assert_eq!(lane_sum, model_f64(&values));
     assert_eq!(lane_sum, 1e16 + 30.0);
     assert_eq!(sequential, 1e16);
@@ -175,7 +204,9 @@ fn sums_check_the_column_type() {
         ColumnSpec::new("i64", DataType::I64),
     ])
     .unwrap();
+
     let table = Table::new(schema);
+
     assert_eq!(
         table.column(0).unwrap().sum_f64(),
         Err(ColumnSliceError::TypeMismatch {
@@ -183,6 +214,7 @@ fn sums_check_the_column_type() {
             actual: DataType::F32,
         })
     );
+
     assert_eq!(
         table.column(1).unwrap().sum_f32(),
         Err(ColumnSliceError::TypeMismatch {
@@ -190,6 +222,7 @@ fn sums_check_the_column_type() {
             actual: DataType::F64,
         })
     );
+
     assert_eq!(
         table.column(2).unwrap().sum_f64(),
         Err(ColumnSliceError::TypeMismatch {

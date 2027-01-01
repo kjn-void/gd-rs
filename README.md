@@ -97,6 +97,22 @@ the storage contract. Separate benchmark-only unsafe code is documented in the
 - [C++ issues and audit](docs/port/cpp-gd-issues.md)
 - [Source size and complexity](docs/port/source-stats.md)
 
+## Development
+
+### Rust formatting
+
+Keep related statements together. Use a single blank line between distinct
+steps such as validating input, updating storage, and returning the result.
+Give counts and offsets explicit units when they could be ambiguous, for
+example `byte_count` and `row_count`.
+
+The VS Code workspace uses rust-analyzer to format Rust files on save.
+Run `cargo fmt --all` to format the root package. For standalone benchmarks,
+run `cargo fmt --manifest-path path/to/Cargo.toml`. Rustfmt preserves blank
+lines between statements. Choose those boundaries when writing the code.
+
+### Checks
+
 Run the full check suite (the same one CI runs):
 
 ```sh
@@ -107,6 +123,9 @@ The script runs:
 
 ```sh
 cargo fmt --all -- --check
+for manifest in benches/{arguments_find/rust,filter_copy/arc_scaling,index_sort/rust}/Cargo.toml; do
+    cargo fmt --manifest-path "$manifest" --check
+done
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-targets --all-features
 cargo test --lib --tests --no-default-features

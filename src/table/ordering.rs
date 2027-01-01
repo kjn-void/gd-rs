@@ -40,13 +40,15 @@ impl ColumnStorage {
                 order_numeric($values, direction, null_order, $compare)
             };
         }
+
         macro_rules! borrowed {
             ($values:expr, $compare:expr) => {
                 order_column($values, direction, null_order, $compare)
             };
         }
+
         match self {
-            Self::Null(count) => (0..*count).collect(),
+            Self::Null(row_count) => (0..*row_count).collect(),
             Self::Bool(values) => borrowed!(values, Ord::cmp),
             Self::I8(values) => numeric!(values, Ord::cmp),
             Self::I16(values) => numeric!(values, Ord::cmp),
@@ -105,16 +107,17 @@ fn order_column<T>(
     null_order: NullOrder,
     compare: impl Fn(&T, &T) -> Ordering,
 ) -> Vec<usize> {
-    let compare = |a: &&T, b: &&T| compare(a, b);
+    let compare_refs = |left: &&T, right: &&T| compare(left, right);
+
     match values {
         ColumnData::Required(values) => {
-            order_keys(values.iter().map(Some), direction, null_order, compare)
+            order_keys(values.iter().map(Some), direction, null_order, compare_refs)
         }
         ColumnData::Nullable(values) => order_keys(
             values.iter().map(Option::as_ref),
             direction,
             null_order,
-            compare,
+            compare_refs,
         ),
     }
 }
@@ -125,29 +128,37 @@ fn order_keys<K: Copy>(
     null_order: NullOrder,
     compare: impl Fn(&K, &K) -> Ordering,
 ) -> Vec<usize> {
-    let mut keys = Vec::with_capacity(values.size_hint().0);
-    let mut nulls = Vec::new();
+    let mut keyed_rows = Vec::with_capacity(values.size_hint().0);
+    let mut null_rows = Vec::new();
+
     for (row, value) in values.enumerate() {
         if let Some(value) = value {
-            keys.push((value, row));
+            keyed_rows.push((value, row));
         } else {
-            nulls.push(row);
+            null_rows.push(row);
         }
     }
+
     // Stable sorting applies only to the populated keys. Nulls were collected
     // in insertion order and are placed independently of the sort direction.
     match direction {
-        SortDirection::Ascending => keys.sort_by(|a, b| compare(&a.0, &b.0)),
-        SortDirection::Descending => keys.sort_by(|a, b| compare(&b.0, &a.0)),
+        SortDirection::Ascending => {
+            keyed_rows.sort_by(|left, right| compare(&left.0, &right.0));
+        }
+        SortDirection::Descending => {
+            keyed_rows.sort_by(|left, right| compare(&right.0, &left.0));
+        }
     }
-    let mut positions: Vec<_> = keys.into_iter().map(|(_, row)| row).collect();
+
+    let mut positions: Vec<_> = keyed_rows.into_iter().map(|(_, row)| row).collect();
+
     match null_order {
-        NullOrder::First if !nulls.is_empty() => {
-            nulls.extend(positions);
-            nulls
+        NullOrder::First if !null_rows.is_empty() => {
+            null_rows.extend(positions);
+            null_rows
         }
         _ => {
-            positions.extend(nulls);
+            positions.extend(null_rows);
             positions
         }
     }

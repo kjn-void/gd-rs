@@ -122,6 +122,7 @@ fn next_random(state: &mut u64) -> u64 {
 
 fn table_specs(seed: u64) -> Vec<TableSpec> {
     let mut state = seed;
+
     (0..TABLE_COUNT)
         .map(|table| {
             let column_count = 3 + usize::try_from(next_random(&mut state) % 3).unwrap();
@@ -131,6 +132,7 @@ fn table_specs(seed: u64) -> Vec<TableSpec> {
                     NumericType::ALL[index]
                 })
                 .collect();
+
             TableSpec {
                 name: format!("table_{table}"),
                 columns,
@@ -181,10 +183,12 @@ fn fixture(rows: usize, specs: &[TableSpec]) -> SqliteDatabase {
         rows > 0,
         "GD_SQLITE_TO_TABLE_ROWS must be greater than zero"
     );
+
     let database = SqliteDatabase::open_in_memory().unwrap();
     database
         .execute_batch("PRAGMA synchronous=OFF; PRAGMA temp_store=MEMORY;")
         .unwrap();
+
     for spec in specs {
         let declarations = spec
             .columns
@@ -195,12 +199,14 @@ fn fixture(rows: usize, specs: &[TableSpec]) -> SqliteDatabase {
             })
             .collect::<Vec<_>>()
             .join(", ");
+
         let expressions = spec
             .columns
             .iter()
             .map(|data_type| data_type.expression())
             .collect::<Vec<_>>()
             .join(", ");
+
         database
             .execute_batch(&format!(
                 "CREATE TABLE {}({declarations});\
@@ -213,13 +219,16 @@ fn fixture(rows: usize, specs: &[TableSpec]) -> SqliteDatabase {
             ))
             .unwrap();
     }
+
     database
 }
 
 fn validate_schemas(database: &SqliteDatabase, specs: &[TableSpec]) {
     for spec in specs {
         let schema = database.schema_for_table(&spec.name).unwrap();
+
         assert_eq!(schema.len(), spec.columns.len());
+
         for (column, data_type) in spec.columns.iter().enumerate() {
             let column = schema.column(column).unwrap();
             assert_eq!(column.data_type(), data_type.data_type());
@@ -249,6 +258,7 @@ fn benchmark_sqlite_to_table(criterion: &mut Criterion) {
         .map(|data_type| data_type.byte_width())
         .sum::<u64>()
         * u64::try_from(rows).unwrap();
+
     let database = fixture(rows, &specs);
     validate_schemas(&database, &specs);
     let schema_label = schema_label(&specs);

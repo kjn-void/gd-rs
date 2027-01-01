@@ -1,8 +1,8 @@
 //! Borrowed selection, composition and export contracts.
 
 use gd::{
-    ColumnSpec, DataType, FormatError, Schema, Table, TableError, UnknownFields, Value, ValueRef,
-    selection_to_csv, selection_to_json, table_to_csv, table_to_json,
+    ColumnSpec, DataType, FormatError, Schema, Table, TableError, UnknownFields, Value,
+    ValueRef, selection_to_csv, selection_to_json, table_to_csv, table_to_json,
 };
 use proptest::prelude::*;
 
@@ -15,13 +15,19 @@ fn source() -> Table {
         .unwrap()
         .with_unknown_fields(UnknownFields::Store),
     );
+
     table
         .push_row_with_extras([1_i64.into(), "Ada".into()], [("extra", 9_i64)])
         .unwrap();
-    table.push_row([2_i64.into(), "Grace".into()]).unwrap();
+    table
+        .push_row([2_i64.into(), "Grace".into()])
+        .unwrap();
     table.tombstone_row(1).unwrap();
-    table.push_row([3_i64.into(), "Linus".into()]).unwrap();
+    table
+        .push_row([3_i64.into(), "Linus".into()])
+        .unwrap();
     table.set_property("owner", "source");
+
     table
 }
 
@@ -29,6 +35,7 @@ fn source() -> Table {
 fn selected_rows_borrow_cells_and_preserve_projection_order_duplicates_and_metadata() {
     let table = source();
     let view = table.select_view(&[2, 0, 0, 1], &[1]).unwrap();
+
     assert!(std::ptr::eq(view.table(), std::ptr::from_ref(&table)));
     assert_eq!(view.positions(), &[2, 0, 0, 1]);
     assert_eq!(view.columns(), &[1]);
@@ -37,7 +44,9 @@ fn selected_rows_borrow_cells_and_preserve_projection_order_duplicates_and_metad
     assert!(!view.is_empty());
     assert_eq!(view.column(0).unwrap().alias(), Some("display"));
     assert!(view.column(1).is_none());
+
     let row = view.row(1).unwrap();
+
     assert_eq!(row.position(), 0);
     assert_eq!(row.len(), 1);
     assert!(!row.is_empty());
@@ -64,7 +73,9 @@ fn selected_rows_borrow_cells_and_preserve_projection_order_duplicates_and_metad
             .collect::<Vec<_>>(),
         [2, 0, 0]
     );
+
     let copied = view.materialize().unwrap();
+
     assert_eq!(copied.property("owner"), Some(ValueRef::String("source")));
     assert!(copied.is_tombstoned(3).unwrap());
     assert_eq!(copied.cell_named(1, "extra"), Ok(ValueRef::I64(9)));
@@ -76,6 +87,7 @@ fn composed_views_filter_project_and_export_without_materializing_cells() {
     let view = table.project_view(&[1, 0]).unwrap();
     let filtered = view.filter_rows(|row| row.get(1) == Some(ValueRef::I64(1)));
     let projected = filtered.project(&[0]).unwrap();
+
     assert_eq!(projected.positions(), &[0]);
     assert_eq!(projected.columns(), &[1]);
     assert_eq!(
@@ -91,10 +103,14 @@ fn composed_views_filter_project_and_export_without_materializing_cells() {
         view.project(&[0, 0]),
         Err(TableError::DuplicateColumnName(_))
     ));
+
     let filter = table.filter_view(|row| row.get(0) == Some(ValueRef::I64(3)));
+
     assert_eq!(filter.positions(), &[2]);
+
     let duplicated = table.select_view(&[1, 0, 0], &[1, 0]).unwrap();
     let copied = duplicated.materialize().unwrap();
+
     assert_eq!(
         selection_to_json(&duplicated).unwrap(),
         table_to_json(&copied).unwrap()
@@ -108,6 +124,7 @@ fn composed_views_filter_project_and_export_without_materializing_cells() {
 #[test]
 fn selection_bounds_empty_projection_and_serialization_errors_are_explicit() {
     let table = source();
+
     assert!(matches!(
         table.select_view(&[3], &[0]),
         Err(TableError::RowOutOfBounds { .. })
@@ -120,7 +137,9 @@ fn selection_bounds_empty_projection_and_serialization_errors_are_explicit() {
         table.project_view(&[0, 0]),
         Err(TableError::DuplicateColumnName(_))
     ));
+
     let view = table.select_view(&[0, 1], &[]).unwrap();
+
     assert_eq!(view.row_count(), 2);
     assert!(!view.is_empty());
     assert!(view.row(0).unwrap().is_empty());
@@ -130,11 +149,16 @@ fn selection_bounds_empty_projection_and_serialization_errors_are_explicit() {
         Err(FormatError::ZeroColumnTable)
     ));
     assert_eq!(view.materialize().unwrap().row_count(), 2);
+
     let empty = table.select_view(&[], &[0]).unwrap();
+
     assert!(empty.is_empty());
     assert_eq!(selection_to_json(&empty).unwrap(), "[]");
-    let mut floats = Table::new(Schema::new([ColumnSpec::new("value", DataType::F64)]).unwrap());
+
+    let mut floats =
+        Table::new(Schema::new([ColumnSpec::new("value", DataType::F64)]).unwrap());
     floats.push_row([Value::F64(f64::NAN)]).unwrap();
+
     assert!(matches!(
         selection_to_json(&floats.project_view(&[0]).unwrap()),
         Err(FormatError::NonFiniteFloat)

@@ -16,6 +16,12 @@ msrv_skipped=0
 step "cargo fmt --all -- --check"
 cargo fmt --all -- --check
 
+# These benchmarks have their own manifests outside the root workspace.
+for manifest in benches/{arguments_find/rust,filter_copy/arc_scaling,index_sort/rust}/Cargo.toml; do
+    step "cargo fmt --manifest-path $manifest --check"
+    cargo fmt --manifest-path "$manifest" --check
+done
+
 step "cargo clippy --all-targets --all-features -- -D warnings"
 cargo clippy --all-targets --all-features -- -D warnings
 

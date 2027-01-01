@@ -39,6 +39,7 @@ impl<'a, const N: usize> CompositeIndex<'a, N> {
         if N == 0 {
             return Err(TableError::EmptyIndexKey);
         }
+
         for column in columns {
             let spec = table
                 .schema()
@@ -47,6 +48,7 @@ impl<'a, const N: usize> CompositeIndex<'a, N> {
                     column,
                     column_count: table.column_count(),
                 })?;
+
             if matches!(
                 spec.data_type(),
                 DataType::Null | DataType::F32 | DataType::F64
@@ -54,6 +56,7 @@ impl<'a, const N: usize> CompositeIndex<'a, N> {
                 return Err(TableError::UnsupportedIndexType(spec.data_type()));
             }
         }
+
         let mut index = Self {
             table,
             columns,
@@ -62,6 +65,7 @@ impl<'a, const N: usize> CompositeIndex<'a, N> {
             null_rows: Vec::new(),
             tombstoned_rows: Vec::new(),
         };
+
         for row in table.rows() {
             if row.is_tombstoned() {
                 index.tombstoned_rows.push(row.position());
@@ -75,6 +79,7 @@ impl<'a, const N: usize> CompositeIndex<'a, N> {
                 index.null_rows.push(row.position());
             }
         }
+
         Ok(index)
     }
 
@@ -120,33 +125,44 @@ impl<'a, const N: usize> CompositeIndex<'a, N> {
 fn row_key<const N: usize>(row: Row<'_>, columns: [usize; N]) -> Option<[IndexKeyRef<'_>; N]> {
     // Initialize on the stack, then replace every component. No key allocation.
     let mut key = [IndexKeyRef::Bool(false); N];
+
     for (slot, column) in key.iter_mut().zip(columns) {
         *slot = IndexKeyRef::from_value(row.get(column)?)?;
     }
+
     Some(key)
 }
 
 /// Estimates how many distinct composite keys the table is likely to produce.
 fn estimated_capacity<const N: usize>(table: &Table, columns: [usize; N]) -> usize {
-    let rows = table.live_row_count();
-    if rows <= super::INDEX_SMALL_TABLE_ROWS {
-        return rows;
+    let live_row_count = table.live_row_count();
+
+    if live_row_count <= super::INDEX_SMALL_TABLE_ROWS {
+        return live_row_count;
     }
-    let mut sample = AHashSet::with_capacity(super::INDEX_SAMPLE_ROWS);
-    let mut sampled = 0;
+
+    let mut distinct_keys = AHashSet::with_capacity(super::INDEX_SAMPLE_ROWS);
+    let mut sampled_rows = 0;
+
     for row in table.live_rows() {
-        if sampled == super::INDEX_SAMPLE_ROWS {
+        if sampled_rows == super::INDEX_SAMPLE_ROWS {
             break;
         }
-        sampled += 1;
+
+        sampled_rows += 1;
+
         if let Some(key) = row_key(row, columns) {
-            sample.insert(key);
+            distinct_keys.insert(key);
         }
     }
-    if sample.len().saturating_mul(2) >= sampled {
-        rows
+
+    if distinct_keys.len().saturating_mul(2) >= sampled_rows {
+        live_row_count
     } else {
-        sample.len().saturating_mul(4).clamp(16, rows)
+        distinct_keys
+            .len()
+            .saturating_mul(4)
+            .clamp(16, live_row_count)
     }
 }
 
@@ -202,6 +218,7 @@ impl Table {
                     column: *left,
                     column_count: self.column_count(),
                 })?;
+
             let expected = right
                 .table()
                 .schema()
@@ -210,6 +227,7 @@ impl Table {
                     detail: "composite index column is missing",
                 })?
                 .data_type();
+
             if spec.data_type() != expected {
                 return Err(TableError::TypeMismatch {
                     column: *left,
@@ -218,9 +236,11 @@ impl Table {
                 });
             }
         }
+
         Ok(self.live_rows().flat_map(move |row| {
             let matches = row_key(row, columns).map_or(&[][..], |key| right.rows(key));
             let unmatched = matches.is_empty().then_some((row, None));
+
             unmatched.into_iter().chain(
                 matches
                     .iter()

@@ -7,7 +7,7 @@ including ODBC, logging, console, filesystem, and COM-style routing. The inclusi
 adds the maintained benchmarks. The pinned GD revision has no `tests` directory, so its
 test-inclusive scope equals the product scope.
 
-Measured on 2026-12-27.
+Measured on 2027-01-01.
 
 ## Results
 
@@ -17,15 +17,15 @@ divided by the number of functions recognized by Lizard.
 
 | Tree | Files | SLOC | Functions | Total CCN | Average CCN |
 |---|---:|---:|---:|---:|---:|
-| Rust product (`src`) | 37 | 10,920 | 334 | 834 | 2.50 |
-| Rust product + tests (`src`, `tests`) | 59 | 17,628 | 564 | 1,303 | 2.31 |
-| Rust product + tests + benchmarks (`src`, `tests`, `benches`) | 95 | 24,066 | 825 | 2,101 | 2.55 |
+| Rust product (`src`) | 37 | 11,181 | 334 | 834 | 2.50 |
+| Rust product + tests (`src`, `tests`) | 59 | 18,209 | 564 | 1,303 | 2.31 |
+| Rust product + tests + benchmarks (`src`, `tests`, `benches`) | 95 | 24,910 | 825 | 2,101 | 2.55 |
 | C++ product (`source`) | 149 | 67,335 | 8,983 | 20,678 | 2.30 |
 | C++ product + tests (`source`, `tests`; `tests` absent) | 149 | 67,335 | 8,983 | 20,678 | 2.30 |
 | C++ product + tests + maintained benchmarks | 201 | 74,479 | 9,448 | 22,267 | 2.36 |
 
-The Rust totals are **10,920 SLOC in `src`** and **24,066 SLOC including `tests` and
-`benches`**. The `tests` tree has 6,708 SLOC and `benches` has 6,438 SLOC. Inline unit tests and
+The Rust totals are **11,181 SLOC in `src`** and **24,910 SLOC including `tests` and
+`benches`**. The `tests` tree has 7,028 SLOC and `benches` has 6,701 SLOC. Inline unit tests and
 the doctest-only guide bridge inside `src` count in every Rust scope; the included Markdown
 text does not. The maintained C++ benchmarks and verification programs have 7,144 SLOC. The
 standalone cache-latency fixture has no Rust counterpart.

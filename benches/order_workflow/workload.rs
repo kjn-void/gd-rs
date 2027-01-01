@@ -115,7 +115,8 @@ pub fn prepare(input: &Inputs, sorted: bool) -> Prepared {
         if sorted {
             sorted_join(left, key, right)
         } else {
-            left.left_join_rows(key, &right.index(0).unwrap()).unwrap()
+            left.left_join_rows(key, &right.index(0).unwrap())
+                .unwrap()
         }
     };
 
@@ -151,6 +152,7 @@ pub fn prepare(input: &Inputs, sorted: bool) -> Prepared {
         .unwrap()
         .as_nullable_slice::<i64>()
         .unwrap();
+
     let active = input
         .customers
         .column(3)
@@ -183,7 +185,8 @@ pub fn prepare(input: &Inputs, sorted: bool) -> Prepared {
         errors |= i64::from(order.is_some() && customer.is_none()) * 2;
         errors |= i64::from(customer.is_some() && name.as_str().unwrap_or("").is_empty()) * 4;
         errors |=
-            i64::from(customer.is_some() && customer.and_then(|i| active.value(i)) == Some(0)) * 8;
+            i64::from(customer.is_some() && customer.and_then(|i| active.value(i)) == Some(0))
+                * 8;
         errors |= i64::from(!quantity_ok) * 16;
         errors |= i64::from(!price_ok) * 32;
         errors |= i64::from(order.is_some() && o(2).is_none()) * 64;
@@ -235,10 +238,26 @@ pub fn prepare(input: &Inputs, sorted: bool) -> Prepared {
 pub fn variant(clean: &Table, p: &Parameters) -> Table {
     let [region, from_day, to_day, status, minimum, discount_bp] = *p;
 
-    let regions = clean.column(4).unwrap().as_nullable_slice::<i64>().unwrap();
-    let days = clean.column(5).unwrap().as_nullable_slice::<i64>().unwrap();
-    let statuses = clean.column(6).unwrap().as_nullable_slice::<i64>().unwrap();
-    let gross = clean.column(9).unwrap().as_nullable_slice::<i64>().unwrap();
+    let regions = clean
+        .column(4)
+        .unwrap()
+        .as_nullable_slice::<i64>()
+        .unwrap();
+    let days = clean
+        .column(5)
+        .unwrap()
+        .as_nullable_slice::<i64>()
+        .unwrap();
+    let statuses = clean
+        .column(6)
+        .unwrap()
+        .as_nullable_slice::<i64>()
+        .unwrap();
+    let gross = clean
+        .column(9)
+        .unwrap()
+        .as_nullable_slice::<i64>()
+        .unwrap();
 
     // Select region/status (or any when -1), the half-open date interval,
     // and the minimum gross amount. Clean rows have non-null predicate fields;
@@ -262,7 +281,11 @@ pub fn variant(clean: &Table, p: &Parameters) -> Table {
 
     // Replace this result's gross cents with discounted cents, rounded half up.
     // Mutating the typed output slice leaves clean and the other variants intact.
-    let (amounts, valid) = amounts.as_nullable_mut_slice::<i64>().unwrap().into_parts();
+    let (amounts, valid) = amounts
+        .as_nullable_mut_slice::<i64>()
+        .unwrap()
+        .into_parts();
+
     for (amount, &valid) in amounts.iter_mut().zip(valid.iter()) {
         assert!(valid, "clean amounts are non-null");
         *amount = amount
@@ -276,9 +299,18 @@ pub fn variant(clean: &Table, p: &Parameters) -> Table {
     result
 }
 
-pub fn variants(clean: &Table, parameters: &[Parameters], pool: &rayon::ThreadPool) -> Vec<Table> {
+pub fn variants(
+    clean: &Table,
+    parameters: &[Parameters],
+    pool: &rayon::ThreadPool,
+) -> Vec<Table> {
     // Parallelize parameter sets, not source row ranges. Each task scans all of
     // clean and writes its own table. The prebuilt pool is reused across samples;
     // collect waits for all eight outputs and preserves parameter order.
-    pool.install(|| parameters.par_iter().map(|p| variant(clean, p)).collect())
+    pool.install(|| {
+        parameters
+            .par_iter()
+            .map(|p| variant(clean, p))
+            .collect()
+    })
 }

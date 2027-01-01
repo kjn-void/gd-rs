@@ -68,6 +68,7 @@ enum RowSelection {
 impl RowSelection {
     fn indices(positions: Vec<usize>) -> Self {
         let range = 0..positions.len();
+
         Self::Indices {
             positions: positions.into(),
             range,
@@ -115,6 +116,7 @@ impl SharedTableSelection {
             columns: (0..source.column_count()).collect(),
             schema: source.schema_arc(),
         });
+
         Self { source, plan }
     }
 
@@ -175,6 +177,7 @@ impl SharedTableSelection {
         if position >= self.row_count() {
             return None;
         }
+
         Some(self.selected_row(self.plan.rows.position(position)))
     }
 
@@ -192,7 +195,8 @@ impl SharedTableSelection {
     /// Iterates every selected physical row, in selection order.
     #[must_use = "iterators are lazy and must be consumed"]
     pub fn rows(&self) -> impl ExactSizeIterator<Item = SelectedRow<'_>> + DoubleEndedIterator {
-        self.positions().map(|position| self.selected_row(position))
+        self.positions()
+            .map(|position| self.selected_row(position))
     }
 
     /// Iterates selected live rows only, preserving order and duplicates.
@@ -241,6 +245,7 @@ impl SharedTableSelection {
                 row_count: self.row_count(),
             });
         }
+
         Ok(self.with_rows(self.plan.rows.slice(rows)))
     }
 
@@ -253,6 +258,7 @@ impl SharedTableSelection {
     pub fn project(&self, columns: &[usize]) -> Result<Self, TableError> {
         let columns = self.map_columns(columns)?;
         let schema = self.source.projection_schema(&columns)?.into();
+
         Ok(Self {
             source: Arc::clone(&self.source),
             plan: Arc::new(SelectionPlan {
@@ -282,9 +288,11 @@ impl SharedTableSelection {
                         row_count: self.row_count(),
                     });
                 }
+
                 Ok(self.plan.rows.position(row))
             })
             .collect::<Result<Vec<_>, _>>()?;
+
         Ok(Self {
             source: Arc::clone(&self.source),
             plan: Arc::new(SelectionPlan {

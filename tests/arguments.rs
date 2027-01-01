@@ -47,6 +47,7 @@ fn index_handles_named_unnamed_and_duplicate_entries() {
     values.push_named("other", 30_i32);
 
     let index = values.index();
+
     assert_eq!(index.len(), 4);
     assert_eq!(index.distinct_name_count(), 2);
     assert_eq!(index.positions("item"), &[0, 2]);
@@ -65,6 +66,7 @@ fn removal_compacts_without_changing_relative_order() {
     values.push_named("last", 3_i32);
 
     let removed = values.remove_named("middle").unwrap();
+
     assert_eq!(removed.value(), &Value::I32(2));
     assert_eq!(values.len(), 2);
     assert_eq!(values.get(0).unwrap().name(), Some("first"));

@@ -14,7 +14,9 @@ pub fn from_source(rows: &[SourceRow]) -> Table {
         ColumnSpec::new("C7", DataType::String),
     ])
     .unwrap();
+
     let mut table = Table::with_capacity(schema, rows.len());
+
     for row in rows {
         table
             .push_row([
@@ -28,5 +30,6 @@ pub fn from_source(rows: &[SourceRow]) -> Table {
             ])
             .unwrap();
     }
+
     table
 }

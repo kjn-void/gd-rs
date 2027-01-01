@@ -8,7 +8,8 @@ use std::hint::black_box;
 
 use criterion::{Criterion, criterion_group, criterion_main};
 
-const EXPECTED: &str = "0123456789! 0123456789! 0123456789! 0123456789! 0123456789! 0123456789!";
+const EXPECTED: &str =
+    "0123456789! 0123456789! 0123456789! 0123456789! 0123456789! 0123456789!";
 
 /// A NUL-terminated UTF-8 string written into a caller-provided buffer.
 struct BorrowedTransport<'a> {
@@ -32,12 +33,15 @@ impl<'a> BorrowedTransport<'a> {
 
     fn append(&mut self, text: &str) -> Result<(), BufferFull> {
         let end = self.len + text.len();
+
         if end >= self.buffer.len() {
             return Err(BufferFull);
         }
+
         self.buffer[self.len..end].copy_from_slice(text.as_bytes());
         self.buffer[end] = 0;
         self.len = end;
+
         Ok(())
     }
 
@@ -76,6 +80,7 @@ impl OwnedTransport {
 
 fn fill_borrowed(text: &mut BorrowedTransport<'_>) {
     text.assign("0123456789!").unwrap();
+
     for _ in 0..5 {
         text.append(" 0123456789!").unwrap();
     }
@@ -83,6 +88,7 @@ fn fill_borrowed(text: &mut BorrowedTransport<'_>) {
 
 fn fill_owned(text: &mut OwnedTransport) {
     text.assign("0123456789!");
+
     for _ in 0..5 {
         text.append(" 0123456789!");
     }
@@ -91,6 +97,7 @@ fn fill_owned(text: &mut OwnedTransport) {
 fn fill_string(text: &mut String) {
     text.clear();
     text.push_str("0123456789!");
+
     for _ in 0..5 {
         text.push_str(" 0123456789!");
     }
@@ -100,12 +107,17 @@ fn string_transport(criterion: &mut Criterion) {
     let mut buffer = [0_u8; 150];
     let mut borrowed = BorrowedTransport::new(&mut buffer);
     fill_borrowed(&mut borrowed);
+
     assert_eq!(borrowed.as_str(), EXPECTED);
+
     let mut owned = OwnedTransport::default();
     fill_owned(&mut owned);
+
     assert_eq!(owned.as_str(), EXPECTED);
+
     let mut string = String::new();
     fill_string(&mut string);
+
     assert_eq!(string, EXPECTED);
 
     // `black_box(&mut value)` before filling hides the state, so the constant result

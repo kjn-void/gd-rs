@@ -9,6 +9,7 @@ use proptest::prelude::*;
 #[test]
 fn hex_and_search_match_characterized_behavior() {
     let bytes = decode_hex("00a1B2ff").unwrap();
+
     assert_eq!(bytes, [0x00, 0xa1, 0xb2, 0xff]);
     assert_eq!(encode_hex(&bytes), "00a1b2ff");
     assert_eq!(encode_hex_upper(&bytes), "00A1B2FF");
@@ -16,6 +17,7 @@ fn hex_and_search_match_characterized_behavior() {
     assert!(decode_hex("0g").is_err());
 
     let haystack = [1, 2, 3, 2, 3, 4, 2, 3];
+
     assert_eq!(find_bytes(&haystack, &[2, 3], 0), Some(1));
     assert_eq!(find_bytes(&haystack, &[2, 3], 2), Some(3));
     assert_eq!(rfind_bytes(&haystack, &[2, 3]), Some(6));
@@ -24,6 +26,7 @@ fn hex_and_search_match_characterized_behavior() {
 #[test]
 fn failed_cursor_operations_are_atomic() {
     let mut reader = BinaryReader::new(&[1, 2]);
+
     assert!(matches!(
         reader.read_u32(Endian::Big),
         Err(BinaryError::UnexpectedEof { .. })
@@ -32,6 +35,7 @@ fn failed_cursor_operations_are_atomic() {
 
     let mut bytes = [0xaa, 0xbb];
     let mut writer = BinaryWriter::new(&mut bytes);
+
     assert!(writer.write_u32(42, Endian::Big).is_err());
     assert_eq!(writer.position(), 0);
     assert_eq!(bytes, [0xaa, 0xbb]);
@@ -41,16 +45,20 @@ fn failed_cursor_operations_are_atomic() {
 fn length_prefixed_strings_are_atomic_and_borrowed() {
     let mut bytes = [0_u8; 32];
     let length;
+
     {
         let mut writer = BinaryWriter::new(&mut bytes);
         writer.write_str_u32("hello", Endian::Big).unwrap();
         length = writer.position();
     }
+
     let mut reader = BinaryReader::new(&bytes[..length]);
+
     assert_eq!(reader.read_str_u32(Endian::Big), Ok("hello"));
     assert!(reader.is_eof());
 
     let mut truncated = BinaryReader::new(&bytes[..length - 1]);
+
     assert!(truncated.read_str_u32(Endian::Big).is_err());
     assert_eq!(truncated.position(), 0);
 }

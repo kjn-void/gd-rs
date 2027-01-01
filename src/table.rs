@@ -120,7 +120,9 @@ pub enum TableError {
     },
     /// A UTF-8 value exceeds the German/Umbra layout's 32-bit byte length.
     #[cfg(feature = "german-strings")]
-    #[error("column {column} string uses {actual} bytes, exceeding the German string layout limit")]
+    #[error(
+        "column {column} string uses {actual} bytes, exceeding the German string layout limit"
+    )]
     GermanStringTooLong {
         /// Positional column index.
         column: usize,
@@ -262,16 +264,17 @@ impl Table {
         Self::with_capacity(schema, 0)
     }
 
-    /// Creates an empty table with per-column capacity for `capacity` rows from
+    /// Creates an empty table with per-column capacity for `row_capacity` rows from
     /// an owned or shared schema.
     #[must_use]
-    pub fn with_capacity(schema: impl Into<Arc<Schema>>, capacity: usize) -> Self {
+    pub fn with_capacity(schema: impl Into<Arc<Schema>>, row_capacity: usize) -> Self {
         let schema = schema.into();
         let columns = schema
             .iter()
-            .map(|column| ColumnStorage::for_spec(column, capacity))
+            .map(|column| ColumnStorage::for_spec(column, row_capacity))
             .collect();
-        let extras = ExtrasStorage::with_capacity(schema.unknown_fields(), capacity);
+        let extras = ExtrasStorage::with_capacity(schema.unknown_fields(), row_capacity);
+
         Self {
             schema,
             columns,
@@ -334,13 +337,16 @@ impl Table {
             let mut properties = self.properties.iter();
             properties.position(|entry| entry.name() == Some(name.as_str()))
         };
+
         if let Some(position) = position {
             return self
                 .properties
                 .get_mut(position)
                 .map(|entry| std::mem::replace(entry.value_mut(), value));
         }
+
         self.properties.push_named(name, value);
+
         None
     }
 
@@ -490,18 +496,23 @@ impl Table {
         let Some(flags) = removed.flags() else {
             return RowCompaction::new(Vec::new(), previous_row_count);
         };
+
         let removed_count = removed.count();
+
         for column in &mut self.columns {
             column.retain_live(flags, removed_count);
         }
+
         self.extras.retain_live(flags);
         self.row_count -= removed_count;
+
         debug_assert!(
             self.columns
                 .iter()
                 .all(|column| column.len() == self.row_count)
         );
         debug_assert!(self.extras.len_matches(self.row_count));
+
         RowCompaction::new(removed.iter_tombstoned().collect(), previous_row_count)
     }
 
@@ -528,7 +539,9 @@ impl Table {
                 row_count: self.row_count,
             });
         }
+
         let row_count = rows.len();
+
         Ok(self.copy_with(
             row_count,
             self.tombstones.copy_range(rows.clone()),
@@ -553,6 +566,7 @@ impl Table {
                 row_count: self.row_count,
             });
         }
+
         Ok(self.copy_with(
             rows.len(),
             self.tombstones.copy_rows(rows),
@@ -586,6 +600,7 @@ impl Table {
                 row_count: self.row_count,
             });
         }
+
         Ok(Self {
             schema: Arc::clone(&self.schema),
             columns: self
@@ -624,6 +639,7 @@ impl Table {
                 row_count: self.row_count,
             });
         }
+
         Ok(Self {
             schema: Arc::clone(&self.schema),
             columns: self
@@ -697,11 +713,14 @@ impl Table {
         V: Into<Value>,
     {
         prepare_row(self.schema(), &mut values)?;
+
         let extras = collect_extras(self.schema(), extras)?;
         let row = self.push_validated_row(values)?;
+
         if !extras.is_empty() {
             self.extras.set(row, extras)?;
         }
+
         Ok(row)
     }
 
@@ -726,7 +745,10 @@ impl Table {
     // CSV, JSON, and SQLite keep one staging allocation for the entire import.
     // Validate the complete row before draining it, preserving the ordinary
     // append contract.
-    pub(crate) fn push_row_buffer(&mut self, values: &mut Vec<Value>) -> Result<usize, TableError> {
+    pub(crate) fn push_row_buffer(
+        &mut self,
+        values: &mut Vec<Value>,
+    ) -> Result<usize, TableError> {
         prepare_row(self.schema(), values)?;
         self.push_validated_row(values.drain(..))
     }
@@ -739,12 +761,16 @@ impl Table {
         if extras.is_empty() {
             return self.push_row_buffer(values);
         }
+
         prepare_row(self.schema(), values)?;
         let extras = collect_extras(self.schema(), extras.drain(..))?;
+
         let row = self.push_validated_row(values.drain(..))?;
+
         if !extras.is_empty() {
             self.extras.set(row, extras)?;
         }
+
         Ok(row)
     }
 
@@ -754,44 +780,54 @@ impl Table {
     ) -> Result<usize, TableError> {
         let row = self.row_count;
         let mut values = values.into_iter();
-        let mut pushed = 0;
+        let mut columns_written = 0;
+
         for storage in &mut self.columns {
             let Some(value) = values.next() else {
-                for column in &mut self.columns[..pushed] {
+                for column in &mut self.columns[..columns_written] {
                     column.pop();
                 }
+
                 return Err(TableError::RowWidth {
                     expected: self.columns.len(),
-                    actual: pushed,
+                    actual: columns_written,
                 });
             };
+
             if let Err(detail) = storage.push_validated(value) {
-                for column in &mut self.columns[..pushed] {
+                for column in &mut self.columns[..columns_written] {
                     column.pop();
                 }
+
                 return Err(TableError::InternalInvariant { detail });
             }
-            pushed += 1;
+
+            columns_written += 1;
         }
-        let extra = values.count();
-        if extra > 0 {
-            for column in &mut self.columns[..pushed] {
+
+        let extra_value_count = values.count();
+        if extra_value_count > 0 {
+            for column in &mut self.columns[..columns_written] {
                 column.pop();
             }
+
             return Err(TableError::RowWidth {
                 expected: self.columns.len(),
-                actual: pushed + extra,
+                actual: columns_written + extra_value_count,
             });
         }
+
         self.extras.push_empty();
         self.tombstones.push_live();
         self.row_count += 1;
+
         debug_assert!(
             self.columns
                 .iter()
                 .all(|column| column.len() == self.row_count)
         );
         debug_assert!(self.extras.len_matches(self.row_count));
+
         Ok(row)
     }
 
@@ -802,12 +838,15 @@ impl Table {
         if self.row_count == 0 {
             return false;
         }
+
         for column in &mut self.columns {
             column.pop();
         }
+
         self.extras.pop();
         self.tombstones.pop();
         self.row_count -= 1;
+
         true
     }
 
@@ -818,6 +857,7 @@ impl Table {
     /// Returns an out-of-bounds error for an invalid row or column.
     pub fn cell(&self, row: usize, column: usize) -> Result<ValueRef<'_>, TableError> {
         self.validate_position(row, column)?;
+
         self.columns
             .get(column)
             .and_then(|storage| storage.get(row))
@@ -833,14 +873,20 @@ impl Table {
     ///
     /// Returns [`TableError::ColumnNotFound`] when neither the fixed schema nor
     /// the selected row contains the name, or an out-of-bounds row error.
-    pub fn cell_named(&self, row: usize, name_or_alias: &str) -> Result<ValueRef<'_>, TableError> {
+    pub fn cell_named(
+        &self,
+        row: usize,
+        name_or_alias: &str,
+    ) -> Result<ValueRef<'_>, TableError> {
         if let Some(column) = self.schema.column_index(name_or_alias) {
             return self.cell(row, column);
         }
         if self.schema.unknown_fields() == UnknownFields::Reject {
             return Err(TableError::ColumnNotFound(name_or_alias.into()));
         }
+
         self.validate_row_position(row)?;
+
         self.extras
             .get(row)
             .and_then(|extras| extras.get(name_or_alias))
@@ -861,6 +907,7 @@ impl Table {
         mut value: Value,
     ) -> Result<(), TableError> {
         self.validate_position(row, column)?;
+
         let spec = self
             .schema
             .column(column)
@@ -868,6 +915,7 @@ impl Table {
                 column,
                 column_count: self.column_count(),
             })?;
+
         prepare_cell(spec, &mut value, column)?;
         let Some(storage) = self.columns.get_mut(column) else {
             return Err(TableError::ColumnOutOfBounds {
@@ -875,6 +923,7 @@ impl Table {
                 column_count: self.column_count(),
             });
         };
+
         storage.set_validated(row, value)
     }
 
@@ -895,16 +944,20 @@ impl Table {
         value: impl Into<Value>,
     ) -> Result<(), TableError> {
         let value = value.into();
+
         if let Some(column) = self.schema.column_index(name_or_alias) {
             return self.set_cell(row, column, value);
         }
         if self.schema.unknown_fields() == UnknownFields::Reject {
             return Err(TableError::ColumnNotFound(name_or_alias.into()));
         }
+
         self.validate_row_position(row)?;
+
         self.extras
             .get_or_insert(row)?
             .set(name_or_alias.into(), value);
+
         Ok(())
     }
 
@@ -963,6 +1016,7 @@ impl Table {
         if source == target {
             return None;
         }
+
         let source_spec = self.schema.column(source)?;
         let target_spec = self.schema.column(target)?;
         let (source_storage, target_storage) = if source < target {
@@ -972,6 +1026,7 @@ impl Table {
             let (before_source, source_and_after) = self.columns.split_at_mut(source);
             (source_and_after.first()?, before_source.get_mut(target)?)
         };
+
         Some((
             Column {
                 spec: source_spec,
@@ -1028,8 +1083,11 @@ impl Table {
                 column,
                 column_count: self.column_count(),
             })?;
+
         debug_assert_eq!(storage.len(), self.row_count);
+
         let positions = storage.ordered_positions(direction, null_order);
+
         Ok(RowOrder {
             table: self,
             positions,
@@ -1062,6 +1120,7 @@ impl Table {
                 column_count: self.column_count(),
             });
         }
+
         Ok(())
     }
 
@@ -1072,6 +1131,7 @@ impl Table {
                 row_count: self.row_count,
             });
         }
+
         Ok(())
     }
 }
@@ -1085,6 +1145,7 @@ fn select_column_views<'a, const I: usize, const O: usize>(
     let (input_storage, output_storage) = select_column_storage(columns, inputs, outputs)?;
     let mut input_storage = input_storage.into_iter();
     let mut input_views = Vec::with_capacity(I);
+
     for &position in &inputs {
         let spec = schema
             .column(position)
@@ -1092,6 +1153,7 @@ fn select_column_views<'a, const I: usize, const O: usize>(
                 column: position,
                 column_count: schema.len(),
             })?;
+
         let storage = input_storage
             .next()
             .ok_or(ColumnSelectionError::InternalInvariant {
@@ -1099,6 +1161,7 @@ fn select_column_views<'a, const I: usize, const O: usize>(
             })?;
         input_views.push(Column { spec, storage });
     }
+
     let input_views: [Column<'a>; I] =
         input_views
             .try_into()
@@ -1108,6 +1171,7 @@ fn select_column_views<'a, const I: usize, const O: usize>(
 
     let mut output_storage = output_storage.into_iter();
     let mut output_views = Vec::with_capacity(O);
+
     for &position in &outputs {
         let spec = schema
             .column(position)
@@ -1115,6 +1179,7 @@ fn select_column_views<'a, const I: usize, const O: usize>(
                 column: position,
                 column_count: schema.len(),
             })?;
+
         let storage = output_storage
             .next()
             .ok_or(ColumnSelectionError::InternalInvariant {
@@ -1122,6 +1187,7 @@ fn select_column_views<'a, const I: usize, const O: usize>(
             })?;
         output_views.push(ColumnMut { spec, storage });
     }
+
     let output_views: [ColumnMut<'a>; O] =
         output_views
             .try_into()
@@ -1163,17 +1229,24 @@ fn column_requests<const I: usize, const O: usize>(
             })
         }
     };
+
     let mut requests = Vec::<ColumnRequest>::with_capacity(I + O);
+
     for (ordinal, position) in inputs.into_iter().enumerate() {
         check_bounds(position)?;
+
         requests.push(ColumnRequest {
             position,
             access: ColumnAccess::Input(ordinal),
         });
     }
+
     for (ordinal, position) in outputs.into_iter().enumerate() {
         check_bounds(position)?;
-        if let Some(request) = requests.iter().find(|request| request.position == position) {
+        if let Some(request) = requests
+            .iter()
+            .find(|request| request.position == position)
+        {
             return Err(match request.access {
                 ColumnAccess::Input(_) => {
                     ColumnSelectionError::InputOutputOverlap { column: position }
@@ -1183,12 +1256,15 @@ fn column_requests<const I: usize, const O: usize>(
                 }
             });
         }
+
         requests.push(ColumnRequest {
             position,
             access: ColumnAccess::Output(ordinal),
         });
     }
+
     requests.sort_unstable_by_key(|request| request.position);
+
     Ok(requests)
 }
 
@@ -1205,8 +1281,10 @@ fn select_column_storage<const I: usize, const O: usize>(
     // once. Ordinals restore the caller's requested order.
     let mut remaining = columns.iter_mut();
     let mut remaining_start = 0;
-    for column in requests.chunk_by(|left, right| left.position == right.position) {
-        let position = column[0].position;
+
+    for requests_for_column in requests.chunk_by(|left, right| left.position == right.position)
+    {
+        let position = requests_for_column[0].position;
         let storage = remaining.nth(position - remaining_start).ok_or(
             ColumnSelectionError::InternalInvariant {
                 detail: "validated column position was missing from the remaining columns",
@@ -1219,14 +1297,16 @@ fn select_column_storage<const I: usize, const O: usize>(
                 access: ColumnAccess::Output(ordinal),
                 ..
             },
-        ] = column
+        ] = requests_for_column
         {
             output_storage[*ordinal] = Some(storage);
             continue;
         }
+
         // Repeated inputs share one immutable borrow.
         let storage: &ColumnStorage = storage;
-        for request in column {
+
+        for request in requests_for_column {
             if let ColumnAccess::Input(ordinal) = request.access {
                 input_storage[ordinal] = Some(storage);
             }
@@ -1250,22 +1330,31 @@ fn into_storage_array<T, const N: usize>(
     detail: &'static str,
 ) -> Result<[T; N], ColumnSelectionError> {
     let mut views = Vec::with_capacity(N);
+
     for item in storage {
         views.push(item.ok_or(ColumnSelectionError::InternalInvariant { detail })?);
     }
+
     views
         .try_into()
         .map_err(|_| ColumnSelectionError::InternalInvariant { detail })
 }
 
-fn validate_cell(spec: &ColumnSpec, value: ValueRef<'_>, column: usize) -> Result<(), TableError> {
+fn validate_cell(
+    spec: &ColumnSpec,
+    value: ValueRef<'_>,
+    column: usize,
+) -> Result<(), TableError> {
     let actual = value.data_type();
+
     if actual == DataType::Null {
         if spec.is_nullable() {
             return Ok(());
         }
+
         return Err(TableError::NullNotAllowed { column });
     }
+
     if actual != spec.data_type() {
         return Err(TableError::TypeMismatch {
             column,
@@ -1273,6 +1362,7 @@ fn validate_cell(spec: &ColumnSpec, value: ValueRef<'_>, column: usize) -> Resul
             actual,
         });
     }
+
     if let (Some(capacity), ValueRef::String(text)) = (spec.fixed_string_capacity(), value) {
         if text.len() > capacity {
             return Err(TableError::StringTooLong {
@@ -1282,6 +1372,7 @@ fn validate_cell(spec: &ColumnSpec, value: ValueRef<'_>, column: usize) -> Resul
             });
         }
     }
+
     #[cfg(feature = "german-strings")]
     if let (true, ValueRef::String(text)) = (spec.is_german_string(), value) {
         if text.len() > u32::MAX as usize {
@@ -1291,17 +1382,20 @@ fn validate_cell(spec: &ColumnSpec, value: ValueRef<'_>, column: usize) -> Resul
             });
         }
     }
+
     Ok(())
 }
 
 fn prepare_cell(spec: &ColumnSpec, value: &mut Value, column: usize) -> Result<(), TableError> {
     let actual = value.data_type();
+
     if actual == DataType::Null || actual == spec.data_type() {
         return validate_cell(spec, value.as_ref(), column);
     }
     let Some(converter) = spec.converter() else {
         return validate_cell(spec, value.as_ref(), column);
     };
+
     let output =
         converter
             .convert(value.as_ref())
@@ -1310,8 +1404,11 @@ fn prepare_cell(spec: &ColumnSpec, value: &mut Value, column: usize) -> Result<(
                 converter: converter.name().into(),
                 source,
             })?;
+
     validate_cell(spec, output.as_ref(), column)?;
+
     *value = output;
+
     Ok(())
 }
 
@@ -1322,11 +1419,13 @@ fn prepare_row(schema: &Schema, values: &mut [Value]) -> Result<(), TableError> 
             actual: values.len(),
         });
     }
+
     for (column, (spec, value)) in schema.iter().zip(values.iter_mut()).enumerate() {
         if !matches_exactly(spec, value) {
             prepare_cell(spec, value, column)?;
         }
     }
+
     Ok(())
 }
 
@@ -1337,16 +1436,19 @@ fn prepare_row(schema: &Schema, values: &mut [Value]) -> Result<(), TableError> 
 #[inline]
 fn matches_exactly(spec: &ColumnSpec, value: &Value) -> bool {
     let actual = value.data_type();
+
     if actual != spec.data_type() || actual == DataType::Null {
         return false;
     }
     if actual != DataType::String {
         return true;
     }
+
     #[cfg(feature = "german-strings")]
     if spec.is_german_string() {
         return false;
     }
+
     spec.fixed_string_capacity().is_none()
 }
 
@@ -1357,6 +1459,7 @@ fn validate_extra_name(schema: &Schema, name: &str) -> Result<(), TableError> {
     if schema.unknown_fields() == UnknownFields::Reject {
         return Err(TableError::ColumnNotFound(name.into()));
     }
+
     Ok(())
 }
 
@@ -1368,11 +1471,14 @@ where
 {
     let extras = extras.into_iter();
     let mut collected = RowExtras::with_capacity(extras.size_hint().0);
+
     for (name, value) in extras {
         let name = name.into();
         validate_extra_name(schema, &name)?;
+
         collected.set(name, value.into());
     }
+
     Ok(collected)
 }
 
@@ -1381,8 +1487,8 @@ mod tests {
     use std::sync::Arc;
 
     use super::{
-        ColumnData, ColumnSpec, ColumnStorage, DataType, ExtrasStorage, Schema, Table, TableError,
-        UnknownFields, Value, ValueRef,
+        ColumnData, ColumnSpec, ColumnStorage, DataType, ExtrasStorage, Schema, Table,
+        TableError, UnknownFields, Value, ValueRef,
     };
     use crate::table::storage::NumericData;
 
@@ -1396,13 +1502,16 @@ mod tests {
         let mut table = Table::new(schema);
         let mut values = Vec::with_capacity(2);
         let capacity = values.capacity();
+
         for (position, id) in (0..3).enumerate() {
             values.extend([Value::I64(id), Value::Null]);
             assert_eq!(table.push_row_buffer(&mut values), Ok(position));
             assert_eq!(values, []);
             assert_eq!(values.capacity(), capacity);
         }
+
         values.extend([Value::I64(3), Value::from("invalid")]);
+
         assert!(matches!(
             table.push_row_buffer(&mut values),
             Err(TableError::TypeMismatch { column: 1, .. }),
@@ -1437,8 +1546,11 @@ mod tests {
     fn extras_storage_follows_schema_policy() {
         let strict_schema = Schema::new([ColumnSpec::new("id", DataType::U64)]).unwrap();
         let mut strict = Table::with_capacity(strict_schema, 8);
+
         assert!(matches!(&strict.extras, ExtrasStorage::Disabled));
+
         strict.push_row([Value::U64(1)]).unwrap();
+
         assert!(matches!(&strict.extras, ExtrasStorage::Disabled));
         assert!(strict.pop_row());
 
@@ -1446,16 +1558,21 @@ mod tests {
             .unwrap()
             .with_unknown_fields(UnknownFields::Store);
         let mut open = Table::with_capacity(open_schema, 8);
+
         assert!(matches!(
             &open.extras,
             ExtrasStorage::Enabled(rows) if rows.is_empty() && rows.capacity() >= 8
         ));
+
         let row = open.push_row([Value::U64(1)]).unwrap();
+
         assert!(matches!(
             &open.extras,
             ExtrasStorage::Enabled(rows) if rows.len() == 1 && rows[0].is_none()
         ));
+
         open.set_named(row, "dynamic", "value").unwrap();
+
         assert!(matches!(
             &open.extras,
             ExtrasStorage::Enabled(rows) if rows[0].is_some()
@@ -1490,7 +1607,9 @@ mod tests {
         ])
         .unwrap()
         .with_unknown_fields(UnknownFields::Store);
+
         let mut table = Table::new(schema);
+
         for row in 0..5_u64 {
             let position = table
                 .push_row([
@@ -1507,6 +1626,7 @@ mod tests {
                 .set_named(position, "source_position", Value::U64(row))
                 .unwrap();
         }
+
         table
     }
 
@@ -1563,6 +1683,7 @@ mod tests {
     #[test]
     fn copy_operations_reject_invalid_rows() {
         let source = copy_source();
+
         assert_eq!(
             source.copy_range(3..6).unwrap_err(),
             TableError::RowRangeOutOfBounds {
@@ -1571,6 +1692,7 @@ mod tests {
                 row_count: 5,
             }
         );
+
         assert_eq!(
             source.copy_rows(&[0, 5]).unwrap_err(),
             TableError::RowOutOfBounds {

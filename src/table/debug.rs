@@ -13,16 +13,18 @@ pub fn print(table: &Table) -> String {
     print_rows(table, table.row_count())
 }
 
-/// Prints at most `count` fixed-schema rows in insertion order.
+/// Prints at most `row_limit` fixed-schema rows in insertion order.
 ///
 /// A count larger than [`Table::row_count`] is clamped to the available rows,
 /// matching the C++ `print(table, count)` overload.
 #[must_use]
-pub fn print_rows(table: &Table, count: usize) -> String {
+pub fn print_rows(table: &Table, row_limit: usize) -> String {
     let mut output = String::new();
-    for row in table.rows().take(count) {
+
+    for row in table.rows().take(row_limit) {
         push_row(&mut output, row.iter());
     }
+
     output
 }
 
@@ -35,19 +37,23 @@ pub fn print_rows(table: &Table, count: usize) -> String {
 #[must_use]
 pub fn print_column(table: &Table) -> String {
     let mut output = String::new();
+
     for (position, column) in table.schema().iter().enumerate() {
         if position > 0 {
             output.push(' ');
         }
+
         output.push_str("[(");
         output.push_str(itoa::Buffer::new().format(position));
         output.push_str(") ");
         output.push_str(column.name());
+
         if let Some(alias) = column.alias() {
             output.push_str(" (");
             output.push_str(alias);
             output.push(')');
         }
+
         output.push(',');
         output.push_str(column.data_type().name());
         output.push(',');
@@ -56,6 +62,7 @@ pub fn print_column(table: &Table) -> String {
         );
         output.push(']');
     }
+
     output
 }
 
@@ -79,8 +86,10 @@ fn push_row<'a>(output: &mut String, values: impl IntoIterator<Item = ValueRef<'
         if column > 0 {
             output.push_str(", ");
         }
+
         push_value(output, value);
     }
+
     output.push('\n');
 }
 

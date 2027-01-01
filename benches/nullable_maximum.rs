@@ -35,18 +35,27 @@ mod explicit_simd {
         let mut maximum1 = maximum0;
         let mut maximum2 = maximum0;
         let mut maximum3 = maximum0;
+
         for chunk in &mut chunks {
             maximum0 = maximum0.simd_max(Simd::from_slice(&chunk[..LANES]));
             maximum1 = maximum1.simd_max(Simd::from_slice(&chunk[LANES..LANES * 2]));
             maximum2 = maximum2.simd_max(Simd::from_slice(&chunk[LANES * 2..LANES * 3]));
             maximum3 = maximum3.simd_max(Simd::from_slice(&chunk[LANES * 3..CHUNK]));
         }
+
         let maximum = maximum0
             .simd_max(maximum1)
             .simd_max(maximum2)
             .simd_max(maximum3)
             .reduce_max();
-        Some(chunks.remainder().iter().copied().fold(maximum, u32::max))
+
+        Some(
+            chunks
+                .remainder()
+                .iter()
+                .copied()
+                .fold(maximum, u32::max),
+        )
     }
 
     #[inline(never)]
@@ -61,17 +70,20 @@ mod explicit_simd {
         let mut maximum1 = maximum0;
         let mut maximum2 = maximum0;
         let mut maximum3 = maximum0;
+
         for chunk in &mut chunks {
             maximum0 = maximum0.simd_max(load_nullable(&chunk[..LANES]));
             maximum1 = maximum1.simd_max(load_nullable(&chunk[LANES..LANES * 2]));
             maximum2 = maximum2.simd_max(load_nullable(&chunk[LANES * 2..LANES * 3]));
             maximum3 = maximum3.simd_max(load_nullable(&chunk[LANES * 3..CHUNK]));
         }
+
         let maximum = maximum0
             .simd_max(maximum1)
             .simd_max(maximum2)
             .simd_max(maximum3)
             .reduce_max();
+
         Some(
             chunks
                 .remainder()
@@ -97,6 +109,7 @@ fn nullable_maximum(criterion: &mut Criterion) {
         .map(|(row, &value)| (row % NULL_INTERVAL != 0).then_some(value))
         .collect();
     let expected = Some(u32::try_from(ROWS - 1).unwrap());
+
     assert_eq!(maximum_required_stable(&required), expected);
     assert_eq!(maximum_nullable_stable(&nullable), expected);
 

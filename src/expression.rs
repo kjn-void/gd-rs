@@ -214,6 +214,7 @@ impl ExpressionEngine {
             .set_max_map_size(1_000_000)
             .disable_symbol("print")
             .disable_symbol("debug");
+
         Self { engine }
     }
 
@@ -274,6 +275,7 @@ impl ExpressionEngine {
             .map_err(|error| ExpressionError::Evaluate {
                 message: error.to_string(),
             })?;
+
         dynamic_into_value(result)
     }
 
@@ -375,6 +377,7 @@ fn scalar_value(value: &Dynamic) -> Result<Option<Value>, ExpressionError> {
     } else {
         return Ok(None);
     };
+
     Ok(Some(scalar))
 }
 

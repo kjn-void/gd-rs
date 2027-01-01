@@ -140,6 +140,7 @@ impl<'a> IndexStorage<'a> {
                 $map.entry($key).or_default().push(row)
             };
         }
+
         match (self, IndexKeyRef::from_value(value)) {
             (Self::Bool(map), Some(IndexKeyRef::Bool(key))) => insert!(map, key),
             (Self::Signed(map), Some(IndexKeyRef::Signed(key))) => insert!(map, key),
@@ -153,6 +154,7 @@ impl<'a> IndexStorage<'a> {
                 });
             }
         }
+
         Ok(())
     }
 
@@ -189,30 +191,39 @@ impl<'a> IndexStorage<'a> {
 /// row-count reservation, while a low-distinct sample reserves only a small
 /// multiple of its observed key count.
 fn estimated_capacity(table: &Table, storage: &super::storage::ColumnStorage) -> usize {
-    let rows = table.live_row_count();
-    if rows <= super::INDEX_SMALL_TABLE_ROWS {
-        return rows;
+    let live_row_count = table.live_row_count();
+
+    if live_row_count <= super::INDEX_SMALL_TABLE_ROWS {
+        return live_row_count;
     }
-    let mut sample = AHashSet::with_capacity(super::INDEX_SAMPLE_ROWS);
-    let mut sampled = 0;
+
+    let mut distinct_keys = AHashSet::with_capacity(super::INDEX_SAMPLE_ROWS);
+    let mut sampled_rows = 0;
+
     for row in 0..table.row_count() {
         if table.tombstones.is_tombstoned(row) {
             continue;
         }
-        if sampled == super::INDEX_SAMPLE_ROWS {
+        if sampled_rows == super::INDEX_SAMPLE_ROWS {
             break;
         }
-        sampled += 1;
+
+        sampled_rows += 1;
+
         if let Some(value) = storage.get(row) {
             if let Some(key) = IndexKeyRef::from_value(value) {
-                sample.insert(key);
+                distinct_keys.insert(key);
             }
         }
     }
-    if sample.len().saturating_mul(2) >= sampled {
-        rows
+
+    if distinct_keys.len().saturating_mul(2) >= sampled_rows {
+        live_row_count
     } else {
-        sample.len().saturating_mul(4).clamp(16, rows)
+        distinct_keys
+            .len()
+            .saturating_mul(4)
+            .clamp(16, live_row_count)
     }
 }
 
@@ -225,6 +236,7 @@ impl<'a> ColumnIndex<'a> {
                 column,
                 column_count: table.column_count(),
             })?;
+
         let storage = table
             .columns
             .get(column)
@@ -232,24 +244,30 @@ impl<'a> ColumnIndex<'a> {
                 column,
                 column_count: table.column_count(),
             })?;
-        let mut by_key = IndexStorage::new(spec.data_type(), estimated_capacity(table, storage))?;
+
+        let mut by_key =
+            IndexStorage::new(spec.data_type(), estimated_capacity(table, storage))?;
         let mut null_rows = SmallVec::new();
         let mut tombstoned_rows = SmallVec::new();
+
         for row in 0..table.row_count() {
             if table.tombstones.is_tombstoned(row) {
                 tombstoned_rows.push(row);
                 continue;
             }
+
             let value = storage.get(row).ok_or(TableError::RowOutOfBounds {
                 row,
                 row_count: table.row_count(),
             })?;
+
             if value == ValueRef::Null {
                 null_rows.push(row);
             } else {
                 by_key.insert(value, row)?;
             }
         }
+
         Ok(Self {
             table,
             column,

@@ -20,14 +20,18 @@ fn make_table(data_type: DataType, value: fn(u16) -> Value) -> Table {
     ])
     .unwrap();
     let mut table = Table::with_capacity(schema, ROWS);
+
     for row in 0..ROWS {
         let nullable = if row % NULL_INTERVAL == 0 {
             Value::Null
         } else {
             value(sample(row))
         };
-        table.push_row([value(sample(row)), nullable]).unwrap();
+        table
+            .push_row([value(sample(row)), nullable])
+            .unwrap();
     }
+
     table
 }
 
@@ -57,6 +61,7 @@ fn float_sum(criterion: &mut Criterion) {
     let nullable = table.column(1).unwrap();
     let required_values = required.as_slice::<f64>().unwrap();
     let nullable_values = nullable.as_nullable_slice::<f64>().unwrap();
+
     // Integer-valued inputs keep every partial sum exact, so both orders agree.
     assert_eq!(sequential_f64(required_values), required.sum_f64().unwrap());
     assert_eq!(

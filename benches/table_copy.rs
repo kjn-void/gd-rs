@@ -21,19 +21,23 @@ impl CopyConfig {
     fn from_environment() -> Result<Self, String> {
         let source_rows = setting("GD_TABLE_COPY_SOURCE_ROWS", DEFAULT_SOURCE_ROWS)?;
         let copy_percent = setting("GD_TABLE_COPY_PERCENT", DEFAULT_COPY_PERCENT)?;
+
         if source_rows == 0 {
             return Err("GD_TABLE_COPY_SOURCE_ROWS must be greater than zero".into());
         }
         if !(1..=100).contains(&copy_percent) {
             return Err("GD_TABLE_COPY_PERCENT must be in 1..=100".into());
         }
+
         let copied_rows = source_rows
             .checked_mul(copy_percent)
             .ok_or("table-copy row calculation overflowed")?
             / 100;
+
         if copied_rows == 0 {
             return Err("the configured percentage must select at least one row".into());
         }
+
         Ok(Self {
             source_rows,
             copied_rows,
@@ -67,6 +71,7 @@ fn copy_schema() -> Schema {
 #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
 fn make_source(rows: usize) -> Table {
     let mut table = Table::with_capacity(copy_schema(), rows);
+
     for row in 0..rows {
         table
             .push_row([
@@ -77,6 +82,7 @@ fn make_source(rows: usize) -> Table {
             ])
             .unwrap();
     }
+
     table
 }
 
@@ -90,18 +96,23 @@ fn next_random(state: &mut u64) -> u64 {
 fn random_rows(source_rows: usize, copied_rows: usize) -> Vec<usize> {
     let mut rows: Vec<_> = (0..source_rows).collect();
     let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+
     for upper in (1..rows.len()).rev() {
         let selected =
-            usize::try_from(next_random(&mut state) % u64::try_from(upper + 1).unwrap()).unwrap();
+            usize::try_from(next_random(&mut state) % u64::try_from(upper + 1).unwrap())
+                .unwrap();
         rows.swap(upper, selected);
     }
+
     rows.truncate(copied_rows);
     rows.sort_unstable();
+
     rows
 }
 
 fn copy_row_views(source: &Table, rows: impl ExactSizeIterator<Item = usize>) -> Table {
     let mut target = Table::with_capacity(source.schema_arc(), rows.len());
+
     for source_row in rows {
         let values = source
             .row(source_row)
@@ -111,6 +122,7 @@ fn copy_row_views(source: &Table, rows: impl ExactSizeIterator<Item = usize>) ->
             .collect();
         target.push_row_vec(values).unwrap();
     }
+
     target
 }
 
@@ -121,6 +133,7 @@ fn copy_typed_rows(source: &Table, rows: impl ExactSizeIterator<Item = usize>) -
     let source_f32 = source.column(2).unwrap().as_slice::<f32>().unwrap();
     let source_u16 = source.column(3).unwrap().as_slice::<u16>().unwrap();
     let mut target = Table::with_capacity(source.schema_arc(), rows.len());
+
     for source_row in rows {
         target
             .push_row([
@@ -131,11 +144,13 @@ fn copy_typed_rows(source: &Table, rows: impl ExactSizeIterator<Item = usize>) -
             ])
             .unwrap();
     }
+
     target
 }
 
 fn assert_selected_rows(source: &Table, target: &Table, rows: &[usize]) {
     assert_eq!(target.row_count(), rows.len());
+
     for (target_row, &source_row) in rows.iter().enumerate() {
         for column in 0..4 {
             assert_eq!(

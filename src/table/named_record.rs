@@ -87,13 +87,16 @@ pub struct NamedRecordTable<R> {
     records: Vec<R>,
 }
 
-fn checked_field<'a>(
+fn validated_field<'a>(
     record: &'a impl NamedRecord,
     spec: &ColumnSpec,
     column: usize,
 ) -> Result<ValueRef<'a>, TableError> {
-    let value = record.field(column).ok_or(TableError::SchemaMismatch)?;
+    let value = record
+        .field(column)
+        .ok_or(TableError::SchemaMismatch)?;
     validate_cell(spec, value, column)?;
+
     Ok(value)
 }
 
@@ -107,27 +110,30 @@ impl<R: NamedRecord> NamedRecordTable<R> {
         Self::with_capacity(schema, 0)
     }
 
-    /// Creates a table with space for `capacity` inline records.
+    /// Creates a table with space for `row_capacity` inline records.
     ///
     /// # Errors
     /// Returns the same schema errors as [`Self::new`].
     pub fn with_capacity(
         schema: impl Into<Arc<Schema>>,
-        capacity: usize,
+        row_capacity: usize,
     ) -> Result<Self, TableError> {
         let schema = schema.into();
+
         if schema.len() != R::FIELD_COUNT {
             return Err(TableError::RowWidth {
                 expected: schema.len(),
                 actual: R::FIELD_COUNT,
             });
         }
+
         if schema.unknown_fields() != R::UNKNOWN_FIELDS {
             return Err(TableError::SchemaMismatch);
         }
+
         Ok(Self {
             schema,
-            records: Vec::with_capacity(capacity),
+            records: Vec::with_capacity(row_capacity),
         })
     }
 
@@ -170,23 +176,28 @@ impl<R: NamedRecord> NamedRecordTable<R> {
         for (name, _) in record.extras() {
             validate_extra_name(&self.schema, name)?;
         }
-        self.push_fixed_checked(record)
+
+        self.validate_fields_and_push(record)
     }
 
-    fn push_fixed_checked(&mut self, record: R) -> Result<usize, TableError> {
+    fn validate_fields_and_push(&mut self, record: R) -> Result<usize, TableError> {
         for (column, spec) in self.schema.iter().enumerate() {
-            checked_field(&record, spec, column)?;
+            validated_field(&record, spec, column)?;
         }
+
         let row = self.row_count();
         self.records.push(record);
+
         Ok(row)
     }
 
     fn row(&self, row: usize) -> Result<&R, TableError> {
-        self.records.get(row).ok_or(TableError::RowOutOfBounds {
-            row,
-            row_count: self.row_count(),
-        })
+        self.records
+            .get(row)
+            .ok_or(TableError::RowOutOfBounds {
+                row,
+                row_count: self.row_count(),
+            })
     }
 
     /// Reads a fixed field by position.
@@ -203,7 +214,8 @@ impl<R: NamedRecord> NamedRecordTable<R> {
                 column,
                 column_count: self.schema.len(),
             })?;
-        checked_field(record, spec, column)
+
+        validated_field(record, spec, column)
     }
 
     /// Reads a fixed field by name or alias, or an extra by name.
@@ -215,11 +227,13 @@ impl<R: NamedRecord> NamedRecordTable<R> {
         if let Some(column) = self.schema.column_index(name) {
             return self.cell(row, column);
         }
+
         if R::UNKNOWN_FIELDS == UnknownFields::Store {
             if let Some(value) = self.row(row)?.extra(name) {
                 return Ok(value);
             }
         }
+
         Err(TableError::ColumnNotFound(name.into()))
     }
 }
@@ -230,14 +244,19 @@ impl<R: NamedRecord> NamedRecordTable<RecordWithExtras<R>> {
     ///
     /// # Errors
     /// Returns the same validation errors as [`Self::push`] without appending.
-    pub fn push_with_extras<I, K, V>(&mut self, record: R, extras: I) -> Result<usize, TableError>
+    pub fn push_with_extras<I, K, V>(
+        &mut self,
+        record: R,
+        extras: I,
+    ) -> Result<usize, TableError>
     where
         I: IntoIterator<Item = (K, V)>,
         K: Into<CompactString>,
         V: Into<Value>,
     {
         let extras = collect_extras(&self.schema, extras)?;
-        self.push_fixed_checked(RecordWithExtras {
+
+        self.validate_fields_and_push(RecordWithExtras {
             record,
             extras: (!extras.is_empty()).then(|| Box::new(extras)),
         })
@@ -255,15 +274,18 @@ impl<R: NamedRecord> NamedRecordTable<RecordWithExtras<R>> {
     ) -> Result<(), TableError> {
         let name = name.into();
         validate_extra_name(&self.schema, &name)?;
+
         let row_count = self.row_count();
         let record = self
             .records
             .get_mut(row)
             .ok_or(TableError::RowOutOfBounds { row, row_count })?;
+
         record
             .extras
             .get_or_insert_with(Box::default)
             .set(name, value.into());
+
         Ok(())
     }
 }
